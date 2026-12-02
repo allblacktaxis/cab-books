@@ -212,6 +212,15 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .cc .rbar.man{background:var(--warn)}
 .cc .rbar.part{background:linear-gradient(90deg,var(--ok) 50%,var(--warn) 50%)}
 .cc .amt.man{color:var(--warn)}
+.cc.wk{background:var(--accent-soft)}
+.cc.wk:not(.today){border-color:var(--accent)}
+.cc .amt.pl{color:var(--accent)}
+.cgrid.planning .cc.past{opacity:.35;cursor:default}
+.wkbox{border:1px solid var(--accent);background:var(--accent-soft);border-radius:10px;padding:12px 14px;margin:12px 0 0}
+.wkbox .l{font-size:13px;color:var(--muted)}
+.wkbox .wbig{font-size:30px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.wkbox .ws{font-size:13px;margin-top:4px}
+.wkbox .btn{margin-top:10px;width:100%}
 .ckey{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;font-size:13px;color:var(--muted)}
 .ckey i{display:inline-block;width:16px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .cc{padding-bottom:9px}
@@ -861,6 +870,7 @@ html{overscroll-behavior-x:none}
         <button type="button" id="d-next" aria-label="Next day">&#8250;</button></div>
       <div class="two" style="margin-top:10px"><button class="btn ghost small" id="d-today" type="button">Back to today</button><button class="btn ghost small" id="d-week" type="button">Week summary</button></div>
       <div class="dhead" id="d-head"></div>
+      <div id="d-wk"></div>
     </div>
     <details class="card" id="ev-card">
       <summary id="ev-head" style="cursor:pointer;min-height:28px;font-weight:600">Schedule</summary>
@@ -984,9 +994,11 @@ html{overscroll-behavior-x:none}
       <div class="nav"><button type="button" id="c-prev" aria-label="Previous month">&#8249;</button><div class="ttl" id="c-title"></div><button type="button" id="c-next" aria-label="Next month">&#8250;</button></div>
       <div class="two" style="margin-top:10px"><select id="c-month" aria-label="Month"></select><select id="c-year" aria-label="Year"></select></div>
       <div class="csum" id="c-sum"></div>
+      <button class="btn ghost small" id="c-plan" type="button" aria-pressed="false" style="width:100%;margin-top:8px">Plan work days</button>
+      <div class="note" id="c-plansum" style="margin-top:6px"></div>
       <div class="cgrid" id="c-grid"></div>
-      <div class="ckey"><span><i style="background:var(--ok)"></i>Matches statements</span><span><i style="background:var(--warn)"></i>Typed in only (or bank estimate)</span><span><i style="background:linear-gradient(90deg,var(--ok) 50%,var(--warn) 50%)"></i>Some of each</span></div>
-      <p class="note">Tap a day to see its jobs and expenses. The amount under a date is what you took that day. Press and hold a Sunday for that week’s summary. Green dot: expenses only. Blue dot: schedule event. Amber dot: driver notice, such as a Guard ceremony (roads around the Palace closed) or an RMT strike. For the hour-by-hour schedule, open the day and tap See the whole day.</p>
+      <div class="ckey"><span><i style="background:var(--ok)"></i>Matches statements</span><span><i style="background:var(--warn)"></i>Typed in only (or bank estimate)</span><span><i style="background:linear-gradient(90deg,var(--ok) 50%,var(--warn) 50%)"></i>Some of each</span><span><i style="background:var(--accent)"></i>Planned work day</span></div>
+      <p class="note">To plan, tap Plan work days, then tap each day you’ll work (tap again to clear) and Done planning. What’s left of this month’s VAT allowance is shared equally across your planned days, and the orange figure under each one is what you can earn that day. Tap a day to see its jobs and expenses. The amount under a date is what you took that day. Press and hold a Sunday for that week’s summary. Green dot: expenses only. Blue dot: schedule event. Amber dot: driver notice, such as a Guard ceremony (roads around the Palace closed) or an RMT strike. For the hour-by-hour schedule, open the day and tap See the whole day.</p>
       <button class="btn ghost" id="c-back" type="button">Back to the day</button>
     </div>
   </section>
@@ -2728,6 +2740,7 @@ html{overscroll-behavior-x:none}
     if(!$('d-label')) return;
     $('d-label').textContent=dayLabel(S.day); $('d-date').value=S.day;
     var sm=$('d-summary'), jb=$('d-jobs'), ex=$('d-exp');
+    var wb=$('d-wk'); if(wb){ wb.innerHTML=wkBox(); Array.prototype.forEach.call(wb.querySelectorAll('[data-wkplan]'),function(b){ b.addEventListener('click',openPlan); }); }
     if(!S.db){ sm.innerHTML='<div class="empty"><b>Sign in to see your figures</b>Sign in to Cab Books to see your figures.</div>'; jb.hidden=true; ex.innerHTML=''; return; }
     if(!S.loaded.entries||!S.loaded.months){ sm.innerHTML='<div class="empty">Loading…</div>'; return; }
     jb.hidden=false;
@@ -3944,6 +3957,73 @@ html{overscroll-behavior-x:none}
     ref.set(data).then(function(){ toast('Event saved'); resetEventForm(); $('ev-form').open=false; }).catch(fail).then(function(){$('ev-save').disabled=false});
   }
 
+  /* ---------- planned work days (Matt, 2 Dec 2026) ----------
+     Tick the days you'll work. What is left of this month's VAT allowance (VAT turnover, no tips)
+     is shared equally across the ticked days still to come, and recalculated as jobs come in. */
+  S.workdays=[]; S.wkPlan=false;
+  function isWork(iso){ return (S.workdays||[]).indexOf(iso)>=0; }
+  function saveWorkdays(){
+    if(!S.db){ toast('Sign in to save.'); return; }
+    var lo=isoAdd(todayISO(),-62); S.workdays=S.workdays.filter(function(d){return d>=lo}).sort();
+    S.db.collection('settings').doc('workdays').set({days:S.workdays,ts:Date.now()}).catch(fail);
+  }
+  function toggleWork(iso){
+    if(iso<todayISO()){ toast('That day has already gone.'); return; }
+    var i=S.workdays.indexOf(iso); if(i>=0) S.workdays.splice(i,1); else S.workdays.push(iso);
+    saveWorkdays(); renderCal(); renderDay();
+  }
+  function workPlan(){
+    if(!S.db||!S.loaded||!S.loaded.entries||!S.loaded.months) return null;
+    var C=compute(S.entries), t=todayISO(), cm=monthOf(t), ci=C.keys.indexOf(cm); if(ci<0) return null;
+    var lim=Math.max(0,C.nextLimit[ci]), used=C.used[ci]||0, tg=dayData(t).gross, before=used-tg;
+    var rest=(S.workdays||[]).filter(function(d){return d>=t&&d.slice(0,7)===cm}).sort(), onT=isWork(t);
+    var P={month:cm,lim:lim,used:used,todayG:tg,left:lim-used,onToday:onT,days:rest,others:rest.filter(function(d){return d>t}),fig:{}};
+    if(rest.length){
+      P.share=(lim-before)/rest.length;
+      var after=lim-used;
+      if(onT){ P.leftToday=P.share-tg; after-=Math.max(0,P.leftToday); P.fig[t]=Math.max(0,P.share); }
+      P.each=P.others.length?Math.max(0,after/P.others.length):0;
+      P.others.forEach(function(d){ P.fig[d]=P.each; });
+    }
+    /* Next month: if this month's planned days use its allowance, next month's room is what drops out a year earlier. */
+    if(ci+1<C.keys.length){
+      var nk=C.keys[ci+1], end=rest.length?Math.max(used,lim):used, room=Math.max(0,C.nextLimit[ci+1]-(end-used));
+      var nd=(S.workdays||[]).filter(function(d){return d.slice(0,7)===nk});
+      P.next={month:nk,room:room,days:nd.length,each:nd.length?room/nd.length:0};
+      nd.forEach(function(d){ P.fig[d]=P.next.each; });
+    }
+    return P;
+  }
+  function wkPlanSum(P,key){
+    if(!P) return '';
+    var mn=MN[+key.split('-')[1]-1];
+    if(key===P.month){
+      if(!P.days.length) return mn+': '+gbp0.format(Math.max(0,P.left))+' of VAT allowance left. No work days planned yet.';
+      return mn+': '+gbp0.format(Math.max(0,P.left))+' left · '+P.days.length+' work day'+(P.days.length===1?'':'s')+' planned · about '+gbp0.format(P.onToday?P.share:P.each)+' a day.';
+    }
+    if(P.next&&key===P.next.month) return mn+': about '+gbp0.format(P.next.room)+' of room if you use this month’s allowance · '+P.next.days+' work day'+(P.next.days===1?'':'s')+' planned'+(P.next.days?' · about '+gbp0.format(P.next.each)+' a day':'')+'.';
+    return 'Daily figures show for this month and next. You can still tick days further ahead.';
+  }
+  function wkBox(){
+    var t=todayISO(); if(S.day<t) return '';
+    var P=workPlan(); if(!P) return '';
+    var btn='<button class="btn ghost small" type="button" data-wkplan="1">Plan work days</button>';
+    if(S.day>t){ var f=P.fig[S.day]; if(f==null) return '';
+      return '<div class="wkbox"><div class="l">Planned work day</div><div class="wbig num">'+gbp0.format(f)+'</div><div class="ws" style="color:var(--muted)">What you can earn this day (VAT turnover, no tips), if you earn your share on the days before it.</div></div>'; }
+    var h='<div class="wkbox">';
+    if(P.onToday){
+      var lt=P.leftToday, ok=lt>=0, col=!ok?'var(--bad)':lt<P.share*0.2?'var(--warn)':'var(--ok)';
+      h+='<div class="l">You can earn today (VAT turnover, no tips)</div><div class="wbig num" style="color:'+col+'">'+(ok?gbp0.format(lt):gbp0.format(-lt)+' over')+'</div>'
+        +'<div class="ws" style="color:var(--muted)">Today’s share '+gbp0.format(Math.max(0,P.share))+' · done so far '+gbp0.format(P.todayG)+'</div>';
+      h+='<div class="ws" style="color:'+(ok?'var(--muted)':'var(--bad)')+'">'+(P.others.length?'Your other '+P.others.length+' planned day'+(P.others.length===1?'':'s')+' this month: about '+gbp0.format(P.each)+' each.':'No other work days planned this month.')+'</div>';
+    } else if(P.days.length){
+      h+='<div class="l">Today isn’t a planned work day</div><div class="ws">'+gbp0.format(Math.max(0,P.left))+' of this month’s VAT allowance left, shared over '+P.days.length+' planned day'+(P.days.length===1?'':'s')+': about '+gbp0.format(P.each)+' each.'+(P.todayG>0?' Jobs today ('+gbp0.format(P.todayG)+') have already come off it.':'')+'</div>';
+    } else {
+      h+='<div class="l">Plan your work days</div><div class="ws">Tick the days you’ll work this month and Cab Books shows how much you can earn each day ('+gbp0.format(Math.max(0,P.left))+' of VAT allowance left).</div>';
+    }
+    return h+btn+'</div>';
+  }
+  function openPlan(){ openCalendar(); S.wkPlan=true; renderCal(); }
   function openCalendar(){
     var p=S.day.split('-'); S.cal.y=+p[0]; S.cal.m=+p[1]-1; showTab('cal'); renderCal();
   }
@@ -3964,23 +4044,27 @@ html{overscroll-behavior-x:none}
     function rsCls(d){ var r=rs[d]; if(!r) return ''; return r.m===0?'rec':(r.r===0?'man':'part'); }
     if(S.loaded&&S.loaded.entries){ Object.keys(jobs).forEach(function(d){ var D=dayData(d); if(D.rows.length){ amt[d]=D.gross; mJobs+=D.rows.length; mGross+=D.gross; } }); }
     var cs=$('c-sum'); if(cs) cs.innerHTML=mJobs?'<b>'+MN[m]+'</b> \u00b7 '+mJobs+' job'+(mJobs===1?'':'s')+' \u00b7 <span class="num">'+gbp0.format(mGross)+'</span> taken':'No jobs recorded in '+MN[m]+' '+y+'.';
+    var WP=workPlan(), pb=$('c-plan'); if(pb){ pb.setAttribute('aria-pressed',String(S.wkPlan)); pb.textContent=S.wkPlan?'Done planning':'Plan work days'; pb.className='btn small'+(S.wkPlan?'':' ghost'); }
+    var ps=$('c-plansum'); if(ps) ps.textContent=(S.wkPlan?'Tap the days you\u2019ll work. Tap again to clear. ':'')+wkPlanSum(WP,key);
+    $('c-grid').classList.toggle('planning',S.wkPlan);
     var first=key+'-01', start=mondayOf(first), h='', t=todayISO(), names=['MON','TUE','WED','THU','FRI','SAT','SUN'];
     names.forEach(function(n,i){ h+='<div class="ch'+(i>4?' we':'')+'">'+n+'</div>'; });
     for(var i=0;i<42;i++){
       var d=dayAdd(start,i), inM=d.slice(0,7)===key, sun=dowOf(d)===0;
       if(i>=35 && !inM) break;
-      h+='<button type="button" class="cc'+(inM?'':' out')+(d===t?' today':'')+(d===S.day?' sel':'')+'" data-cd="'+d+'" data-sun="'+(sun?1:0)+'" aria-label="'+esc(dlabel(d))+'"><span>'+(+d.slice(8))+'</span>'+(amt[d]!=null?'<span class="amt'+(rsCls(d)==='man'?' man':'')+'">'+gbp0.format(amt[d])+'</span>':'')+(rsCls(d)?'<span class="rbar '+rsCls(d)+'"></span>':'')+'<span class="dots">'+((amt[d]==null&&(jobs[d]||exps[d]))?'<i></i>':'')+(evs[d]?'<i class="ev"></i>':'')+(dayNotices(d).some(function(n){return n.title.indexOf('Captain')<0})?'<i class="nt"></i>':'')+'</span></button>';
+      var wk=isWork(d), pf=(wk&&WP&&WP.fig[d]!=null&&d>=t)?WP.fig[d]:null;
+      h+='<button type="button" class="cc'+(inM?'':' out')+(d===t?' today':'')+(d<t?' past':'')+(wk?' wk':'')+(d===S.day&&!S.wkPlan?' sel':'')+'" data-cd="'+d+'" data-sun="'+(sun?1:0)+'" aria-pressed="'+wk+'" aria-label="'+esc(dlabel(d))+(wk?', planned work day':'')+'"><span>'+(+d.slice(8))+'</span>'+(amt[d]!=null?'<span class="amt'+(rsCls(d)==='man'?' man':'')+'">'+gbp0.format(amt[d])+'</span>':(pf!=null?'<span class="amt pl">'+gbp0.format(pf)+'</span>':''))+(rsCls(d)?'<span class="rbar '+rsCls(d)+'"></span>':'')+'<span class="dots">'+((amt[d]==null&&(jobs[d]||exps[d]))?'<i></i>':'')+(evs[d]?'<i class="ev"></i>':'')+(dayNotices(d).some(function(n){return n.title.indexOf('Captain')<0})?'<i class="nt"></i>':'')+'</span></button>';
     }
     $('c-grid').innerHTML=h;
     Array.prototype.forEach.call($('c-grid').querySelectorAll('[data-cd]'),function(b){
       var d=b.getAttribute('data-cd'), sun=b.getAttribute('data-sun')==='1', tm=null, fired=false;
       function cancel(){ clearTimeout(tm); }
       if(sun){
-        b.addEventListener('pointerdown',function(){ fired=false; tm=setTimeout(function(){ fired=true; weekFor(d); },550); });
+        b.addEventListener('pointerdown',function(){ fired=false; if(S.wkPlan) return; tm=setTimeout(function(){ fired=true; weekFor(d); },550); });
         ['pointerup','pointerleave','pointercancel'].forEach(function(ev){ b.addEventListener(ev,cancel); });
         b.addEventListener('contextmenu',function(ev){ ev.preventDefault(); });
       }
-      b.addEventListener('click',function(){ if(fired){ fired=false; return; } S.day=d; setEditing(null); renderDay(); renderEvents(); showTab('today'); window.scrollTo(0,0); });
+      b.addEventListener('click',function(){ if(fired){ fired=false; return; } if(S.wkPlan){ toggleWork(d); return; } S.day=d; setEditing(null); renderDay(); renderEvents(); showTab('today'); window.scrollTo(0,0); });
     });
   }
   function tmin(t){ var m=/^(\d\d):(\d\d)/.exec(t||''); return m? (+m[1])*60+(+m[2]) : null; }
@@ -4019,7 +4103,8 @@ html{overscroll-behavior-x:none}
     S.rp.mode='week'; S.rp.off=diff; showTab('reports'); renderReports();
   }
   $('d-cal').addEventListener('click',openCalendar);
-  $('c-back').addEventListener('click',function(){ showTab('today'); });
+  $('c-back').addEventListener('click',function(){ S.wkPlan=false; showTab('today'); });
+  $('c-plan').addEventListener('click',function(){ S.wkPlan=!S.wkPlan; renderCal(); if(!S.wkPlan) renderDay(); });
   $('c-prev').addEventListener('click',function(){ S.cal.m--; if(S.cal.m<0){S.cal.m=11;S.cal.y--} renderCal(); });
   $('c-next').addEventListener('click',function(){ S.cal.m++; if(S.cal.m>11){S.cal.m=0;S.cal.y++} renderCal(); });
   $('c-month').addEventListener('change',function(){ S.cal.m=+$('c-month').value; renderCal(); });
@@ -7498,7 +7583,7 @@ html{overscroll-behavior-x:none}
     function onErr(name){return function(e){ $('sync').textContent='Could not load '+name; }}
     unsubs.push(db.collection('settings').onSnapshot(function(snap){
       snap.docs.forEach(function(d){ if(d.id==='stopts'&&d.exists){ S.stopts=d.data()||{}; stSyncVia(); } if(d.id==='tipstats'&&d.exists){ S.tipstats=d.data(); } if(d.id==='business'&&d.exists){ S.biz=d.data()||{}; } if(d.id==='practice'){ S.practice=!!(d.exists&&d.data().on); } if(d.id==='drivers'&&d.exists){ var nm=d.data().names; if(Array.isArray(nm)&&nm.length) S.drivers=nm; } if(d.id==='providers'&&d.exists){ var sv=d.data().shown, kn=d.data().known; S.shown=Array.isArray(sv)&&sv.length?sv:null; S.provKnown=Array.isArray(kn)?kn:null; if(S.shown&&S.shown.indexOf(S.prov)<0&&!S.editId){ S.prov=S.shown[0]; if(typeof applyFeeDefaults==='function') applyFeeDefaults(); } if(typeof buildChips==='function') buildChips(); } if(d.id==='bank'&&d.exists){ S.bankCov=d.data().covered||''; if(typeof bkStatus==='function') bkStatus(); } if(d.id==='main'&&d.exists){ var v=d.data(); S.settings=Object.assign({},DEF,{threshold:+v.threshold||DEF.threshold,amberPct:+v.amberPct||DEF.amberPct,redPct:+v.redPct||DEF.redPct,start:v.start||DEF.start,fees:v.fees||{}}); } });
-      var md=null; snap.docs.forEach(function(d){ if(d.id==='look'&&d.exists){ var lk=(d.data()||{}).theme; if(lk&&lk!==S.look) applyLook(lk); } if(d.id==='opening'&&d.exists) S.opening=d.data()||{}; if(d.id==='tax'&&d.exists) S.tax=d.data()||{}; if(d.id==='setup'&&d.exists) S.setup=d.data()||null; if(d.id==='regcheck'&&d.exists) S.regchk=d.data()||null; if(d.id==='mode'&&d.exists){ var mv=(d.data()||{}).mode; if(mv==='full'||mv==='track') md=mv; } if(d.id==='extras'&&d.exists){ var xl=(d.data()||{}).list; S.exList=Array.isArray(xl)?xl:null; if(typeof exRender==='function') exRender(); } if(d.id==='tabs'&&d.exists){ var tv=(d.data()||{}).shown, to=(d.data()||{}).order; S.bar=barFix(tv); S.barOrder=Array.isArray(to)&&to.length?to:null; } if(d.id==='charging'&&d.exists){ S.charge=d.data()||null; if(typeof renderAll==='function') setTimeout(renderAll,0); } if(d.id==='remind'&&d.exists){ S.rem=Object.assign({},REM_DEF,d.data()||{}); if(typeof remSync==='function') remSync(); } if(d.id==='alerts'&&d.exists){ var av=d.data()||{}; S.al={on:av.on!==false,min:+av.min||4,express:av.express!==false,off:Array.isArray(av.off)?av.off:[],tube:av.tube!==false,tlines:Array.isArray(av.tlines)?av.tlines:AL_TLINES.slice()}; if(typeof alRender==='function') alRender(); } }); S.mode=md||null; S.loaded.settings=true; applyMode(); renderAll();
+      var md=null; snap.docs.forEach(function(d){ if(d.id==='look'&&d.exists){ var lk=(d.data()||{}).theme; if(lk&&lk!==S.look) applyLook(lk); } if(d.id==='opening'&&d.exists) S.opening=d.data()||{}; if(d.id==='tax'&&d.exists) S.tax=d.data()||{}; if(d.id==='setup'&&d.exists) S.setup=d.data()||null; if(d.id==='regcheck'&&d.exists) S.regchk=d.data()||null; if(d.id==='mode'&&d.exists){ var mv=(d.data()||{}).mode; if(mv==='full'||mv==='track') md=mv; } if(d.id==='extras'&&d.exists){ var xl=(d.data()||{}).list; S.exList=Array.isArray(xl)?xl:null; if(typeof exRender==='function') exRender(); } if(d.id==='tabs'&&d.exists){ var tv=(d.data()||{}).shown, to=(d.data()||{}).order; S.bar=barFix(tv); S.barOrder=Array.isArray(to)&&to.length?to:null; } if(d.id==='workdays'&&d.exists){ var wd=(d.data()||{}).days; S.workdays=Array.isArray(wd)?wd:[]; } if(d.id==='charging'&&d.exists){ S.charge=d.data()||null; if(typeof renderAll==='function') setTimeout(renderAll,0); } if(d.id==='remind'&&d.exists){ S.rem=Object.assign({},REM_DEF,d.data()||{}); if(typeof remSync==='function') remSync(); } if(d.id==='alerts'&&d.exists){ var av=d.data()||{}; S.al={on:av.on!==false,min:+av.min||4,express:av.express!==false,off:Array.isArray(av.off)?av.off:[],tube:av.tube!==false,tlines:Array.isArray(av.tlines)?av.tlines:AL_TLINES.slice()}; if(typeof alRender==='function') alRender(); } }); S.mode=md||null; S.loaded.settings=true; applyMode(); renderAll();
       var mg=snap.docs.filter(function(d){return d.id==='migr'})[0]; S.migr=mg&&mg.exists?(mg.data()||{}):{}; S.loaded.settings=true; hipsNorm(); hipsMigrate();
     },onErr('settings')));
     unsubs.push(db.collection('months').onSnapshot(function(snap){

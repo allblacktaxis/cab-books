@@ -4,6 +4,7 @@ Read this at the start. Tick off (`[x]`) what you finish, and add anything new M
 Before adding an item, check the code and git log so nothing already done is listed.
 
 ## To check on the live app
+- [ ] Planned work days (added 2 Dec): Calendar → Plan work days, tick the days you'll work, then check the "You can earn today" box at the top of Today, and that it goes down as jobs are added.
 - [ ] Voice entry ("Say jobs"): on 11 Nov it heard nothing. The microphone fix went in after that, so check it now hears speech.
 - [ ] Uber March figures: fares £1,276.70, Quest £150, tips £43.83.
 - [ ] Knowledge route on Tools → Shortest.
