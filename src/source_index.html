@@ -198,11 +198,15 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .cc.wk:not(.today){border-color:var(--accent)}
 .cc .amt.pl{color:var(--accent)}
 .cgrid.planning .cc.past{opacity:.35;cursor:default}
-.wkbox{border:1px solid var(--accent);background:var(--accent-soft);border-radius:10px;padding:12px 14px;margin:12px 0 0}
-.wkbox .l{font-size:13px;color:var(--muted)}
-.wkbox .wbig{font-size:30px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
-.wkbox .ws{font-size:13px;margin-top:4px}
-.wkbox .btn{margin-top:10px;width:100%}
+.wkbox{border:1px solid var(--accent);background:var(--accent-soft);border-radius:10px;padding:0 12px;margin:10px 0 0}
+.wkbox summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;cursor:pointer;list-style:none}
+.wkbox summary::-webkit-details-marker{display:none}
+.wkbox summary::after{content:'\203A';color:var(--muted);font-size:18px;transition:transform .15s}
+.wkbox[open] summary::after{transform:rotate(90deg)}
+.wkbox .l{font-size:13px;color:var(--muted);flex:1}
+.wkbox .wv{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.wkbox .ws{font-size:13px;color:var(--muted);margin-top:2px}
+.wkbox .btn{margin:8px 0 12px;width:100%}
 .ckey{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;font-size:13px;color:var(--muted)}
 .ckey i{display:inline-block;width:16px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .cc{padding-bottom:9px}
@@ -2686,7 +2690,7 @@ html{overscroll-behavior-x:none}
     if(!$('d-label')) return;
     $('d-label').textContent=dayLabel(S.day); $('d-date').value=S.day;
     var sm=$('d-summary'), jb=$('d-jobs'), ex=$('d-exp');
-    var wb=$('d-wk'); if(wb){ wb.innerHTML=wkBox(); Array.prototype.forEach.call(wb.querySelectorAll('[data-wkplan]'),function(b){ b.addEventListener('click',openPlan); }); }
+    var wb=$('d-wk'); if(wb){ wb.innerHTML=wkBox(); var wd=wb.querySelector('details'); if(wd) wd.addEventListener('toggle',function(){ S.wkOpen=wd.open; }); Array.prototype.forEach.call(wb.querySelectorAll('[data-wkplan]'),function(b){ b.addEventListener('click',openPlan); }); }
     if(!S.db){ sm.innerHTML='<div class="empty"><b>Sign in to see your figures</b>Your numbers are saved to your Claude account.</div>'; jb.hidden=true; ex.innerHTML=''; return; }
     if(!S.loaded.entries||!S.loaded.months){ sm.innerHTML='<div class="empty">Loading…</div>'; return; }
     jb.hidden=false;
@@ -3950,24 +3954,24 @@ html{overscroll-behavior-x:none}
     if(P.next&&key===P.next.month) return mn+': about '+gbp0.format(P.next.room)+' of room if you use this month’s allowance · '+P.next.days+' work day'+(P.next.days===1?'':'s')+' planned'+(P.next.days?' · about '+gbp0.format(P.next.each)+' a day':'')+'.';
     return 'Daily figures show for this month and next. You can still tick days further ahead.';
   }
+  /* Compact: one line (label and figure); tap to open the details and the Plan button (Matt, 2 Dec 2026: took too much room). */
+  S.wkOpen=false;
   function wkBox(){
     var t=todayISO(); if(S.day<t) return '';
     var P=workPlan(); if(!P) return '';
+    function box(lbl,val,col,body){ return '<details class="wkbox"'+(S.wkOpen?' open':'')+'><summary><span class="l">'+lbl+'</span><span class="wv num"'+(col?' style="color:'+col+'"':'')+'>'+val+'</span></summary>'+(body||'')+'</details>'; }
     var btn='<button class="btn ghost small" type="button" data-wkplan="1">Plan work days</button>';
     if(S.day>t){ var f=P.fig[S.day]; if(f==null) return '';
-      return '<div class="wkbox"><div class="l">Planned work day</div><div class="wbig num">'+gbp0.format(f)+'</div><div class="ws" style="color:var(--muted)">What you can earn this day (VAT turnover, no tips), if you earn your share on the days before it.</div></div>'; }
-    var h='<div class="wkbox">';
+      return box('Planned work day',gbp0.format(f),'','<div class="ws">What you can earn this day (VAT turnover, no tips), if you earn your share on the days before it.</div>'+btn); }
     if(P.onToday){
       var lt=P.leftToday, ok=lt>=0, col=!ok?'var(--bad)':lt<P.share*0.2?'var(--warn)':'var(--ok)';
-      h+='<div class="l">You can earn today (VAT turnover, no tips)</div><div class="wbig num" style="color:'+col+'">'+(ok?gbp0.format(lt):gbp0.format(-lt)+' over')+'</div>'
-        +'<div class="ws" style="color:var(--muted)">Today’s share '+gbp0.format(Math.max(0,P.share))+' · done so far '+gbp0.format(P.todayG)+'</div>';
-      h+='<div class="ws" style="color:'+(ok?'var(--muted)':'var(--bad)')+'">'+(P.others.length?'Your other '+P.others.length+' planned day'+(P.others.length===1?'':'s')+' this month: about '+gbp0.format(P.each)+' each.':'No other work days planned this month.')+'</div>';
-    } else if(P.days.length){
-      h+='<div class="l">Today isn’t a planned work day</div><div class="ws">'+gbp0.format(Math.max(0,P.left))+' of this month’s VAT allowance left, shared over '+P.days.length+' planned day'+(P.days.length===1?'':'s')+': about '+gbp0.format(P.each)+' each.'+(P.todayG>0?' Jobs today ('+gbp0.format(P.todayG)+') have already come off it.':'')+'</div>';
-    } else {
-      h+='<div class="l">Plan your work days</div><div class="ws">Tick the days you’ll work this month and Cab Books shows how much you can earn each day ('+gbp0.format(Math.max(0,P.left))+' of VAT allowance left).</div>';
+      return box('You can earn today',ok?gbp0.format(lt):gbp0.format(-lt)+' over',col,
+        '<div class="ws">VAT turnover, no tips. Today’s share '+gbp0.format(Math.max(0,P.share))+' · done so far '+gbp0.format(P.todayG)+'.</div>'
+        +'<div class="ws"'+(ok?'':' style="color:var(--bad)"')+'>'+(P.others.length?'Your other '+P.others.length+' planned day'+(P.others.length===1?'':'s')+' this month: about '+gbp0.format(P.each)+' each.':'No other work days planned this month.')+'</div>'+btn);
     }
-    return h+btn+'</div>';
+    if(P.days.length) return box('Day off · each planned day',gbp0.format(P.each),'',
+      '<div class="ws">'+gbp0.format(Math.max(0,P.left))+' of this month’s VAT allowance left, shared over '+P.days.length+' planned day'+(P.days.length===1?'':'s')+'.'+(P.todayG>0?' Jobs today ('+gbp0.format(P.todayG)+') have already come off it.':'')+'</div>'+btn);
+    return box('Plan your work days','Set up','var(--accent)','<div class="ws">Tick the days you’ll work this month and Cab Books shows how much you can earn each day ('+gbp0.format(Math.max(0,P.left))+' of VAT allowance left).</div>'+btn);
   }
   function openPlan(){ openCalendar(); S.wkPlan=true; renderCal(); }
   function openCalendar(){
