@@ -5404,7 +5404,7 @@ html{overscroll-behavior-x:none}
       h+='<div class="adm-tot">'+[['Signed up',T.signedUp],['Used today',T.activeToday],['Used this week',T.activeWeek],['Used in 30 days',T.activeMonth],['New this month',T.newThisMonth],['Paying',T.paying]].map(function(x){ return '<div><b>'+x[1]+'</b><span>'+x[0]+'</span></div>'; }).join('')+'</div>';
       h+='<p class="note" style="margin:0 0 6px">'+T.phoneAlerts+' with train alerts on their phone. Updated '+esc(hm(A.data.checkedAt))+'.</p>';
       U.forEach(function(u){
-        h+='<div class="adm-u"><div class="e">'+esc(u.email||'(no email)')+(u.name?' <span class="m" style="font-weight:400">· '+esc(u.name)+'</span>':'')+(u.disabled?' <span class="badge ind">disabled</span>':'')+'</div>'
+        h+='<div class="adm-u"><div class="e">'+esc(u.email||'(no email)')+(u.name?' <span class="m" style="font-weight:400">· '+esc(u.name)+'</span>':'')+(u.disabled?' <span class="badge ind">disabled</span>':'')+(u.uid&&u.verified===false?' <span class="badge ind">email not confirmed</span> <button class="btn ghost small" type="button" data-admver="'+esc(u.uid)+'">Confirm email</button>':'')+'</div>'
           +'<div class="m">Last used '+esc(admWhen(u.lastSeen||u.lastSignIn))+(u.device?' on '+esc(u.device):'')+' · signed up '+esc(admWhen(u.created))+'</div>'
           +'<div class="m">'+esc(u.mode)+' · '+esc(u.subscription)+(u.phoneAlerts?' · train alerts on '+u.phoneAlerts+' phone'+(u.phoneAlerts>1?'s':''):'')+'</div></div>';
       });
@@ -5416,6 +5416,10 @@ html{overscroll-behavior-x:none}
     admCall('').then(function(j){ A.data=j; }).catch(function(e){ A.err=e.message||'error'; }).then(function(){ A.busy=false; admRender(); }); }
   document.addEventListener('click',function(ev){ var t=ev.target; if(!t) return;
     if(t.id==='adm-open'){ $('admovl').hidden=false; admLoad(); }
+    var av=t.closest&&t.closest('[data-admver]'); if(av){ var u=admUser(); if(!u) return; av.disabled=true; av.textContent='Confirming…';
+      u.getIdToken().then(function(tk){ return fetch('/.netlify/functions/admin',{method:'POST',headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:JSON.stringify({action:'verify',uid:av.getAttribute('data-admver')})}); })
+        .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); toast('Email confirmed. Ask them to tap “I’ve confirmed” or sign in again.'); admLoad(); })
+        .catch(function(e){ av.disabled=false; av.textContent='Confirm email'; toast('Could not confirm: '+(e.message||e)); }); }
     if(t.id==='adm-close'||t.id==='admovl'){ $('admovl').hidden=true; }
     if(t.id==='adm-ref'){ admLoad(); } });
 
