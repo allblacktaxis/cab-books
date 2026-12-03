@@ -35,6 +35,11 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [ ] Toilet door codes on the Toilets map, shared between drivers ("Code worked" / "Code changed").
 - [ ] Monday summary notification.
 - [ ] Match bank payments to unpaid receipts.
+- [ ] Start/Stop shift button and £ per hour (Matt, 3 Dec). Goal: see the best days and times to work, and which trips pay best.
+  - [ ] Small button on Today: green "Start", turns red while working, tap "Stop" at the end. Allow several sessions a day (split shifts / breaks). Jobs before 5am count towards the day before, as now.
+  - [ ] Forgotten taps: offer the first job's time as the start if Start wasn't pressed; "Still working?" prompt if the timer runs very late; times editable afterwards.
+  - [ ] Reports: hours worked per day, gross £ per hour and net £ per hour (after daily rent and costs), by day of the week and by time of day (heatmap), best and worst shifts.
+  - [ ] Most profitable trips: £ per hour by provider and by trip type, e.g. airport runs (Heathrow, City, Gatwick, net of drop-off fees) vs street/card vs app jobs. Matt and Marcin think airport jobs pay best; let the figures show it.
 
 ## Videos
 - [ ] Matt to review every guide video so far (open the guide, tap each "Watch a short video"): 5.1 Add a job, 5.2 Position, 5.3 Reports, 5.4 Tonight, Flights, Trains and Tube, 7 Fixing mistakes (edit and delete a job). Add new ones here as they are made.
@@ -73,4 +78,3 @@ Work is on branch `claude/zen-bohr-kkfepw` until Matt says "deploy".
 - [ ] Make the repo private again (install the Claude GitHub App at the same time).
 - [ ] Uber Driver API link.
 - [ ] Shared bookings calendar for Matt and Marcin.
-- [ ] £ per hour by provider.
