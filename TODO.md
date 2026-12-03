@@ -25,6 +25,13 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [ ] A sample FreeNow booking-record CSV. Then fix the misleading "not a Curb report" message it gives.
 - [ ] Link Cab Books from TaxiTracker.
 
+## Opening up to more drivers (Matt, 3 Dec)
+- [ ] Rename Basic and Full to **Lite** and **Pro** everywhere drivers see them (sign-up, Settings, guide, Admin). Wording only: stored values stay `track` and `full`. Do it on `claude/zen-bohr-kkfepw` too so the guide goes live in step.
+- [ ] **Try it with sample data**: after signing up, a driver can tap "Load sample data" to fill their own books with 12 invented months (Dec 2025 to Nov 2026): jobs on FreeNow, Gett, Uber, Curb card and cash, rent, fuel/charging, phone, airport drop-offs, receipts with photos, VAT position reaching amber. Pro drivers also get statements and bank lines with a few mismatches to find. Every sample record tagged `sample:true`. A banner shows while it's loaded. "Remove sample data" deletes only tagged records and leaves anything the driver added. No shared demo login, no nightly reset.
+- [ ] Before a wider launch: ICO registration, privacy policy (what's stored, where, how to delete an account), "not tax advice" wording, test that two accounts can't see each other's books, make the repo private, support email.
+- [ ] Long term: Making Tax Digital for Income Tax (over £30,000 from 6 Apr 2027, over £20,000 from 6 Apr 2028). Decide: HMRC-recognised software, or a clean export into bridging software.
+- [ ] Long term: receipt photo storage (shrink photos, keep at least 6 years, full export, delete account), banks other than NatWest, warning when a statement doesn't read properly, April tax-year rollover.
+
 ## Build next
 - [ ] How to download each provider's files, in the guide (help.html, section 9). Bank, FreeNow, Gett, Uber and Curb were already there.
   - [x] Heathrow drop-offs (on the Import screen 18 Nov; in the guide 24 Nov)
