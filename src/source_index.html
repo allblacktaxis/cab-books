@@ -198,6 +198,23 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .cc.wk:not(.today){border-color:var(--accent)}
 .cc .amt.pl{color:var(--accent)}
 .cgrid.planning .cc.past{opacity:.35;cursor:default}
+.shbar{display:flex;align-items:center;gap:10px;margin:10px 0 0}
+.shbtn{min-width:84px;min-height:40px;border:0;border-radius:20px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;padding:0 16px}
+.shbtn.go{background:var(--ok);color:#000}
+.shbtn.stop{background:var(--bad);color:#fff}
+.shinfo{flex:1;font-size:13px;color:var(--muted);line-height:1.35}
+.shinfo b{color:var(--ink)}
+.shinfo .num{white-space:nowrap}
+.shedit{margin-top:8px}
+.shrow{display:flex;align-items:center;gap:8px;margin-top:6px}
+.shrow input[type=time]{flex:1;min-width:0}
+.shrow span{color:var(--muted);font-size:13px}
+.shh{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:16px 0 6px}
+tr.shbest td{color:var(--ok)}
+.hmap th,.hmap td{text-align:center;font-size:12px;padding:5px 3px;white-space:nowrap}
+.hmap tr th:first-child{text-align:left;color:var(--muted);font-weight:500}
+.hmap td{color:#000;font-weight:700;border-radius:4px}
+.hmap td.e{color:var(--muted);font-weight:400;background:none}
 .wkbox{border:1px solid var(--accent);background:var(--accent-soft);border-radius:10px;padding:0 12px;margin:10px 0 0}
 .wkbox summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;cursor:pointer;list-style:none}
 .wkbox summary::-webkit-details-marker{display:none}
@@ -840,6 +857,7 @@ html{overscroll-behavior-x:none}
         <button type="button" id="d-next" aria-label="Next day">&#8250;</button></div>
       <div class="two" style="margin-top:10px"><button class="btn ghost small" id="d-today" type="button">Back to today</button><button class="btn ghost small" id="d-week" type="button">Week summary</button></div>
       <div class="dhead" id="d-head"></div>
+      <div id="d-shift"></div>
       <div id="d-wk"></div>
     </div>
     <details class="card" id="ev-card">
@@ -2399,7 +2417,7 @@ html{overscroll-behavior-x:none}
       if(!P.monthly) h+='<div class="kv"><span class="k">Jobs</span><span class="v">'+A.jobs+'</span></div>';
       if(A.indic>0) h+='<div class="kv"><span class="k">Not yet confirmed by statements</span><span class="v">'+gbp2.format(A.indic)+'</span></div>';
       h+='<p class="note">'+(vat?'Profit = turnover + tips − commission and fees − expenses.':'Profit = taken (including tips) − commission and fees − expenses.')+'</p></div>';
-      h+=daysCard(P);
+      h+=daysCard(P)+hoursCard(P);
       if(P.monthly && P.keys.length>1) h+=repBars(P)+profitBars(P);
       var pk=Object.keys(A.prov).filter(function(k){return A.prov[k].turn||A.prov[k].jobs}).sort(function(a,b){return A.prov[b].turn-A.prov[a].turn});
       var tot=pk.reduce(function(s,k){return s+A.prov[k].turn},0)||1;
@@ -2690,6 +2708,7 @@ html{overscroll-behavior-x:none}
     if(!$('d-label')) return;
     $('d-label').textContent=dayLabel(S.day); $('d-date').value=S.day;
     var sm=$('d-summary'), jb=$('d-jobs'), ex=$('d-exp');
+    var shb=$('d-shift'); if(shb){ shb.innerHTML=shBox(); shWire(shb); }
     var wb=$('d-wk'); if(wb){ wb.innerHTML=wkBox(); var wd=wb.querySelector('details'); if(wd) wd.addEventListener('toggle',function(){ S.wkOpen=wd.open; }); Array.prototype.forEach.call(wb.querySelectorAll('[data-wkplan]'),function(b){ b.addEventListener('click',openPlan); }); }
     if(!S.db){ sm.innerHTML='<div class="empty"><b>Sign in to see your figures</b>Your numbers are saved to your Claude account.</div>'; jb.hidden=true; ex.innerHTML=''; return; }
     if(!S.loaded.entries||!S.loaded.months){ sm.innerHTML='<div class="empty">Loading…</div>'; return; }
@@ -3905,6 +3924,177 @@ html{overscroll-behavior-x:none}
     var ref=S.evEdit?S.db.collection('events').doc(S.evEdit):S.db.collection('events').doc();
     $('ev-save').disabled=true;
     ref.set(data).then(function(){ toast('Event saved'); resetEventForm(); $('ev-form').open=false; }).catch(fail).then(function(){$('ev-save').disabled=false});
+  }
+
+  /* ---------- shift timer and £ per hour (Matt, 3 Dec 2026) ----------
+     Start / Stop on Today. settings/shifts {list:[{s:start ms, e:end ms or null while working}]}.
+     A shift belongs to the work day it started on (before 5am counts towards the day before, like jobs).
+     Several shifts a day are fine (breaks, split shifts). Reports: hours, £ per hour by day of the week and
+     time of day, best and worst shifts, and £ per hour by type of trip. */
+  S.shifts=[];
+  function shIso(ms){ var d=new Date(ms); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function shDay(ms){ var d=new Date(ms); return d.getHours()<5?dayAdd(shIso(ms),-1):shIso(ms); }
+  function shClock(ms){ var d=new Date(ms); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+  function shOpen(){ for(var i=S.shifts.length-1;i>=0;i--){ if(S.shifts[i]&&!S.shifts[i].e) return S.shifts[i]; } return null; }
+  function shOn(iso){ return S.shifts.filter(function(x){ return x&&shDay(x.s)===iso; }).sort(function(a,b){return a.s-b.s}); }
+  function shLen(x,now){ return Math.max(0,(x.e||now||Date.now())-x.s); }
+  function shHM(ms){ var m=Math.round(ms/60000); return Math.floor(m/60)+'h '+pad(m%60)+'m'; }
+  function shSave(msg){
+    if(!S.db){ toast('Sign in to save.'); return; }
+    S.shifts=S.shifts.filter(function(x){ return x&&x.s; }).sort(function(a,b){return a.s-b.s});
+    S.db.collection('settings').doc('shifts').set({list:S.shifts,ts:Date.now()}).then(function(){ if(msg) toast(msg); }).catch(fail);
+    renderDay();
+  }
+  /* When a job happened: the time from a statement if it has one, otherwise when it was typed in (only if typed in on its own work day). */
+  function jobMs(e){
+    var m=/^(\d{1,2}):(\d{2})/.exec(String(e.time||''));
+    if(m&&e.date){ var p=e.date.split('-'); return new Date(+p[0],+p[1]-1,+p[2],+m[1],+m[2]).getTime(); }
+    if(e.ts&&e.src!=='import'&&e.src!=='hist'&&shDay(+e.ts)===workDay(e)) return +e.ts;
+    return null;
+  }
+  /* "HH:MM" on a work day -> ms; times before 5am are the early hours of the next calendar day. */
+  function shAt(iso,hhmm){ var m=/^(\d{1,2}):(\d{2})$/.exec(hhmm||''); if(!m) return null; var h=+m[1], d=h<5?dayAdd(iso,1):iso, p=d.split('-'); return new Date(+p[0],+p[1]-1,+p[2],h,+m[2]).getTime(); }
+  function shJobsToday(iso){ var o=[]; (S.entries||[]).forEach(function(e){ if(e.kind!=='fare'||workDay(e)!==iso) return; var t=jobMs(e); if(t!=null) o.push(t); }); return o.sort(function(a,b){return a-b}); }
+  function shStart(){
+    if(shOpen()) return;
+    var now=Date.now(), t=shDay(now), s=now, jt=shJobsToday(t);
+    if(!shOn(t).length&&jt.length&&jt[0]<now-10*60000&&confirm('You added a job at '+shClock(jt[0])+' today. Start your shift from then?\n\nOK = from '+shClock(jt[0])+'   Cancel = from now')) s=jt[0];
+    S.shifts.push({s:s,e:null}); shSave('Shift started at '+shClock(s));
+  }
+  function shStop(){
+    var x=shOpen(); if(!x) return;
+    var now=Date.now(), e=now;
+    if(now-x.s>14*3600000){
+      var jt=shJobsToday(shDay(x.s)).filter(function(t){return t>x.s&&t<now}), last=jt.length?jt[jt.length-1]:null;
+      if(last&&confirm('This shift has been running '+shHM(now-x.s)+'. Did you forget to stop it?\n\nOK = stop at your last job ('+shClock(last)+')   Cancel = stop now')) e=last;
+    }
+    x.e=e; shSave('Shift stopped · '+shHM(e-x.s));
+  }
+  /* Takings for a work day, for the £ an hour line on Today: fares + extras + tips. */
+  function shTaken(iso){ var C=compute(S.entries), g=0; (S.entries||[]).forEach(function(e){ if(workDay(e)!==iso||e.est||e.bonus||e.adj) return; if(e.kind==='tip') g+=+e.amount||0; else if(e.kind==='fare'&&!C.byImp[e.id]) g+=eAmt(e)+(+e.tips||0); }); return g; }
+  function shBox(){
+    if(!S.db||!S.loaded||!S.loaded.settings) return '';
+    var now=Date.now(), t=todayISO(), x=shOpen(), d=S.day, onT=(d===t)||(x&&shDay(x.s)===d);
+    var list=shOn(d), ms=list.reduce(function(a,y){return a+shLen(y,now)},0);
+    if(!onT&&!list.length&&d>t) return '';
+    var h='<div class="shbar">';
+    if(onT) h+=x?'<button class="shbtn stop" type="button" data-sh="stop" aria-label="Stop shift">Stop</button>':'<button class="shbtn go" type="button" data-sh="start" aria-label="Start shift">Start</button>';
+    var info='';
+    if(x&&onT) info='<b>Working since '+shClock(x.s)+'</b> · <span id="sh-live" class="num">'+shHM(ms)+'</span>';
+    else if(ms) info='<b class="num">'+shHM(ms)+'</b> worked';
+    else info=onT?'Tap Start when you start work':'No hours recorded';
+    if(ms>=30*60000){ var g=shTaken(d); if(g>0) info+=' · <b class="num">'+gbp0.format(g/(ms/3600000))+'</b> an hour'; }
+    h+='<div class="shinfo">'+info+'</div><button class="linkbtn" type="button" data-sh="edit">'+(S.shEdit?'Done':'Edit times')+'</button></div>';
+    if(S.shEdit){
+      h+='<div class="shedit">';
+      list.forEach(function(y){ var i=S.shifts.indexOf(y);
+        h+='<div class="shrow"><input type="time" data-shs="'+i+'" value="'+shClock(y.s)+'" aria-label="Start"><span>to</span><input type="time" data-she="'+i+'" value="'+(y.e?shClock(y.e):'')+'" aria-label="Finish"'+(y.e?'':' placeholder="working"')+'><button class="linkbtn" type="button" data-shdel="'+i+'">Remove</button></div>'; });
+      h+='<div class="shrow"><input type="time" id="sh-ns" aria-label="New start"><span>to</span><input type="time" id="sh-ne" aria-label="New finish"><button class="btn ghost small" type="button" data-sh="add">Add</button></div>';
+      h+='<p class="note" style="margin:6px 0 0">Change a time and it saves. Times before 5am count as the early hours after this day. Leave Finish empty while you are still working.</p></div>';
+    }
+    return h;
+  }
+  function shWire(el){
+    Array.prototype.forEach.call(el.querySelectorAll('[data-sh]'),function(b){ b.addEventListener('click',function(){
+      var a=b.getAttribute('data-sh');
+      if(a==='start') shStart(); else if(a==='stop') shStop(); else if(a==='edit'){ S.shEdit=!S.shEdit; renderDay(); }
+      else if(a==='add'){ var s=shAt(S.day,$('sh-ns').value), e=shAt(S.day,$('sh-ne').value); if(s==null){ toast('Put in a start time.'); return; }
+        if(e!=null&&e<=s) e+=864e5; if(e==null&&shOpen()){ toast('Put in a finish time: a shift is already running.'); return; }
+        if(e==null&&s>Date.now()){ toast('That start time hasn’t come yet.'); return; }
+        S.shifts.push({s:s,e:e}); shSave('Hours added'); }
+    }); });
+    function upd(inp,key){ inp.addEventListener('change',function(){ var i=+inp.getAttribute(key==='s'?'data-shs':'data-she'), y=S.shifts[i]; if(!y) return; var iso=shDay(y.s);
+      if(key==='s'){ var s=shAt(iso,inp.value); if(s==null){ toast('Put in a start time.'); return; } y.s=s; if(y.e&&y.e<=y.s) y.e+=864e5; }
+      else { var e=shAt(iso,inp.value); if(e==null){ y.e=null; if(S.shifts.filter(function(z){return !z.e}).length>1){ toast('Only one shift can be running.'); y.e=Date.now(); } } else { if(e<=y.s) e+=864e5; y.e=e; } }
+      shSave('Saved'); }); }
+    Array.prototype.forEach.call(el.querySelectorAll('[data-shs]'),function(i){ upd(i,'s'); });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-she]'),function(i){ upd(i,'e'); });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-shdel]'),function(b){ b.addEventListener('click',function(){
+      if(b.getAttribute('data-arm')!=='1'){ b.setAttribute('data-arm','1'); b.textContent='Tap again to remove'; return; }
+      S.shifts.splice(+b.getAttribute('data-shdel'),1); shSave('Removed'); }); });
+  }
+  setInterval(function(){ var l=$('sh-live'), x=shOpen(); if(l&&x){ var ms=shOn(shDay(x.s)).reduce(function(a,y){return a+shLen(y)},0); l.textContent=shHM(ms); } },30000);
+
+  /* Reports card: hours and £ per hour. Only days with recorded hours count. */
+  var SH_SLOTS=[[5,'5–8am'],[8,'8–11am'],[11,'11am–2pm'],[14,'2–5pm'],[17,'5–8pm'],[20,'8–11pm'],[23,'11pm–2am'],[26,'2–5am']];
+  function shStats(from,to){
+    var now=Date.now(), days={}, n=0;
+    S.shifts.forEach(function(x){ if(!x||!x.s) return; var d=shDay(x.s); if(d<from||d>to) return; if(!days[d]){ days[d]={ms:0,ses:[],g:0,f:0,x:0,jobs:[]}; n++; } days[d].ms+=shLen(x,now); days[d].ses.push(x); });
+    if(!n) return null;
+    var C=compute(S.entries), EI=expImpMap();
+    (S.entries||[]).forEach(function(e){
+      if(e.est||e.bonus||e.adj) return;
+      if(e.kind==='expense'){ var De=days[e.date]; if(De&&!expSuperseded(e,EI,false)) De.x+=+e.amount||0; return; }
+      if(e.kind!=='fare'&&e.kind!=='tip') return;
+      var D=days[workDay(e)]; if(!D) return;
+      if(e.kind==='tip'){ D.g+=+e.amount||0; return; }
+      if(C.byImp[e.id]) return;
+      var g=eAmt(e)+(+e.tips||0), f=lineFee(e); D.g+=g; D.f+=f;
+      var t=jobMs(e); if(t!=null&&!e.tipOnly&&D.ses.some(function(s){ return t>=s.s-15*60000&&t<=(s.e||now)+15*60000; })) D.jobs.push({e:e,t:t,g:g,f:f});
+    });
+    virtualExp(from,to,true).forEach(function(v){ var D=days[v.date]; if(D) D.x+=+v.amount||0; });
+    return days;
+  }
+  function hoursCard(P){
+    var t=todayISO(), to=P.to<t?P.to:t; if(P.from>to) return '';
+    var days=shStats(P.from,to);
+    var h='<div class="card" id="hours-card"><h2>Hours and £ an hour</h2>';
+    if(!days) return h+'<p class="note" style="margin:0">No hours recorded for these dates. Tap <b>Start</b> on Today when you start work and <b>Stop</b> when you finish (or add your hours with Edit times). Cab Books then works out what you earn an hour, which days and times pay best, and which trips are worth most.</p></div>';
+    var ks=Object.keys(days).sort(), H=0, G=0, F=0, X=0;
+    ks.forEach(function(d){ var D=days[d]; H+=D.ms/3600000; G+=D.g; F+=D.f; X+=D.x; });
+    function ph(v,hr){ return hr>0?gbp0.format(v/hr):'–'; }
+    h+='<div class="sgrid3"><div class="s3"><div class="l">Hours</div><div class="n num">'+shHM(H*3600000)+'</div></div><div class="s3 hi"><div class="l">Taken an hour</div><div class="n num">'+ph(G,H)+'</div></div><div class="s3"><div class="l">After costs</div><div class="n num">'+ph(G-F-X,H)+'</div></div></div>';
+    h+='<div class="kv"><span class="k">Days with hours</span><span class="v">'+ks.length+' · average '+shHM(H/ks.length*3600000)+'</span></div>';
+    h+='<div class="kv"><span class="k">After fees an hour</span><span class="v">'+ph(G-F,H)+'</span></div>';
+    /* by day of the week */
+    var DN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], W={};
+    ks.forEach(function(d){ var w=dowOf(d), D=days[d]; if(!W[w]) W[w]={n:0,h:0,g:0,net:0}; W[w].n++; W[w].h+=D.ms/3600000; W[w].g+=D.g; W[w].net+=D.g-D.f-D.x; });
+    var order=[1,2,3,4,5,6,0].filter(function(w){return W[w]&&W[w].h>0}), best=-1, bv=-1;
+    order.forEach(function(w){ var v=W[w].g/W[w].h; if(v>bv){bv=v;best=w;} });
+    if(order.length>1){
+      h+='<h3 class="shh">By day of the week</h3><div class="scroll"><table><tr><th>Day</th><th class="r">Days</th><th class="r">Hours</th><th class="r">£/hr</th><th class="r">After costs</th></tr>';
+      order.forEach(function(w){ var r=W[w]; h+='<tr'+(w===best?' class="shbest"':'')+'><td>'+DN[w]+(w===best?'<span class="tag">best</span>':'')+'</td><td class="r num">'+r.n+'</td><td class="r num">'+r.h.toFixed(1)+'</td><td class="r num"><b>'+ph(r.g,r.h)+'</b></td><td class="r num">'+ph(r.net,r.h)+'</td></tr>'; });
+      h+='</table></div>';
+    }
+    /* time of day x day of the week: hours from the shifts, money from jobs with a time */
+    var M={}, timed=0;
+    function slotOf(ms,iso){ var hh=(ms-new Date(+iso.slice(0,4),+iso.slice(5,7)-1,+iso.slice(8,10)).getTime())/3600000; for(var i=SH_SLOTS.length-1;i>=0;i--) if(hh>=SH_SLOTS[i][0]) return i; return -1; }
+    ks.forEach(function(d){ var D=days[d], w=dowOf(d), base=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)).getTime();
+      D.ses.forEach(function(s){ var a=s.s, b=s.e||Date.now();
+        SH_SLOTS.forEach(function(sl,i){ var lo=base+sl[0]*3600000, hi=lo+3*3600000, ov=Math.min(b,hi)-Math.max(a,lo); if(ov>0){ var k=i+'|'+w; M[k]=M[k]||{h:0,g:0}; M[k].h+=ov/3600000; } }); });
+      D.jobs.forEach(function(j){ var i=slotOf(j.t,d); if(i<0) return; var k=i+'|'+w; M[k]=M[k]||{h:0,g:0}; M[k].g+=j.g; timed++; }); });
+    if(timed>=5){
+      var mx=0; Object.keys(M).forEach(function(k){ if(M[k].h>=0.5) mx=Math.max(mx,M[k].g/M[k].h); });
+      var SD=['M','T','W','T','F','S','S'], WO=[1,2,3,4,5,6,0];
+      h+='<h3 class="shh">Time of day (£ an hour)</h3><div class="scroll"><table class="hmap"><tr><th></th>'+SD.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr>';
+      SH_SLOTS.forEach(function(sl,i){ var row='', any=false;
+        WO.forEach(function(w){ var c=M[i+'|'+w]; if(c&&c.h>=0.5){ any=true; var v=c.g/c.h, a=mx>0?(0.12+0.78*v/mx):0.12; row+='<td style="background:rgba(61,214,140,'+a.toFixed(2)+')'+(a<0.5?';color:var(--ink)':'')+'">'+Math.round(v)+'</td>'; } else row+='<td class="e">·</td>'; });
+        if(any) h+='<tr><th>'+sl[1]+'</th>'+row+'</tr>'; });
+      h+='</table></div><p class="note">The stronger the green, the better that time pays. Only hours you were working count, and only jobs with a time (from a statement, or typed in on the day).</p>';
+    }
+    /* best and worst shifts */
+    var rk=ks.filter(function(d){return days[d].ms>=3600000}).map(function(d){ var D=days[d]; return {d:d,h:D.ms/3600000,v:D.g/(D.ms/3600000),g:D.g}; }).sort(function(a,b){return b.v-a.v});
+    if(rk.length>=4){
+      var nb=Math.min(3,Math.floor(rk.length/2));
+      function li(r){ return '<div class="kv"><span class="k">'+esc(DN[dowOf(r.d)].slice(0,3)+' '+dlabel(r.d))+' · '+r.h.toFixed(1)+'h</span><span class="v">'+gbp0.format(r.g)+' · <b>'+gbp0.format(r.v)+'/hr</b></span></div>'; }
+      h+='<h3 class="shh">Best shifts</h3>'+rk.slice(0,nb).map(li).join('')+'<h3 class="shh">Slowest shifts</h3>'+rk.slice(-nb).reverse().map(li).join('');
+    }
+    /* type of trip: each job gets the time since the previous job (or the start of the shift), up to 3 hours */
+    var T={};
+    ks.forEach(function(d){ var D=days[d], js=D.jobs.slice().sort(function(a,b){return a.t-b.t}), prev=null;
+      js.forEach(function(j){ var ses=D.ses.filter(function(s){ return j.t>=s.s-15*60000&&j.t<=(s.e||Date.now())+15*60000; })[0], st=ses?ses.s:j.t;
+        var from=prev!=null&&prev>=st?prev:st, mins=Math.min(180,Math.max(0,(j.t-from)/60000)); prev=j.t;
+        var ap=airportOf(j.e), k=ap?'Airport · '+ap:(isCardK(bkey(j.e.provider))?'Street (card in cab)':provName(j.e.provider||'Job'));
+        var drop=0; if(ap){ AIRFEES.forEach(function(a){ if(a[0]===ap) drop=a[1]; }); }
+        if(!T[k]) T[k]={n:0,g:0,net:0,m:0}; T[k].n++; T[k].g+=j.g; T[k].net+=j.g-j.f-drop; T[k].m+=mins; }); });
+    var tk=Object.keys(T).filter(function(k){return T[k].m>0}).sort(function(a,b){return T[b].net/T[b].m-T[a].net/T[a].m});
+    if(tk.length>1){
+      h+='<h3 class="shh">Which trips pay best</h3><div class="scroll"><table><tr><th>Trip</th><th class="r">Jobs</th><th class="r">£/job</th><th class="r">Mins</th><th class="r">Kept/hr</th></tr>';
+      tk.forEach(function(k,i){ var r=T[k]; h+='<tr'+(i===0?' class="shbest"':'')+'><td>'+esc(k)+'</td><td class="r num">'+r.n+'</td><td class="r num">'+gbp0.format(r.g/r.n)+'</td><td class="r num">'+Math.round(r.m/r.n)+'</td><td class="r num"><b>'+gbp0.format(r.net/(r.m/60))+'</b></td></tr>'; });
+      h+='</table></div><p class="note">Mins is the average time from the job before (or the start of the shift) to this one, so it includes looking for work. Kept is after commission and card fees, and for airport jobs after the usual drop-off charge. The empty drive back from an airport counts towards the next job.</p>';
+    }
+    h+='<p class="note">Taken includes tips. After costs also takes off fees and that day’s expenses, including its share of rent. Shifts are counted on the day they start; before 5am counts towards the day before.</p></div>';
+    return h;
   }
 
   /* ---------- planned work days (Matt, 2 Dec 2026) ----------
@@ -7533,7 +7723,7 @@ html{overscroll-behavior-x:none}
     function onErr(name){return function(e){ $('sync').textContent='Could not load '+name; }}
     db.collection('settings').onSnapshot(function(snap){
       snap.docs.forEach(function(d){ if(d.id==='stopts'&&d.exists){ S.stopts=d.data()||{}; stSyncVia(); } if(d.id==='tipstats'&&d.exists){ S.tipstats=d.data(); } if(d.id==='business'&&d.exists){ S.biz=d.data()||{}; } if(d.id==='practice'){ S.practice=!!(d.exists&&d.data().on); } if(d.id==='drivers'&&d.exists){ var nm=d.data().names; if(Array.isArray(nm)&&nm.length) S.drivers=nm; } if(d.id==='providers'&&d.exists){ var sv=d.data().shown, kn=d.data().known; S.shown=Array.isArray(sv)&&sv.length?sv:null; S.provKnown=Array.isArray(kn)?kn:null; if(S.shown&&S.shown.indexOf(S.prov)<0&&!S.editId){ S.prov=S.shown[0]; if(typeof applyFeeDefaults==='function') applyFeeDefaults(); } if(typeof buildChips==='function') buildChips(); } if(d.id==='bank'&&d.exists){ S.bankCov=d.data().covered||''; if(typeof bkStatus==='function') bkStatus(); } if(d.id==='main'&&d.exists){ var v=d.data(); S.settings=Object.assign({},DEF,{threshold:+v.threshold||DEF.threshold,amberPct:+v.amberPct||DEF.amberPct,redPct:+v.redPct||DEF.redPct,start:v.start||DEF.start,fees:v.fees||{}}); } });
-      var md=null; snap.docs.forEach(function(d){ if(d.id==='look'&&d.exists){ var lk=(d.data()||{}).theme; if(lk&&lk!==S.look) applyLook(lk); } if(d.id==='opening'&&d.exists) S.opening=d.data()||{}; if(d.id==='tax'&&d.exists) S.tax=d.data()||{}; if(d.id==='setup'&&d.exists) S.setup=d.data()||null; if(d.id==='regcheck'&&d.exists) S.regchk=d.data()||null; if(d.id==='mode'&&d.exists){ var mv=(d.data()||{}).mode; if(mv==='full'||mv==='track') md=mv; } if(d.id==='extras'&&d.exists){ var xl=(d.data()||{}).list; S.exList=Array.isArray(xl)?xl:null; if(typeof exRender==='function') exRender(); } if(d.id==='tabs'&&d.exists){ var tv=(d.data()||{}).shown, to=(d.data()||{}).order; S.bar=barFix(tv); S.barOrder=Array.isArray(to)&&to.length?to:null; } if(d.id==='workdays'&&d.exists){ var wd=(d.data()||{}).days; S.workdays=Array.isArray(wd)?wd:[]; } if(d.id==='charging'&&d.exists){ S.charge=d.data()||null; if(typeof renderAll==='function') setTimeout(renderAll,0); } if(d.id==='remind'&&d.exists){ S.rem=Object.assign({},REM_DEF,d.data()||{}); if(typeof remSync==='function') remSync(); } if(d.id==='alerts'&&d.exists){ var av=d.data()||{}; S.al={on:av.on!==false,min:+av.min||4,express:av.express!==false,off:Array.isArray(av.off)?av.off:[],tube:av.tube!==false,tlines:Array.isArray(av.tlines)?av.tlines:AL_TLINES.slice()}; if(typeof alRender==='function') alRender(); } }); S.mode=md||(S.isOwner?'full':null); S.loaded.settings=true; applyMode(); renderAll();
+      var md=null; S.shifts=[]; snap.docs.forEach(function(d){ if(d.id==='shifts'&&d.exists){ var sl=(d.data()||{}).list; S.shifts=Array.isArray(sl)?sl.filter(function(x){return x&&x.s}):[]; } if(d.id==='look'&&d.exists){ var lk=(d.data()||{}).theme; if(lk&&lk!==S.look) applyLook(lk); } if(d.id==='opening'&&d.exists) S.opening=d.data()||{}; if(d.id==='tax'&&d.exists) S.tax=d.data()||{}; if(d.id==='setup'&&d.exists) S.setup=d.data()||null; if(d.id==='regcheck'&&d.exists) S.regchk=d.data()||null; if(d.id==='mode'&&d.exists){ var mv=(d.data()||{}).mode; if(mv==='full'||mv==='track') md=mv; } if(d.id==='extras'&&d.exists){ var xl=(d.data()||{}).list; S.exList=Array.isArray(xl)?xl:null; if(typeof exRender==='function') exRender(); } if(d.id==='tabs'&&d.exists){ var tv=(d.data()||{}).shown, to=(d.data()||{}).order; S.bar=barFix(tv); S.barOrder=Array.isArray(to)&&to.length?to:null; } if(d.id==='workdays'&&d.exists){ var wd=(d.data()||{}).days; S.workdays=Array.isArray(wd)?wd:[]; } if(d.id==='charging'&&d.exists){ S.charge=d.data()||null; if(typeof renderAll==='function') setTimeout(renderAll,0); } if(d.id==='remind'&&d.exists){ S.rem=Object.assign({},REM_DEF,d.data()||{}); if(typeof remSync==='function') remSync(); } if(d.id==='alerts'&&d.exists){ var av=d.data()||{}; S.al={on:av.on!==false,min:+av.min||4,express:av.express!==false,off:Array.isArray(av.off)?av.off:[],tube:av.tube!==false,tlines:Array.isArray(av.tlines)?av.tlines:AL_TLINES.slice()}; if(typeof alRender==='function') alRender(); } }); S.mode=md||(S.isOwner?'full':null); S.loaded.settings=true; applyMode(); renderAll();
       var mg=snap.docs.filter(function(d){return d.id==='migr'})[0]; S.migr=mg&&mg.exists?(mg.data()||{}):{}; S.loaded.settings=true; hipsNorm(); hipsMigrate();
     },onErr('settings'));
     db.collection('months').onSnapshot(function(snap){

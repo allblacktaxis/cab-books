@@ -4,6 +4,7 @@ Read this at the start. Tick off (`[x]`) what you finish, and add anything new M
 Before adding an item, check the code and git log so nothing already done is listed.
 
 ## To check on the live app
+- [ ] Shift timer (added 3 Dec): tap Start on Today, then Stop. Try Edit times on a past day to add hours. After a week or two of hours, look at Reports → Custom (or Month) → "Hours and £ an hour".
 - [ ] Planned work days (added 2 Dec): Calendar → Plan work days, tick the days you'll work, then check the "You can earn today" box at the top of Today, and that it goes down as jobs are added.
 - [ ] Voice entry ("Say jobs"): on 11 Nov it heard nothing. The microphone fix went in after that, so check it now hears speech.
 - [ ] Uber March figures: fares £1,276.70, Quest £150, tips £43.83.
@@ -35,11 +36,7 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [ ] Toilet door codes on the Toilets map, shared between drivers ("Code worked" / "Code changed").
 - [ ] Monday summary notification.
 - [ ] Match bank payments to unpaid receipts.
-- [ ] Start/Stop shift button and £ per hour (Matt, 3 Dec). Goal: see the best days and times to work, and which trips pay best.
-  - [ ] Small button on Today: green "Start", turns red while working, tap "Stop" at the end. Allow several sessions a day (split shifts / breaks). Jobs before 5am count towards the day before, as now.
-  - [ ] Forgotten taps: offer the first job's time as the start if Start wasn't pressed; "Still working?" prompt if the timer runs very late; times editable afterwards.
-  - [ ] Reports: hours worked per day, gross £ per hour and net £ per hour (after daily rent and costs), by day of the week and by time of day (heatmap), best and worst shifts.
-  - [ ] Most profitable trips: £ per hour by provider and by trip type, e.g. airport runs (Heathrow, City, Gatwick, net of drop-off fees) vs street/card vs app jobs. Matt and Marcin think airport jobs pay best; let the figures show it.
+- [x] Start/Stop shift button and £ per hour (Matt, 3 Dec). Live 3 Dec: Start/Stop and Edit times on Today; Reports → "Hours and £ an hour" card (by day of the week, time of day, best and slowest shifts, which trips pay best, airports included).
 
 ## Videos
 - [ ] Matt to review every guide video so far (open the guide, tap each "Watch a short video"): 5.1 Add a job, 5.2 Position, 5.3 Reports, 5.4 Tonight, Flights, Trains and Tube, 7 Fixing mistakes (edit and delete a job). Add new ones here as they are made.
