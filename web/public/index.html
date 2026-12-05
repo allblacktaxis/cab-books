@@ -2886,7 +2886,8 @@ html{overscroll-behavior-x:none}
     var C=compute(S.entries), EI=expImpMap(), D={rows:[],gross:0,fees:0,tips:0,pay:{},exp:[],expTotal:0,expEst:0};
     S.entriesAll.forEach(function(e){
       if(e.date!==iso) return;
-      if(e.kind==='fare'){ if(C.byImp[e.id]) return; var g=eAmt(e), f=lineFee(e); var tp=+e.tips||0; D.rows.push({e:e,g:g,f:f,n:g-f,t:tp,gt:g+tp,nt:g-f+tp}); D.gross+=g; D.fees+=f; D.tips+=+e.tips||0; var k=e.pay||'Other'; D.pay[k]=(D.pay[k]||0)+g+tp; }
+      /* a bank payment a statement already covers isn't a job: left out of the day's jobs and total (Matt, 5 Dec 2026) */
+      if(e.kind==='fare'){ if(C.byImp[e.id]||(e.est==='bank'&&e.superseded)) return; var g=eAmt(e), f=lineFee(e); var tp=+e.tips||0; D.rows.push({e:e,g:g,f:f,n:g-f,t:tp,gt:g+tp,nt:g-f+tp}); D.gross+=g; D.fees+=f; D.tips+=+e.tips||0; var k=e.pay||'Other'; D.pay[k]=(D.pay[k]||0)+g+tp; }
       else if(e.kind==='tip'){ D.tips+=+e.amount||0; }
       else if(e.kind==='expense'){ if(expSuperseded(e,EI,false)) return; D.exp.push(e); D.expTotal+=+e.amount||0; if(e.src!=='import') D.expEst+=+e.amount||0; }
     });
@@ -2922,7 +2923,7 @@ html{overscroll-behavior-x:none}
     sm.innerHTML=h;
     var jh='<div class="cardhead"><h2>Jobs ('+D.rows.length+')</h2><button class="iconbtn" id="d-chart" type="button" aria-label="Jobs summary">&#9638;</button></div>';
     if(!D.rows.length) jh+='<div class="empty" style="padding:14px 0">No jobs for this day. Add one above.</div>'; else jh+='<div class="jhead"><span>Fare type</span><span>Gross</span><span>Net</span></div>';
-    D.rows.forEach(function(r){ jh+='<div class="jwrap"><button class="jrow" type="button" data-job="'+esc(r.e.id)+'"><span>'+ptag(r.e.provider||'Job')+'<span class="ppay">'+esc(r.e.pay||'')+'</span>'+(r.e.src==='import'?'<span class="badge">imported</span>':'')+(r.e.demo?'<span class="badge ind">practice</span>':'')+(r.t?'<div class="d" style="font-size:12px;color:var(--muted)">incl. '+gbp2.format(r.t)+' tip</div>':'')+(r.e.note?'<div class="d" style="font-size:12px;color:var(--muted)">'+esc(r.e.note)+'</div>':'')+'</span><span class="b">'+r.gt.toFixed(2)+'</span><span class="b">'+r.nt.toFixed(2)+'</span></button><div class="jfoot"><button class="rc" type="button" data-rcj="'+esc(r.e.id)+'">Receipt</button><button class="jedit" type="button" data-jedit="'+esc(r.e.id)+'" aria-label="Edit this job">\u270E Edit</button></div></div>'; });
+    D.rows.forEach(function(r){ jh+='<div class="jwrap"><button class="jrow" type="button" data-job="'+esc(r.e.id)+'"><span>'+ptag(r.e.provider||'Job')+'<span class="ppay">'+esc(r.e.pay||'')+'</span>'+(r.e.src==='import'?(r.e.est==='bank'?'<span class="badge ind">estimate from a bank payment</span>':'<span class="badge">imported</span>'):'')+(r.e.demo?'<span class="badge ind">practice</span>':'')+(r.t?'<div class="d" style="font-size:12px;color:var(--muted)">incl. '+gbp2.format(r.t)+' tip</div>':'')+(r.e.note?'<div class="d" style="font-size:12px;color:var(--muted)">'+esc(r.e.note)+'</div>':'')+'</span><span class="b">'+r.gt.toFixed(2)+'</span><span class="b">'+r.nt.toFixed(2)+'</span></button><div class="jfoot"><button class="rc" type="button" data-rcj="'+esc(r.e.id)+'">Receipt</button><button class="jedit" type="button" data-jedit="'+esc(r.e.id)+'" aria-label="Edit this job">\u270E Edit</button></div></div>'; });
     jb.innerHTML=jh;
     var eh='';
     if(!D.exp.length) eh='<p class="note" style="margin:0">No expenses for this day.</p>';
