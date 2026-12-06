@@ -194,10 +194,15 @@ export default async (req) => {
   try {
     const accounts = await listAccounts(sa);
     const paths = accounts.flatMap(a => [`users/${a.localId}/meta/seen`, `users/${a.localId}/settings/mode`, `users/${a.localId}/settings/drivers`, `adminAdded/${a.localId}`]);
-    const docs = await getDocs(sa, paths);
-    const phones = {};
-    for (const p of await collectionGroup(sa, 'push')) { const m = /\/users\/([^/]+)\/push\//.exec(p.name); if (m) phones[m[1]] = (phones[m[1]] || 0) + 1; }
-    return json(Object.assign({ checkedAt: new Date().toISOString() }, summarise(accounts, docs, phones)));
+    // The panel always opens (Matt, 6 Dec): the accounts come from Firebase sign-in, which is separate. If the database
+    // won't give the extra details (last used, Lite/Pro, train alerts, added by admin), show the accounts anyway and say why.
+    let docs = {}, phones = {}, warning = '';
+    try { docs = await getDocs(sa, paths); } catch (e) { warning = String(e.message || e); }
+    try { for (const p of await collectionGroup(sa, 'push')) { const m = /\/users\/([^/]+)\/push\//.exec(p.name); if (m) phones[m[1]] = (phones[m[1]] || 0) + 1; } }
+    catch (e) { warning = warning || String(e.message || e); }
+    const out = Object.assign({ checkedAt: new Date().toISOString() }, summarise(accounts, docs, phones));
+    if (warning) out.warning = warning;
+    return json(out);
   } catch (e) {
     return json({ error: String(e.message || e) }, 502);
   }

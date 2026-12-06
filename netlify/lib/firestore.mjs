@@ -65,7 +65,7 @@ export async function collectionGroup(sa, name) {
     body: JSON.stringify({ structuredQuery: { from: [{ collectionId: name, allDescendants: true }] } })
   });
   const rows = await r.json();
-  if (!r.ok) throw new Error('firestore_query_' + r.status);
+  if (!r.ok) { const er = Array.isArray(rows) ? (rows[0] || {}).error : rows && rows.error; throw new Error('firestore_query_' + r.status + (er && er.message ? ': ' + String(er.message).slice(0, 300) : '')); }
   return (Array.isArray(rows) ? rows : []).filter(x => x.document).map(x => ({ name: x.document.name, data: decodeFields(x.document.fields) }));
 }
 export async function updateFields(sa, name, obj) {
@@ -86,7 +86,7 @@ export async function getDocs(sa, paths) {
   const pre = `projects/${sa.project_id}/databases/(default)/documents/`;
   const out = {};
   for (let i = 0; i < paths.length; i += 100) {
-    // Firebase sometimes answers 429 (too many requests): wait a moment and try again, up to 3 times (Matt, 6 Dec).
+    // Firebase sometimes answers 429 (too many requests): wait a moment and try again, up to 2 times (Matt, 6 Dec).
     // If it still refuses, pass on Google's own reason so the admin panel can show it.
     let r, rows;
     for (let tries = 0; ; tries++) {
@@ -95,10 +95,10 @@ export async function getDocs(sa, paths) {
         body: JSON.stringify({ documents: paths.slice(i, i + 100).map(p => pre + p) })
       });
       rows = await r.json().catch(() => null);
-      if ((r.status !== 429 && r.status < 500) || tries >= 3) break;
-      await new Promise(res => setTimeout(res, 600 * (tries + 1) ** 2));
+      if ((r.status !== 429 && r.status < 500) || tries >= 2) break;
+      await new Promise(res => setTimeout(res, 400 * (tries + 1) ** 2));
     }
-    if (!r.ok) { const why = rows && rows.error && rows.error.message ? ': ' + String(rows.error.message).slice(0, 300) : ''; throw new Error('firestore_get_' + r.status + why); }
+    if (!r.ok) { const er = Array.isArray(rows) ? (rows[0] || {}).error : rows && rows.error; const why = er && er.message ? ': ' + String(er.message).slice(0, 300) : ''; throw new Error('firestore_get_' + r.status + why); }
     for (const x of rows) if (x.found) out[x.found.name.slice(pre.length)] = decodeFields(x.found.fields);
   }
   return out;
