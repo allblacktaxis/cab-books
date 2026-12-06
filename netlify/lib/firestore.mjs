@@ -86,12 +86,19 @@ export async function getDocs(sa, paths) {
   const pre = `projects/${sa.project_id}/databases/(default)/documents/`;
   const out = {};
   for (let i = 0; i < paths.length; i += 100) {
-    const r = await fetch(base(sa) + ':batchGet', {
-      method: 'POST', headers: { authorization: 'Bearer ' + await token(sa), 'content-type': 'application/json' },
-      body: JSON.stringify({ documents: paths.slice(i, i + 100).map(p => pre + p) })
-    });
-    const rows = await r.json();
-    if (!r.ok) throw new Error('firestore_get_' + r.status);
+    // Firebase sometimes answers 429 (too many requests): wait a moment and try again, up to 3 times (Matt, 6 Dec).
+    // If it still refuses, pass on Google's own reason so the admin panel can show it.
+    let r, rows;
+    for (let tries = 0; ; tries++) {
+      r = await fetch(base(sa) + ':batchGet', {
+        method: 'POST', headers: { authorization: 'Bearer ' + await token(sa), 'content-type': 'application/json' },
+        body: JSON.stringify({ documents: paths.slice(i, i + 100).map(p => pre + p) })
+      });
+      rows = await r.json().catch(() => null);
+      if ((r.status !== 429 && r.status < 500) || tries >= 3) break;
+      await new Promise(res => setTimeout(res, 600 * (tries + 1) ** 2));
+    }
+    if (!r.ok) { const why = rows && rows.error && rows.error.message ? ': ' + String(rows.error.message).slice(0, 300) : ''; throw new Error('firestore_get_' + r.status + why); }
     for (const x of rows) if (x.found) out[x.found.name.slice(pre.length)] = decodeFields(x.found.fields);
   }
   return out;
