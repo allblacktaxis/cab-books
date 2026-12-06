@@ -5,7 +5,7 @@
 // Admins: the emails in the Netlify variable ADMIN_EMAILS (comma separated), or the two below.
 // PRIVACY: account details only – never jobs, money, expenses or anything else in a driver's books.
 // Needs FIREBASE_SERVICE_ACCOUNT.
-import { serviceAccount, token, getDocs, collectionGroup, updateFields } from '../lib/firestore.mjs';
+import { serviceAccount, token, getDocs, collectionGroup, updateFields, encode } from '../lib/firestore.mjs';
 import { verifyIdToken } from '../lib/fbauth.mjs';
 import { deleteUserData } from './deletions.mjs';
 
@@ -73,6 +73,11 @@ export default async (req) => {
   // POST {action:'edit', uid, name, email, note, password?}: change an account an admin added (never a driver's own account).
   // POST {action:'delete', uid}: delete an account an admin added – everything in its books, then the sign-in (Matt 6 Dec).
   //   These accounts stay free (Matt 6 Dec).
+  // Made-up jobs for an account an admin added, so someone can see Cab Books as if it had been used for a year (Matt 6 Dec):
+  //   POST {action:'demoClear', uid}            removes every record marked demo:true (jobs, costs, statements, bank lines)
+  //   POST {action:'demoSetup', uid, pro, start} sets Lite/Pro, moves the VAT start month back and marks earlier takings done
+  //   POST {action:'demoAdd', uid, ops:[[collection,id,data]]}  up to 500 records a call, each id dm-…, each record demo:true
+  //   The app makes the records (the same generator as "Load sample data", scaled to the takings asked for).
   if (req.method === 'POST') {
     let b = {}; try { b = await req.json(); } catch {}
     const idt = async (path, body) => fetch(`https://identitytoolkit.googleapis.com/v1/projects/${sa.project_id}/${path}`, {
@@ -99,6 +104,62 @@ export default async (req) => {
       try { await updateFields(sa, `projects/${sa.project_id}/databases/(default)/documents/adminAdded/${j.localId}`, { addedBy: String(claims.email || ''), at: Date.now(), note }); }
       catch (e) { return json({ ok: true, uid: j.localId, warning: 'note_not_saved' }); }
       return json({ ok: true, uid: j.localId });
+    }
+    if (b.action === 'demoClear' || b.action === 'demoSetup' || b.action === 'demoAdd') {
+      if (!goodUid(b.uid)) return json({ error: 'bad_request' }, 400);
+      const d0 = await getDocs(sa, [`adminAdded/${b.uid}`]);
+      if (!d0[`adminAdded/${b.uid}`]) return json({ error: 'not_admin_added' }, 403);
+      const home = `projects/${sa.project_id}/databases/(default)/documents/users/${b.uid}`;
+      const commit = async writes => {
+        for (let i = 0; i < writes.length; i += 450) {
+          const r = await fetch(`https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/(default)/documents:commit`, {
+            method: 'POST', headers: { authorization: 'Bearer ' + await token(sa), 'content-type': 'application/json' }, body: JSON.stringify({ writes: writes.slice(i, i + 450) })
+          });
+          if (!r.ok) throw new Error('commit_' + r.status);
+        }
+      };
+      const fieldsOf = o => { const f = {}; for (const k of Object.keys(o)) f[k] = encode(o[k]); return f; };
+      try {
+        if (b.action === 'demoClear') {
+          const names = [];
+          for (const c of ['entries', 'stmts', 'tosort']) {
+            const r = await fetch(`https://firestore.googleapis.com/v1/${home}:runQuery`, {
+              method: 'POST', headers: { authorization: 'Bearer ' + await token(sa), 'content-type': 'application/json' },
+              body: JSON.stringify({ structuredQuery: { from: [{ collectionId: c }], where: { fieldFilter: { field: { fieldPath: 'demo' }, op: 'EQUAL', value: { booleanValue: true } } }, select: { fields: [{ fieldPath: '__name__' }] } } })
+            });
+            const rows = await r.json();
+            if (!r.ok) throw new Error('query_' + r.status);
+            for (const x of Array.isArray(rows) ? rows : []) if (x.document) names.push(x.document.name);
+          }
+          await commit(names.map(n => ({ delete: n })));
+          return json({ ok: true, removed: names.length });
+        }
+        if (b.action === 'demoSetup') {
+          const start = String(b.start || '');
+          if (!/^\d{4}-\d{2}$/.test(start)) return json({ error: 'bad_request' }, 400);
+          const cur = await getDocs(sa, [`users/${b.uid}/settings/main`, `users/${b.uid}/settings/opening`, `users/${b.uid}/settings/providers`]);
+          const main = cur[`users/${b.uid}/settings/main`] || {}, opening = cur[`users/${b.uid}/settings/opening`] || {}, prov = cur[`users/${b.uid}/settings/providers`];
+          const w = [{ update: { name: `${home}/settings/mode`, fields: fieldsOf({ mode: b.pro ? 'full' : 'track' }) } }];
+          if (!main.start || start < main.start) w.push({ update: { name: `${home}/settings/main`, fields: fieldsOf({ start }) }, updateMask: { fieldPaths: ['start'] } });
+          w.push({ update: { name: `${home}/settings/opening`, fields: fieldsOf(Object.assign({}, opening, { done: true, recStart: start, ts: Date.now() })) } });
+          if (prov && Array.isArray(prov.shown) && prov.shown.length) {
+            const sh = prov.shown.slice(); for (const p of ['Freenow', 'Gett', 'Uber', 'Curb', 'Hand']) if (!sh.includes(p)) sh.push(p);
+            w.push({ update: { name: `${home}/settings/providers`, fields: fieldsOf({ shown: sh }) }, updateMask: { fieldPaths: ['shown'] } });
+          }
+          await commit(w);
+          return json({ ok: true });
+        }
+        const ops = Array.isArray(b.ops) ? b.ops : [];
+        if (!ops.length || ops.length > 500) return json({ error: 'bad_request' }, 400);
+        const w = [];
+        for (const o of ops) {
+          const [c, id, data] = Array.isArray(o) ? o : [];
+          if (!['entries', 'stmts', 'tosort'].includes(c) || !/^dm-[A-Za-z0-9_-]{1,80}$/.test(String(id || '')) || !data || typeof data !== 'object' || Array.isArray(data) || data.demo !== true) return json({ error: 'bad_record' }, 400);
+          w.push({ update: { name: `${home}/${c}/${id}`, fields: fieldsOf(data) } });
+        }
+        await commit(w);
+        return json({ ok: true, added: w.length });
+      } catch (e) { return json({ error: String(e.message || e) }, 502); }
     }
     if (b.action === 'edit' || b.action === 'delete') {
       if (!goodUid(b.uid)) return json({ error: 'bad_request' }, 400);

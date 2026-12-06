@@ -1695,7 +1695,7 @@ html{overscroll-behavior-x:none}
   var SMP_AREAS=['Paddington','Marylebone','Mayfair','Soho','Covent Garden','Victoria','Knightsbridge','Chelsea','Kensington','Notting Hill','King’s Cross','Euston','Liverpool Street','Bank','Canary Wharf','Waterloo','London Bridge','Shoreditch','Islington','Camden','St John’s Wood','Belgravia','Fulham','Hammersmith','Ealing','Pimlico','Fitzrovia','Holborn'];
   function smpRng(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; var t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
   function smpDow(iso){ return new Date(iso+'T12:00:00').getDay(); }
-  function smpGen(pro){
+  function smpGen(pro,scale){ scale=+scale||1;
     var R=smpRng(20251201), E={}, ST={}, TS={}, now=Date.now();
     var sm=addMonths(curMonthKey(),-12), from=sm+'-01', to=addDays(todayISO(),-1);
     function pick(a){ return a[Math.floor(R()*a.length)]; }
@@ -1719,7 +1719,7 @@ html{overscroll-behavior-x:none}
     for(var day=from; day<=to; day=addDays(day,1)){
       var dw=smpDow(day);
       if(dw===0||hol[day]||R()<0.07) continue; /* Sundays off, plus the odd day off */
-      var seas=SEAS[day.slice(5,7)], target=(dw===5||dw===6?312:275)*seas*(0.85+R()*0.3), got=0, mins=7*60+Math.floor(R()*60);
+      var seas=SEAS[day.slice(5,7)], target=(dw===5||dw===6?312:275)*seas*(0.85+R()*0.3)*scale, got=0, mins=7*60+Math.floor(R()*60);
       while(got<target&&mins<21*60){
         var r=R(), acc=0, mx=MIX[0]; for(var i=0;i<MIX.length;i++){ acc+=MIX[i][2]; if(r<acc){ mx=MIX[i]; break; } }
         var prov=mx[0], air=R()<0.035, fare=air?m20(72+R()*28):m20(Math.min(110,Math.max(6.6,Math.exp(Math.log(17)+0.55*(R()*2-1+R()*2-1)/1.2))));
@@ -5444,6 +5444,10 @@ html{overscroll-behavior-x:none}
       +'<label for="adm-e-pw">New password (leave empty to keep the old one)</label><div class="row"><input id="adm-e-pw" data-adme="password" value="'+esc(e.password)+'" autocomplete="off" autocapitalize="off"><button class="btn ghost small" type="button" id="adm-e-newpw">Make one</button></div>'
       +'<label for="adm-e-note">Note for admins</label><input id="adm-e-note" data-adme="note" value="'+esc(e.note)+'" autocomplete="off">'
       +(A.editErr?'<p class="warnbox" style="margin:8px 0 0">'+esc(A.editErr)+'</p>':'')
+      +'<div style="border-top:1px solid var(--line);margin:12px 0 0;padding-top:8px"><b>Made-up jobs</b><p class="note" style="margin:4px 0 0">Fills this account with a year of invented jobs and costs up to yesterday, as if someone had used Cab Books all year. No “sample” banner. Filling again replaces the made-up jobs; anything else in the account stays.</p>'
+      +'<label for="adm-d-tot">Takings for the year (£)</label><div class="row"><input id="adm-d-tot" data-adme="dtot" inputmode="numeric" value="'+esc(e.dtot)+'"><select id="adm-d-pro" data-adme="dpro" style="width:auto"><option value="1"'+(e.dpro!=='0'?' selected':'')+'>Pro</option><option value="0"'+(e.dpro==='0'?' selected':'')+'>Lite</option></select></div>'
+      +(A.demoMsg?'<p class="note" style="margin:6px 0 0">'+esc(A.demoMsg)+'</p>':'')
+      +'<p style="margin:8px 0 0;display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost small" type="button" id="adm-d-fill"'+(A.editing?' disabled':'')+'>Fill with made-up jobs</button><button class="btn ghost small" type="button" id="adm-d-clear"'+(A.editing?' disabled':'')+'>Remove made-up jobs</button></p></div>'
       +'<p style="margin:10px 0 0;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" type="button" id="adm-e-save"'+(A.editing?' disabled':'')+'>'+(A.editing==='save'?'Saving…':'Save')+'</button> <button class="btn ghost small" type="button" id="adm-e-cancel">Cancel</button>'
       +'<span style="flex:1"></span><button class="btn ghost small" type="button" id="adm-e-del" style="color:var(--bad,#e5484d)"'+(A.editing?' disabled':'')+'>'+(A.editing==='del'?'Deleting…':'Delete account')+'</button></p></div>';
   }
@@ -5451,7 +5455,7 @@ html{overscroll-behavior-x:none}
   document.addEventListener('click',function(ev){ var t=ev.target; if(!t) return; var A=S.adm;
     var eb=t.closest&&t.closest('[data-admedit]');
     if(eb){ var uid=eb.getAttribute('data-admedit'), u=((A.data&&A.data.users)||[]).filter(function(x){return x.uid===uid})[0]; if(!u) return;
-      A.edit={uid:uid,name:u.name||'',email:u.email||'',note:u.note||'',password:''}; A.editErr=''; admRender(); return; }
+      A.edit={uid:uid,name:u.name||'',email:u.email||'',note:u.note||'',password:'',dtot:'60000',dpro:'1'}; A.editErr=''; A.demoMsg=''; admRender(); return; }
     if(!A.edit||!t.id) return; var e=A.edit;
     if(t.id==='adm-e-cancel'){ A.edit=null; A.editErr=''; admRender(); }
     else if(t.id==='adm-e-newpw'){ e.password=admPw(); admRender(); }
@@ -5462,12 +5466,45 @@ html{overscroll-behavior-x:none}
         if(e.password) A.made={email:e.email.toLowerCase(),password:e.password,changed:true};
         A.edit=null; toast(j.warning?'Saved, but the note wasn’t saved.':'Saved'); admLoad();
       }).catch(function(x){ A.editErr=ADM_ERR[x.message]||('Could not save ('+(x.message||x)+').'); }).then(function(){ A.editing=false; admRender(); }); }
+    else if(t.id==='adm-d-clear'&&!A.editing){
+      if(!confirm('Remove the made-up jobs from '+e.email+'?')) return;
+      A.editing='demo'; A.demoMsg='Removing…'; admRender();
+      admPost({action:'demoClear',uid:e.uid}).then(function(j){ A.demoMsg='Removed '+(j.removed||0)+' made-up records.'; })
+        .catch(function(x){ A.demoMsg='Could not remove them ('+(x.message||x)+').'; }).then(function(){ A.editing=false; admRender(); }); }
+    else if(t.id==='adm-d-fill'&&!A.editing){
+      var tot=Math.round(+String(e.dtot||'').replace(/[£,\s]/g,''));
+      if(!(tot>=5000&&tot<=200000)){ A.demoMsg='Type the takings for the year, between £5,000 and £200,000.'; admRender(); return; }
+      if(!confirm('Fill '+e.email+' with a year of made-up jobs, about £'+tot.toLocaleString('en-GB')+' in takings?\n\nAny made-up jobs already there are replaced. Anything else stays.')) return;
+      A.editing='demo'; A.demoMsg='Making up the jobs…'; admRender();
+      var G=admDemoGen(e.dpro!=='0',tot), ops=[];
+      ['entries','stmts','tosort'].forEach(function(c){ Object.keys(G[c]).forEach(function(id){ ops.push([c,id,G[c][id]]); }); });
+      var chunks=[]; for(var i=0;i<ops.length;i+=400) chunks.push(ops.slice(i,i+400)); var done=0;
+      admPost({action:'demoClear',uid:e.uid})
+        .then(function(){ return admPost({action:'demoSetup',uid:e.uid,pro:e.dpro!=='0',start:G.start}); })
+        .then(function(){ return chunks.reduce(function(pr,ch){ return pr.then(function(){ return admPost({action:'demoAdd',uid:e.uid,ops:ch}).then(function(){ done+=ch.length; A.demoMsg='Adding '+done+' of '+ops.length+'…'; admRender(); }); }); },Promise.resolve()); })
+        .then(function(){ A.demoMsg='Done: '+G.jobs.toLocaleString('en-GB')+' jobs, £'+Math.round(G.takings).toLocaleString('en-GB')+' takings, '+dlabel(G.from)+' to '+dlabel(G.to)+'. Sign in as '+e.email+' to see it.'; admLoad(); })
+        .catch(function(x){ A.demoMsg='Stopped part way ('+(x.message||x)+'). Tap Fill again to start over.'; }).then(function(){ A.editing=false; admRender(); }); }
     else if(t.id==='adm-e-del'&&!A.editing){
       if(!confirm('Delete '+e.email+'?\n\nThis removes the account and everything in its books. It can’t be undone.')) return;
       A.editing='del'; A.editErr=''; admRender();
       admPost({action:'delete',uid:e.uid}).then(function(){ A.edit=null; if(A.made&&A.made.email===String(e.email).toLowerCase()) A.made=null; toast('Account deleted'); admLoad(); })
         .catch(function(x){ A.editErr=x.message==='own_account'?'You can’t delete the account you’re signed in with.':'Could not delete ('+(x.message||x)+').'; }).then(function(){ A.editing=false; admRender(); }); }
   });
+  /* Made-up year for an admin-added account (Matt, 6 Dec): the "Load sample data" generator, scaled so the jobs come to the
+     takings asked for, with no sample marks or "(sample)" labels, so it looks like a real year. Each record gets demo:true
+     (the app ignores it) so "Remove made-up jobs" can find them; ids start dm-. */
+  function admDemoGen(pro,tot){
+    function take(G){ var t=0, n=0; Object.keys(G.entries).forEach(function(id){ var x=G.entries[id]; if(x.kind==='fare'){ t+=(+x.amount||0)+(+x.extras||0); n++; } }); return {t:t,n:n}; }
+    var sc=1, G=null, k;
+    for(var i=0;i<4;i++){ G=smpGen(pro,sc); k=take(G); if(Math.abs(k.t-tot)<tot*0.01) break; sc*=tot/Math.max(1,k.t); }
+    var out={entries:{},stmts:{},tosort:{},start:G.start,from:G.from,to:G.to,takings:k.t,jobs:k.n}, sid={};
+    function nid(id){ return 'dm-'+String(id).replace(/^st-smp-/,'st-').replace(/^smp-/,'').replace(/[^A-Za-z0-9_-]/g,''); }
+    Object.keys(G.stmts).forEach(function(id){ var x=Object.assign({},G.stmts[id]); delete x.sample; x.demo=true;
+      x.label=String(x.label||'').replace(/ \(sample\)$/,''); x.file=String(x.file||'').replace(/^Sample /,''); x.ref=String(x.ref||'').replace(/^smp-/,''); sid[id]=nid(id); out.stmts[sid[id]]=x; });
+    Object.keys(G.entries).forEach(function(id){ var x=Object.assign({},G.entries[id]); delete x.sample; x.demo=true; if(x.stmt&&sid[x.stmt]) x.stmt=sid[x.stmt]; out.entries[nid(id)]=x; });
+    Object.keys(G.tosort).forEach(function(id){ var x=Object.assign({},G.tosort[id]); delete x.sample; x.demo=true; out.tosort[nid(id)]=x; });
+    return out;
+  }
   function admPost(body){ var u=admUser(); if(!u) return Promise.reject(new Error('not signed in'));
     return u.getIdToken().then(function(tk){ return fetch('/.netlify/functions/admin',{method:'POST',headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:JSON.stringify(body)}); })
       .then(function(r){ return r.json().catch(function(){return {}}).then(function(j){ if(!r.ok) throw new Error(j&&j.error||('HTTP '+r.status)); return j; }); }); }
