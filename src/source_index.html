@@ -523,6 +523,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)}
 .tabs button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tabs button.barlift{transform-origin:center;z-index:3;position:relative;box-shadow:0 6px 16px #000a!important;outline:2px solid var(--accent);outline-offset:-2px;transition:none}
 .tabs.barediting button:not(.barlift){transition:transform .12s}
+.tabs.barediting{-webkit-user-select:none;user-select:none}
 .barlist li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);background:var(--surface)}
 .barlist li.drag{opacity:.85;box-shadow:0 6px 18px #0008;position:relative;z-index:2}
 .barlist .bh{touch-action:none;cursor:grab;font-size:20px;color:var(--muted);min-width:40px;min-height:40px;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}
@@ -6084,24 +6085,28 @@ html{overscroll-behavior-x:none}
     h.addEventListener('pointermove',mv); h.addEventListener('pointerup',up); h.addEventListener('pointercancel',up);
   });
   /* Hold a button on the bottom bar for about half a second, then slide it left or right to move it, like apps on a phone
-     (Matt, 10 Nov 2026). A quick swipe still scrolls the bar; only a hold picks a button up. Letting go saves the order. */
+     (Matt, 10 Nov 2026). A quick swipe still scrolls the bar; only a hold picks a button up. Letting go saves the order.
+     On a computer the bar is a column down the left side, so there the button moves up and down instead (Matt, 6 Dec 2026). */
   (function(){
     var nav=document.querySelector('nav.tabs'); if(!nav) return;
-    var t=null, x0=0, y0=0, btn=null, drag=false, sup=false, lastX=0, raf=null, dx0=0;
+    var t=null, x0=0, y0=0, btn=null, drag=false, sup=false, lastX=0, raf=null, dx0=0, V=false;
+    function isCol(){ try{ return getComputedStyle(nav).flexDirection==='column'; }catch(e){ return false; } }
+    function lo(r){ return V?r.top:r.left; } function len(r){ return V?r.height:r.width; }
+    function tr(d){ return V?'translateY('+d+'px)':'translateX('+d+'px)'; }
     function vis(){ return Array.prototype.filter.call(nav.querySelectorAll('button'),function(b){ return !b.hidden; }); }
-    function start(b,x,y){ btn=b; x0=x; y0=y; lastX=x; clearTimeout(t); t=setTimeout(lift,450); }
+    function start(b,x,y){ V=isCol(); btn=b; x0=x; y0=y; lastX=V?y:x; clearTimeout(t); t=setTimeout(lift,450); }
     function lift(){ t=null; if(!btn) return; drag=true; sup=true; dx0=lastX; btn.classList.add('barlift'); nav.classList.add('barediting'); try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){} }
     function place(x){
-      btn.style.transform='translateX('+(x-dx0)+'px)';
+      btn.style.transform=tr(x-dx0);
       var others=vis().filter(function(b){ return b!==btn; });
-      for(var i=0;i<others.length;i++){ var r=others[i].getBoundingClientRect(), mid=r.left+r.width/2;
-        if(x<mid){ if(btn.nextElementSibling!==others[i]){ var a=btn.getBoundingClientRect().left; nav.insertBefore(btn,others[i]); dx0+=btn.getBoundingClientRect().left-a; btn.style.transform='translateX('+(x-dx0)+'px)'; } return; } }
-      var last=others[others.length-1]; if(last&&last.nextElementSibling!==btn){ var a2=btn.getBoundingClientRect().left; nav.insertBefore(btn,last.nextElementSibling); dx0+=btn.getBoundingClientRect().left-a2; btn.style.transform='translateX('+(x-dx0)+'px)'; }
+      for(var i=0;i<others.length;i++){ var r=others[i].getBoundingClientRect(), mid=lo(r)+len(r)/2;
+        if(x<mid){ if(btn.nextElementSibling!==others[i]){ var a=lo(btn.getBoundingClientRect()); nav.insertBefore(btn,others[i]); dx0+=lo(btn.getBoundingClientRect())-a; btn.style.transform=tr(x-dx0); } return; } }
+      var last=others[others.length-1]; if(last&&last.nextElementSibling!==btn){ var a2=lo(btn.getBoundingClientRect()); nav.insertBefore(btn,last.nextElementSibling); dx0+=lo(btn.getBoundingClientRect())-a2; btn.style.transform=tr(x-dx0); }
     }
-    function edge(){ raf=null; if(!drag) return; var r=nav.getBoundingClientRect(), d=lastX<r.left+44?-8:lastX>r.right-44?8:0;
-      if(d){ var s0=nav.scrollLeft; nav.scrollLeft+=d; dx0-=(nav.scrollLeft-s0); place(lastX); } raf=requestAnimationFrame(edge); }
-    function move(x,y){ lastX=x; if(!btn) return false; if(!drag){ if(Math.abs(x-x0)>10||Math.abs(y-y0)>10){ clearTimeout(t); t=null; btn=null; } return false; }
-      place(x); if(!raf) raf=requestAnimationFrame(edge); return true; }
+    function edge(){ raf=null; if(!drag) return; var r=nav.getBoundingClientRect(), a=V?r.top:r.left, b=V?r.bottom:r.right, d=lastX<a+44?-8:lastX>b-44?8:0;
+      if(d){ var k=V?'scrollTop':'scrollLeft', s0=nav[k]; nav[k]+=d; dx0-=(nav[k]-s0); place(lastX); } raf=requestAnimationFrame(edge); }
+    function move(x,y){ lastX=V?y:x; if(!btn) return false; if(!drag){ if(Math.abs(x-x0)>10||Math.abs(y-y0)>10){ clearTimeout(t); t=null; btn=null; } return false; }
+      place(lastX); if(!raf) raf=requestAnimationFrame(edge); return true; }
     function end(){ clearTimeout(t); t=null; if(raf){ cancelAnimationFrame(raf); raf=null; }
       if(drag&&btn){ btn.classList.remove('barlift'); btn.style.transform=''; nav.classList.remove('barediting');
         var o=[]; Array.prototype.forEach.call(nav.querySelectorAll('button'),function(b){ var k=barKey(b); if(k&&o.indexOf(k)<0) o.push(k); });

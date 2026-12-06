@@ -4,6 +4,7 @@ Read this at the start. Tick off (`[x]`) what you finish, and add anything new M
 Before adding an item, check the code and git log so nothing already done is listed.
 
 ## To check on the live app
+- [ ] Moving menu buttons on a computer (fixed 6 Dec, on branch `claude/ecstatic-planck-jcevrb`, waiting for "deploy"): hold a button on the left-hand bar, drag it up or down, let go. It should stay in the bar and keep its new place.
 - [ ] Admin → Add a user (added 6 Dec): add a test user with "Make one up", sign in with it in a private window, then try "New password".
 - [ ] Shift timer (added 3 Dec): tap Start on Today, then Stop. Try Edit times on a past day to add hours. After a week or two of hours, look at Reports → Custom (or Month) → "Hours and £ an hour".
 - [ ] Planned work days (added 2 Dec): Calendar → Plan work days, tick the days you'll work, then check the "You can earn today" box at the top of Today, and that it goes down as jobs are added.
