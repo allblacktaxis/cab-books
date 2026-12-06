@@ -7,6 +7,7 @@
 // Needs FIREBASE_SERVICE_ACCOUNT.
 import { serviceAccount, token, getDocs, collectionGroup, updateFields } from '../lib/firestore.mjs';
 import { verifyIdToken } from '../lib/fbauth.mjs';
+import { deleteUserData } from './deletions.mjs';
 
 const DEFAULT_ADMINS = ['mpinnock@hotmail.co.uk', 'marcin.klich@yahoo.co.uk'];
 const admins = () => (process.env.ADMIN_EMAILS ? process.env.ADMIN_EMAILS.split(',') : DEFAULT_ADMINS).map(e => e.trim().toLowerCase()).filter(Boolean);
@@ -69,7 +70,9 @@ export default async (req) => {
   // POST {action:'verify', uid}: an admin confirms a driver's email when the confirmation email never arrives (Matt 3 Dec).
   // POST {action:'add', email, password, name, note}: an admin adds a user by hand, e.g. with a made-up email, for a demo,
   //   Apple's app review, or someone who uses Cab Books free (Matt 6 Dec). The email is marked confirmed, so nothing is sent.
-  // POST {action:'password', uid, password}: a new password, only for accounts an admin added (never a driver's own account).
+  // POST {action:'edit', uid, name, email, note, password?}: change an account an admin added (never a driver's own account).
+  // POST {action:'delete', uid}: delete an account an admin added – everything in its books, then the sign-in (Matt 6 Dec).
+  //   Paying customers come later; what happens to these accounts then is still to be decided.
   if (req.method === 'POST') {
     let b = {}; try { b = await req.json(); } catch {}
     const idt = async (path, body) => fetch(`https://identitytoolkit.googleapis.com/v1/projects/${sa.project_id}/${path}`, {
@@ -97,12 +100,31 @@ export default async (req) => {
       catch (e) { return json({ ok: true, uid: j.localId, warning: 'note_not_saved' }); }
       return json({ ok: true, uid: j.localId });
     }
-    if (b.action === 'password') {
-      if (!goodUid(b.uid) || !goodPw(b.password)) return json({ error: 'bad_request' }, 400);
-      const d = await getDocs(sa, [`adminAdded/${b.uid}`]);
-      if (!d[`adminAdded/${b.uid}`]) return json({ error: 'not_admin_added' }, 403);
-      const r = await idt('accounts:update', { localId: b.uid, password: b.password });
-      if (!r.ok) return json({ error: 'password_' + r.status }, 502);
+    if (b.action === 'edit' || b.action === 'delete') {
+      if (!goodUid(b.uid)) return json({ error: 'bad_request' }, 400);
+      const markPath = `adminAdded/${b.uid}`, markName = `projects/${sa.project_id}/databases/(default)/documents/${markPath}`;
+      const d = await getDocs(sa, [markPath]);
+      if (!d[markPath]) return json({ error: 'not_admin_added' }, 403);
+      if (b.action === 'delete') {
+        if (b.uid === claims.sub) return json({ error: 'own_account' }, 400);
+        try {
+          const { last } = await deleteUserData(sa, b.uid);
+          if (last) await fetch('https://firestore.googleapis.com/v1/' + last, { method: 'DELETE', headers: { authorization: 'Bearer ' + await token(sa) } });
+        } catch (e) { return json({ error: 'delete_data_' + String(e.message || e) }, 502); }
+        const r = await idt('accounts:delete', { localId: b.uid });
+        if (!r.ok) return json({ error: 'delete_account_' + r.status }, 502);
+        await fetch('https://firestore.googleapis.com/v1/' + markName, { method: 'DELETE', headers: { authorization: 'Bearer ' + await token(sa) } });
+        return json({ ok: true });
+      }
+      const email = String(b.email || '').trim().toLowerCase(), name = String(b.name || '').trim().slice(0, 60), note = String(b.note || '').trim().slice(0, 200);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) return json({ error: 'bad_email' }, 400);
+      if (b.password && !goodPw(b.password)) return json({ error: 'short_password' }, 400);
+      const body = { localId: b.uid, email, emailVerified: true };
+      if (name) body.displayName = name; else body.deleteAttribute = ['DISPLAY_NAME'];
+      if (b.password) body.password = b.password;
+      const r = await idt('accounts:update', body);
+      if (!r.ok) { const j = await r.json().catch(() => ({})); return json({ error: /EMAIL_EXISTS/.test(JSON.stringify(j)) ? 'email_exists' : 'edit_' + r.status }, r.status === 400 ? 409 : 502); }
+      try { await updateFields(sa, markName, { note }); } catch (e) { return json({ ok: true, warning: 'note_not_saved' }); }
       return json({ ok: true });
     }
     return json({ error: 'bad_request' }, 400);

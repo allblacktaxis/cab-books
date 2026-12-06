@@ -5412,8 +5412,8 @@ html{overscroll-behavior-x:none}
       h+='<p class="note" style="margin:0 0 6px">'+T.phoneAlerts+' with train alerts on their phone. Updated '+esc(hm(A.data.checkedAt))+'.</p>';
       h+=admAddHTML();
       U.forEach(function(u){
-        h+='<div class="adm-u"><div class="e">'+esc(u.email||'(no email)')+(u.name?' <span class="m" style="font-weight:400">· '+esc(u.name)+'</span>':'')+(u.disabled?' <span class="badge ind">disabled</span>':'')+(u.uid&&u.verified===false?' <span class="badge ind">email not confirmed</span> <button class="btn ghost small" type="button" data-admver="'+esc(u.uid)+'">Confirm email</button>':'')+(u.addedByAdmin?' <span class="badge ind">added by admin</span> <button class="btn ghost small" type="button" data-admpw="'+esc(u.uid)+'" data-admem="'+esc(u.email||'')+'">New password</button>':'')+'</div>'
-          +(u.note?'<div class="m">Note: '+esc(u.note)+'</div>':'')
+        h+='<div class="adm-u"><div class="e">'+esc(u.email||'(no email)')+(u.name?' <span class="m" style="font-weight:400">· '+esc(u.name)+'</span>':'')+(u.disabled?' <span class="badge ind">disabled</span>':'')+(u.uid&&u.verified===false?' <span class="badge ind">email not confirmed</span> <button class="btn ghost small" type="button" data-admver="'+esc(u.uid)+'">Confirm email</button>':'')+(u.addedByAdmin?' <span class="badge ind">added by admin</span>'+(A.edit&&A.edit.uid===u.uid?'':' <button class="btn ghost small" type="button" data-admedit="'+esc(u.uid)+'">Edit</button>'):'')+'</div>'
+          +(u.note?'<div class="m">Note: '+esc(u.note)+'</div>':'')+(A.edit&&A.edit.uid===u.uid?admEditHTML():'')
           +'<div class="m">Last used '+esc(admWhen(u.lastSeen||u.lastSignIn))+(u.device?' on '+esc(u.device):'')+' · signed up '+esc(admWhen(u.created))+'</div>'
           +'<div class="m">'+esc(u.mode)+' · '+esc(u.subscription)+(u.phoneAlerts?' · train alerts on '+u.phoneAlerts+' phone'+(u.phoneAlerts>1?'s':''):'')+'</div></div>';
       });
@@ -5437,6 +5437,37 @@ html{overscroll-behavior-x:none}
       +(A.addErr?'<p class="warnbox" style="margin:8px 0 0">'+esc(A.addErr)+'</p>':'')
       +'<p style="margin:10px 0 0"><button class="btn small" type="button" id="adm-f-save"'+(A.adding?' disabled':'')+'>'+(A.adding?'Adding…':'Add user')+'</button> <button class="btn ghost small" type="button" id="adm-f-cancel">Cancel</button></p></div>';
   }
+  function admEditHTML(){ var A=S.adm, e=A.edit;
+    return '<div class="adm-add" style="margin:8px 0 4px"><b>Edit this account</b>'
+      +'<label for="adm-e-name">Name</label><input id="adm-e-name" data-adme="name" value="'+esc(e.name)+'" autocomplete="off">'
+      +'<label for="adm-e-email">Email they sign in with</label><input id="adm-e-email" data-adme="email" type="email" value="'+esc(e.email)+'" autocomplete="off" autocapitalize="off">'
+      +'<label for="adm-e-pw">New password (leave empty to keep the old one)</label><div class="row"><input id="adm-e-pw" data-adme="password" value="'+esc(e.password)+'" autocomplete="off" autocapitalize="off"><button class="btn ghost small" type="button" id="adm-e-newpw">Make one</button></div>'
+      +'<label for="adm-e-note">Note for admins</label><input id="adm-e-note" data-adme="note" value="'+esc(e.note)+'" autocomplete="off">'
+      +(A.editErr?'<p class="warnbox" style="margin:8px 0 0">'+esc(A.editErr)+'</p>':'')
+      +'<p style="margin:10px 0 0;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" type="button" id="adm-e-save"'+(A.editing?' disabled':'')+'>'+(A.editing==='save'?'Saving…':'Save')+'</button> <button class="btn ghost small" type="button" id="adm-e-cancel">Cancel</button>'
+      +'<span style="flex:1"></span><button class="btn ghost small" type="button" id="adm-e-del" style="color:var(--bad,#e5484d)"'+(A.editing?' disabled':'')+'>'+(A.editing==='del'?'Deleting…':'Delete account')+'</button></p></div>';
+  }
+  document.addEventListener('input',function(ev){ var t=ev.target, k=t&&t.getAttribute&&t.getAttribute('data-adme'); if(k&&S.adm.edit) S.adm.edit[k]=t.value; });
+  document.addEventListener('click',function(ev){ var t=ev.target; if(!t) return; var A=S.adm;
+    var eb=t.closest&&t.closest('[data-admedit]');
+    if(eb){ var uid=eb.getAttribute('data-admedit'), u=((A.data&&A.data.users)||[]).filter(function(x){return x.uid===uid})[0]; if(!u) return;
+      A.edit={uid:uid,name:u.name||'',email:u.email||'',note:u.note||'',password:''}; A.editErr=''; admRender(); return; }
+    if(!A.edit||!t.id) return; var e=A.edit;
+    if(t.id==='adm-e-cancel'){ A.edit=null; A.editErr=''; admRender(); }
+    else if(t.id==='adm-e-newpw'){ e.password=admPw(); admRender(); }
+    else if(t.id==='adm-e-save'&&!A.editing){ e.email=String(e.email||'').trim();
+      if(e.password&&e.password.length<6){ A.editErr=ADM_ERR.short_password; admRender(); return; }
+      A.editing='save'; A.editErr=''; admRender();
+      admPost({action:'edit',uid:e.uid,name:e.name,email:e.email,note:e.note,password:e.password||''}).then(function(j){
+        if(e.password) A.made={email:e.email.toLowerCase(),password:e.password,changed:true};
+        A.edit=null; toast(j.warning?'Saved, but the note wasn’t saved.':'Saved'); admLoad();
+      }).catch(function(x){ A.editErr=ADM_ERR[x.message]||('Could not save ('+(x.message||x)+').'); }).then(function(){ A.editing=false; admRender(); }); }
+    else if(t.id==='adm-e-del'&&!A.editing){
+      if(!confirm('Delete '+e.email+'?\n\nThis removes the account and everything in its books. It can’t be undone.')) return;
+      A.editing='del'; A.editErr=''; admRender();
+      admPost({action:'delete',uid:e.uid}).then(function(){ A.edit=null; if(A.made&&A.made.email===String(e.email).toLowerCase()) A.made=null; toast('Account deleted'); admLoad(); })
+        .catch(function(x){ A.editErr=x.message==='own_account'?'You can’t delete the account you’re signed in with.':'Could not delete ('+(x.message||x)+').'; }).then(function(){ A.editing=false; admRender(); }); }
+  });
   function admPost(body){ var u=admUser(); if(!u) return Promise.reject(new Error('not signed in'));
     return u.getIdToken().then(function(tk){ return fetch('/.netlify/functions/admin',{method:'POST',headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:JSON.stringify(body)}); })
       .then(function(r){ return r.json().catch(function(){return {}}).then(function(j){ if(!r.ok) throw new Error(j&&j.error||('HTTP '+r.status)); return j; }); }); }
@@ -5457,11 +5488,6 @@ html{overscroll-behavior-x:none}
         A.made={email:f.email.toLowerCase(),password:f.password}; A.form=null; if(j.warning) toast('User added, but the note wasn’t saved.'); admLoad();
       }).catch(function(e){ A.addErr=ADM_ERR[e.message]||('Could not add ('+(e.message||e)+').'); }).then(function(){ A.adding=false; admRender(); });
     } });
-  document.addEventListener('click',function(ev){ var b=ev.target&&ev.target.closest&&ev.target.closest('[data-admpw]'); if(!b) return;
-    var pw=prompt('New password for '+b.getAttribute('data-admem')+' (at least 6 characters):',admPw()); if(pw==null) return;
-    if(pw.length<6){ toast('The password needs at least 6 characters.'); return; }
-    b.disabled=true; admPost({action:'password',uid:b.getAttribute('data-admpw'),password:pw}).then(function(){ S.adm.made={email:b.getAttribute('data-admem'),password:pw,changed:true}; admRender(); toast('Password changed'); })
-      .catch(function(e){ b.disabled=false; toast('Could not change it ('+(e.message||e)+')'); }); });
   function admLoad(){ var A=S.adm; A.busy=true; A.err=''; admRender();
     admCall('').then(function(j){ A.data=j; }).catch(function(e){ A.err=e.message||'error'; }).then(function(){ A.busy=false; admRender(); }); }
   document.addEventListener('click',function(ev){ var t=ev.target; if(!t) return;
