@@ -74,9 +74,10 @@ export default async (req) => {
   // POST {action:'delete', uid}: delete an account an admin added – everything in its books, then the sign-in (Matt 6 Dec).
   //   These accounts stay free (Matt 6 Dec).
   // Made-up jobs for an account an admin added, so someone can see Cab Books as if it had been used for a year (Matt 6 Dec):
-  //   POST {action:'demoClear', uid}            removes every record marked demo:true (jobs, costs, statements, bank lines)
+  //   POST {action:'demoClear', uid}            removes every record marked madeUp:true (jobs, costs, statements, bank lines)
+  //     – and dm-… records marked demo:true from the first try (demo:true means practice mode in the app, which hides them)
   //   POST {action:'demoSetup', uid, pro, start} sets Lite/Pro, moves the VAT start month back and marks earlier takings done
-  //   POST {action:'demoAdd', uid, ops:[[collection,id,data]]}  up to 500 records a call, each id dm-…, each record demo:true
+  //   POST {action:'demoAdd', uid, ops:[[collection,id,data]]}  up to 500 records a call, each id dm-…, each record madeUp:true
   //   The app makes the records (the same generator as "Load sample data", scaled to the takings asked for).
   if (req.method === 'POST') {
     let b = {}; try { b = await req.json(); } catch {}
@@ -122,14 +123,14 @@ export default async (req) => {
       try {
         if (b.action === 'demoClear') {
           const names = [];
-          for (const c of ['entries', 'stmts', 'tosort']) {
+          for (const c of ['entries', 'stmts', 'tosort']) for (const f of ['madeUp', 'demo']) {
             const r = await fetch(`https://firestore.googleapis.com/v1/${home}:runQuery`, {
               method: 'POST', headers: { authorization: 'Bearer ' + await token(sa), 'content-type': 'application/json' },
-              body: JSON.stringify({ structuredQuery: { from: [{ collectionId: c }], where: { fieldFilter: { field: { fieldPath: 'demo' }, op: 'EQUAL', value: { booleanValue: true } } }, select: { fields: [{ fieldPath: '__name__' }] } } })
+              body: JSON.stringify({ structuredQuery: { from: [{ collectionId: c }], where: { fieldFilter: { field: { fieldPath: f }, op: 'EQUAL', value: { booleanValue: true } } }, select: { fields: [{ fieldPath: '__name__' }] } } })
             });
             const rows = await r.json();
             if (!r.ok) throw new Error('query_' + r.status);
-            for (const x of Array.isArray(rows) ? rows : []) if (x.document) names.push(x.document.name);
+            for (const x of Array.isArray(rows) ? rows : []) if (x.document && (f === 'madeUp' || /\/dm-[^/]*$/.test(x.document.name)) && !names.includes(x.document.name)) names.push(x.document.name);
           }
           await commit(names.map(n => ({ delete: n })));
           return json({ ok: true, removed: names.length });
@@ -154,7 +155,7 @@ export default async (req) => {
         const w = [];
         for (const o of ops) {
           const [c, id, data] = Array.isArray(o) ? o : [];
-          if (!['entries', 'stmts', 'tosort'].includes(c) || !/^dm-[A-Za-z0-9_-]{1,80}$/.test(String(id || '')) || !data || typeof data !== 'object' || Array.isArray(data) || data.demo !== true) return json({ error: 'bad_record' }, 400);
+          if (!['entries', 'stmts', 'tosort'].includes(c) || !/^dm-[A-Za-z0-9_-]{1,80}$/.test(String(id || '')) || !data || typeof data !== 'object' || Array.isArray(data) || data.madeUp !== true || data.demo) return json({ error: 'bad_record' }, 400);
           w.push({ update: { name: `${home}/${c}/${id}`, fields: fieldsOf(data) } });
         }
         await commit(w);

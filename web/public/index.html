@@ -5545,18 +5545,18 @@ html{overscroll-behavior-x:none}
         .catch(function(x){ A.editErr=x.message==='own_account'?'You can’t delete the account you’re signed in with.':'Could not delete ('+(x.message||x)+').'; }).then(function(){ A.editing=false; admRender(); }); }
   });
   /* Made-up year for an admin-added account (Matt, 6 Dec): the "Load sample data" generator, scaled so the jobs come to the
-     takings asked for, with no sample marks or "(sample)" labels, so it looks like a real year. Each record gets demo:true
-     (the app ignores it) so "Remove made-up jobs" can find them; ids start dm-. */
+     takings asked for, with no sample marks or "(sample)" labels, so it looks like a real year. Each record gets madeUp:true
+     (the app ignores it; NOT demo:true, which means practice mode and hides the record) so "Remove made-up jobs" can find them; ids start dm-. */
   function admDemoGen(pro,tot){
     function take(G){ var t=0, n=0; Object.keys(G.entries).forEach(function(id){ var x=G.entries[id]; if(x.kind==='fare'){ t+=(+x.amount||0)+(+x.extras||0); n++; } }); return {t:t,n:n}; }
     var sc=1, G=null, k;
     for(var i=0;i<4;i++){ G=smpGen(pro,sc); k=take(G); if(Math.abs(k.t-tot)<tot*0.01) break; sc*=tot/Math.max(1,k.t); }
     var out={entries:{},stmts:{},tosort:{},start:G.start,from:G.from,to:G.to,takings:k.t,jobs:k.n}, sid={};
     function nid(id){ return 'dm-'+String(id).replace(/^st-smp-/,'st-').replace(/^smp-/,'').replace(/[^A-Za-z0-9_-]/g,''); }
-    Object.keys(G.stmts).forEach(function(id){ var x=Object.assign({},G.stmts[id]); delete x.sample; x.demo=true;
+    Object.keys(G.stmts).forEach(function(id){ var x=Object.assign({},G.stmts[id]); delete x.sample; x.madeUp=true;
       x.label=String(x.label||'').replace(/ \(sample\)$/,''); x.file=String(x.file||'').replace(/^Sample /,''); x.ref=String(x.ref||'').replace(/^smp-/,''); sid[id]=nid(id); out.stmts[sid[id]]=x; });
-    Object.keys(G.entries).forEach(function(id){ var x=Object.assign({},G.entries[id]); delete x.sample; x.demo=true; if(x.stmt&&sid[x.stmt]) x.stmt=sid[x.stmt]; out.entries[nid(id)]=x; });
-    Object.keys(G.tosort).forEach(function(id){ var x=Object.assign({},G.tosort[id]); delete x.sample; x.demo=true; out.tosort[nid(id)]=x; });
+    Object.keys(G.entries).forEach(function(id){ var x=Object.assign({},G.entries[id]); delete x.sample; x.madeUp=true; if(x.stmt&&sid[x.stmt]) x.stmt=sid[x.stmt]; out.entries[nid(id)]=x; });
+    Object.keys(G.tosort).forEach(function(id){ var x=Object.assign({},G.tosort[id]); delete x.sample; x.madeUp=true; out.tosort[nid(id)]=x; });
     return out;
   }
   function admPost(body){ var u=admUser(); if(!u) return Promise.reject(new Error('not signed in'));
