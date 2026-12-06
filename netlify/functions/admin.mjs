@@ -5,7 +5,7 @@
 // Admins: the emails in the Netlify variable ADMIN_EMAILS (comma separated), or the two below.
 // PRIVACY: account details only – never jobs, money, expenses or anything else in a driver's books.
 // Needs FIREBASE_SERVICE_ACCOUNT.
-import { serviceAccount, token, getDocs, collectionGroup } from '../lib/firestore.mjs';
+import { serviceAccount, token, getDocs, collectionGroup, updateFields } from '../lib/firestore.mjs';
 import { verifyIdToken } from '../lib/fbauth.mjs';
 
 const DEFAULT_ADMINS = ['mpinnock@hotmail.co.uk', 'marcin.klich@yahoo.co.uk'];
@@ -39,8 +39,10 @@ export function summarise(accounts, docs, phones, now) {
     const seen = docs[`users/${uid}/meta/seen`] || {};
     const mode = (docs[`users/${uid}/settings/mode`] || {}).mode || '';
     const names = (docs[`users/${uid}/settings/drivers`] || {}).names;
+    const added = docs[`adminAdded/${uid}`] || null;
     const lastSeen = Number(seen.at) || 0;
     return {
+      addedByAdmin: !!added, note: added ? String(added.note || '') : '',
       uid, verified: !!a.emailVerified, email: a.email || '', name: Array.isArray(names) && names.length ? names[0] : (a.displayName || ''),
       created: Number(a.createdAt) || 0, lastSignIn: a.lastRefreshAt ? Date.parse(a.lastRefreshAt) : Number(a.lastLoginAt) || 0,
       lastSeen, mode: mode === 'track' ? 'Lite' : mode === 'full' ? 'Pro' : 'Not set up yet',
@@ -65,19 +67,49 @@ export default async (req) => {
   if (new URL(req.url).searchParams.get('check')) return json({ admin: isAdmin });
   if (!isAdmin) return json({ error: 'not_admin' }, 403);
   // POST {action:'verify', uid}: an admin confirms a driver's email when the confirmation email never arrives (Matt 3 Dec).
+  // POST {action:'add', email, password, name, note}: an admin adds a user by hand, e.g. with a made-up email, for a demo,
+  //   Apple's app review, or someone who uses Cab Books free (Matt 6 Dec). The email is marked confirmed, so nothing is sent.
+  // POST {action:'password', uid, password}: a new password, only for accounts an admin added (never a driver's own account).
   if (req.method === 'POST') {
     let b = {}; try { b = await req.json(); } catch {}
-    if (b.action !== 'verify' || !/^[A-Za-z0-9]{10,64}$/.test(String(b.uid || ''))) return json({ error: 'bad_request' }, 400);
-    const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${sa.project_id}/accounts:update`, {
+    const idt = async (path, body) => fetch(`https://identitytoolkit.googleapis.com/v1/projects/${sa.project_id}/${path}`, {
       method: 'POST', headers: { authorization: 'Bearer ' + await token(sa, 'https://www.googleapis.com/auth/cloud-platform'), 'content-type': 'application/json' },
-      body: JSON.stringify({ localId: b.uid, emailVerified: true })
+      body: JSON.stringify(body)
     });
-    if (!r.ok) return json({ error: 'verify_' + r.status }, 502);
-    return json({ ok: true });
+    const goodUid = u => /^[A-Za-z0-9]{10,64}$/.test(String(u || ''));
+    const goodPw = p => typeof p === 'string' && p.length >= 6 && p.length <= 100;
+    if (b.action === 'verify') {
+      if (!goodUid(b.uid)) return json({ error: 'bad_request' }, 400);
+      const r = await idt('accounts:update', { localId: b.uid, emailVerified: true });
+      if (!r.ok) return json({ error: 'verify_' + r.status }, 502);
+      return json({ ok: true });
+    }
+    if (b.action === 'add') {
+      const email = String(b.email || '').trim().toLowerCase(), name = String(b.name || '').trim().slice(0, 60), note = String(b.note || '').trim().slice(0, 200);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) return json({ error: 'bad_email' }, 400);
+      if (!goodPw(b.password)) return json({ error: 'short_password' }, 400);
+      const body = { email, password: b.password, emailVerified: true };
+      if (name) body.displayName = name;
+      const r = await idt('accounts', body);
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return json({ error: /EMAIL_EXISTS/.test(JSON.stringify(j)) ? 'email_exists' : 'add_' + r.status }, r.status === 400 ? 409 : 502);
+      try { await updateFields(sa, `projects/${sa.project_id}/databases/(default)/documents/adminAdded/${j.localId}`, { addedBy: String(claims.email || ''), at: Date.now(), note }); }
+      catch (e) { return json({ ok: true, uid: j.localId, warning: 'note_not_saved' }); }
+      return json({ ok: true, uid: j.localId });
+    }
+    if (b.action === 'password') {
+      if (!goodUid(b.uid) || !goodPw(b.password)) return json({ error: 'bad_request' }, 400);
+      const d = await getDocs(sa, [`adminAdded/${b.uid}`]);
+      if (!d[`adminAdded/${b.uid}`]) return json({ error: 'not_admin_added' }, 403);
+      const r = await idt('accounts:update', { localId: b.uid, password: b.password });
+      if (!r.ok) return json({ error: 'password_' + r.status }, 502);
+      return json({ ok: true });
+    }
+    return json({ error: 'bad_request' }, 400);
   }
   try {
     const accounts = await listAccounts(sa);
-    const paths = accounts.flatMap(a => [`users/${a.localId}/meta/seen`, `users/${a.localId}/settings/mode`, `users/${a.localId}/settings/drivers`]);
+    const paths = accounts.flatMap(a => [`users/${a.localId}/meta/seen`, `users/${a.localId}/settings/mode`, `users/${a.localId}/settings/drivers`, `adminAdded/${a.localId}`]);
     const docs = await getDocs(sa, paths);
     const phones = {};
     for (const p of await collectionGroup(sa, 'push')) { const m = /\/users\/([^/]+)\/push\//.exec(p.name); if (m) phones[m[1]] = (phones[m[1]] || 0) + 1; }

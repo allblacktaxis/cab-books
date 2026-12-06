@@ -314,6 +314,11 @@ tr.shbest td{color:var(--ok)}
 .adm-u{border-top:1px solid var(--line);padding:9px 0;font-size:13px}
 .adm-u .e{font-weight:600;font-size:14px;overflow-wrap:anywhere}
 .adm-u .m{color:var(--muted)}
+.adm-add{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:0 0 10px}
+.adm-add label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
+.adm-add input{width:100%;box-sizing:border-box}
+.adm-add .row{display:flex;gap:6px;align-items:center}
+.adm-add .row input{flex:1}
 .alertbar{border:1px solid var(--warn);background:var(--warn-soft);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .alertbar .al{display:flex;align-items:flex-start;gap:8px;font-size:14px;color:var(--ink)}
 .alertbar .al b{color:var(--warn)}
@@ -5458,8 +5463,10 @@ html{overscroll-behavior-x:none}
       var T=A.data.totals, U=A.data.users||[];
       h+='<div class="adm-tot">'+[['Signed up',T.signedUp],['Used today',T.activeToday],['Used this week',T.activeWeek],['Used in 30 days',T.activeMonth],['New this month',T.newThisMonth],['Paying',T.paying]].map(function(x){ return '<div><b>'+x[1]+'</b><span>'+x[0]+'</span></div>'; }).join('')+'</div>';
       h+='<p class="note" style="margin:0 0 6px">'+T.phoneAlerts+' with train alerts on their phone. Updated '+esc(hm(A.data.checkedAt))+'.</p>';
+      h+=admAddHTML();
       U.forEach(function(u){
-        h+='<div class="adm-u"><div class="e">'+esc(u.email||'(no email)')+(u.name?' <span class="m" style="font-weight:400">· '+esc(u.name)+'</span>':'')+(u.disabled?' <span class="badge ind">disabled</span>':'')+(u.uid&&u.verified===false?' <span class="badge ind">email not confirmed</span> <button class="btn ghost small" type="button" data-admver="'+esc(u.uid)+'">Confirm email</button>':'')+'</div>'
+        h+='<div class="adm-u"><div class="e">'+esc(u.email||'(no email)')+(u.name?' <span class="m" style="font-weight:400">· '+esc(u.name)+'</span>':'')+(u.disabled?' <span class="badge ind">disabled</span>':'')+(u.uid&&u.verified===false?' <span class="badge ind">email not confirmed</span> <button class="btn ghost small" type="button" data-admver="'+esc(u.uid)+'">Confirm email</button>':'')+(u.addedByAdmin?' <span class="badge ind">added by admin</span> <button class="btn ghost small" type="button" data-admpw="'+esc(u.uid)+'" data-admem="'+esc(u.email||'')+'">New password</button>':'')+'</div>'
+          +(u.note?'<div class="m">Note: '+esc(u.note)+'</div>':'')
           +'<div class="m">Last used '+esc(admWhen(u.lastSeen||u.lastSignIn))+(u.device?' on '+esc(u.device):'')+' · signed up '+esc(admWhen(u.created))+'</div>'
           +'<div class="m">'+esc(u.mode)+' · '+esc(u.subscription)+(u.phoneAlerts?' · train alerts on '+u.phoneAlerts+' phone'+(u.phoneAlerts>1?'s':''):'')+'</div></div>';
       });
@@ -5467,6 +5474,47 @@ html{overscroll-behavior-x:none}
     }
     el.innerHTML=h;
   }
+  /* Add a user by hand (Matt, 6 Dec): for showing the app to someone, Apple's app review, or someone who uses it free.
+     A made-up email is fine: the server marks it confirmed, so no email is sent. The password is shown once to copy. */
+  function admPw(){ var c='abcdefghjkmnpqrstuvwxyz23456789', o=''; var a=new Uint32Array(10); (window.crypto||crypto).getRandomValues(a); for(var i=0;i<10;i++) o+=c[a[i]%c.length]; return o.slice(0,5)+'-'+o.slice(5); }
+  function admDummy(){ var n=(S.adm.form&&S.adm.form.name||'guest').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,16)||'guest'; return n+'-'+Math.floor(1000+Math.random()*9000)+'@cabbooks.allblacktaxis.co.uk'; }
+  function admAddHTML(){ var A=S.adm, f=A.form;
+    var h='';
+    if(A.made) h+='<div class="adm-add" style="border-color:var(--ok)"><b>'+(A.made.changed?'Password changed.':'User added.')+'</b> Give them these to sign in (the password isn’t shown again):<div class="m" style="margin:6px 0;font-family:var(--font-num)">Email: '+esc(A.made.email)+'<br>Password: '+esc(A.made.password)+'</div><button class="btn ghost small" type="button" id="adm-copy">Copy</button> <button class="btn ghost small" type="button" id="adm-madeok">Done</button></div>';
+    if(!f) return h+'<p style="margin:0 0 8px"><button class="btn ghost small" type="button" id="adm-addopen">+ Add a user</button></p>';
+    return h+'<div class="adm-add"><b>Add a user</b><p class="note" style="margin:4px 0 0">For showing the app to someone, Apple’s app review, or someone who uses Cab Books free. A made-up email is fine: nothing is sent to it.</p>'
+      +'<label for="adm-f-name">Name</label><input id="adm-f-name" data-admf="name" value="'+esc(f.name)+'" placeholder="e.g. Apple review" autocomplete="off">'
+      +'<label for="adm-f-email">Email they’ll sign in with</label><div class="row"><input id="adm-f-email" data-admf="email" type="email" value="'+esc(f.email)+'" autocomplete="off" autocapitalize="off"><button class="btn ghost small" type="button" id="adm-f-dummy">Make one up</button></div>'
+      +'<label for="adm-f-pw">Password (at least 6 characters)</label><div class="row"><input id="adm-f-pw" data-admf="password" value="'+esc(f.password)+'" autocomplete="off" autocapitalize="off"><button class="btn ghost small" type="button" id="adm-f-newpw">New one</button></div>'
+      +'<label for="adm-f-note">Note for admins (optional)</label><input id="adm-f-note" data-admf="note" value="'+esc(f.note)+'" placeholder="e.g. Free for Dave, Apple review Dec 2026" autocomplete="off">'
+      +(A.addErr?'<p class="warnbox" style="margin:8px 0 0">'+esc(A.addErr)+'</p>':'')
+      +'<p style="margin:10px 0 0"><button class="btn small" type="button" id="adm-f-save"'+(A.adding?' disabled':'')+'>'+(A.adding?'Adding…':'Add user')+'</button> <button class="btn ghost small" type="button" id="adm-f-cancel">Cancel</button></p></div>';
+  }
+  function admPost(body){ var u=admUser(); if(!u) return Promise.reject(new Error('not signed in'));
+    return u.getIdToken().then(function(tk){ return fetch('/.netlify/functions/admin',{method:'POST',headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:JSON.stringify(body)}); })
+      .then(function(r){ return r.json().catch(function(){return {}}).then(function(j){ if(!r.ok) throw new Error(j&&j.error||('HTTP '+r.status)); return j; }); }); }
+  var ADM_ERR={bad_email:'That email doesn’t look right. Tap “Make one up” for a pretend one.',short_password:'The password needs at least 6 characters.',email_exists:'Someone already has an account with that email. Try another (or “Make one up”).'};
+  document.addEventListener('input',function(ev){ var t=ev.target, k=t&&t.getAttribute&&t.getAttribute('data-admf'); if(k&&S.adm.form) S.adm.form[k]=t.value; });
+  document.addEventListener('click',function(ev){ var t=ev.target; if(!t||!t.id) return; var A=S.adm;
+    if(t.id==='adm-addopen'){ A.form={name:'',email:'',password:admPw(),note:''}; A.addErr=''; admRender(); var n=$('adm-f-name'); if(n) n.focus(); }
+    else if(t.id==='adm-f-cancel'){ A.form=null; A.addErr=''; admRender(); }
+    else if(t.id==='adm-f-dummy'&&A.form){ A.form.email=admDummy(); admRender(); }
+    else if(t.id==='adm-f-newpw'&&A.form){ A.form.password=admPw(); admRender(); }
+    else if(t.id==='adm-madeok'){ A.made=null; admRender(); }
+    else if(t.id==='adm-copy'&&A.made){ var txt='Cab Books – '+location.origin+'\nEmail: '+A.made.email+'\nPassword: '+A.made.password;
+      (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(function(){ toast('Copied'); },function(){ toast('Could not copy: select the text instead'); }); }
+    else if(t.id==='adm-f-save'&&A.form&&!A.adding){ var f=A.form; f.email=String(f.email||'').trim();
+      if(!f.email){ A.addErr='Type an email, or tap “Make one up”.'; admRender(); return; }
+      A.adding=true; A.addErr=''; admRender();
+      admPost({action:'add',email:f.email,password:f.password,name:f.name,note:f.note}).then(function(j){
+        A.made={email:f.email.toLowerCase(),password:f.password}; A.form=null; if(j.warning) toast('User added, but the note wasn’t saved.'); admLoad();
+      }).catch(function(e){ A.addErr=ADM_ERR[e.message]||('Could not add ('+(e.message||e)+').'); }).then(function(){ A.adding=false; admRender(); });
+    } });
+  document.addEventListener('click',function(ev){ var b=ev.target&&ev.target.closest&&ev.target.closest('[data-admpw]'); if(!b) return;
+    var pw=prompt('New password for '+b.getAttribute('data-admem')+' (at least 6 characters):',admPw()); if(pw==null) return;
+    if(pw.length<6){ toast('The password needs at least 6 characters.'); return; }
+    b.disabled=true; admPost({action:'password',uid:b.getAttribute('data-admpw'),password:pw}).then(function(){ S.adm.made={email:b.getAttribute('data-admem'),password:pw,changed:true}; admRender(); toast('Password changed'); })
+      .catch(function(e){ b.disabled=false; toast('Could not change it ('+(e.message||e)+')'); }); });
   function admLoad(){ var A=S.adm; A.busy=true; A.err=''; admRender();
     admCall('').then(function(j){ A.data=j; }).catch(function(e){ A.err=e.message||'error'; }).then(function(){ A.busy=false; admRender(); }); }
   document.addEventListener('click',function(ev){ var t=ev.target; if(!t) return;
