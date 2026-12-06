@@ -4,7 +4,7 @@ Read this at the start. Tick off (`[x]`) what you finish, and add anything new M
 Before adding an item, check the code and git log so nothing already done is listed.
 
 ## To check on the live app
-- [ ] Moving menu buttons on a computer (fixed 6 Dec, on branch `claude/ecstatic-planck-jcevrb`, waiting for "deploy"): hold a button on the left-hand bar, drag it up or down, let go. It should stay in the bar and keep its new place.
+- [ ] Moving menu buttons on a computer (fixed 6 Dec): hold a button on the left-hand bar, drag it up or down, let go. It should stay in the bar and keep its new place.
 - [ ] Admin → Add a user (added 6 Dec): add a test user with "Make one up", sign in with it in a private window, then Edit it (change the name and password, sign in again) and Delete it.
 - [ ] Shift timer (added 3 Dec): tap Start on Today, then Stop. Try Edit times on a past day to add hours. After a week or two of hours, look at Reports → Custom (or Month) → "Hours and £ an hour".
 - [ ] Planned work days (added 2 Dec): Calendar → Plan work days, tick the days you'll work, then check the "You can earn today" box at the top of Today, and that it goes down as jobs are added.
@@ -33,8 +33,7 @@ Before adding an item, check the code and git log so nothing already done is lis
   Original plan: after signing up, a driver can tap "Load sample data" to fill their own books with 12 invented months (Dec 2025 to Nov 2026): jobs on FreeNow, Gett, Uber, Curb card and cash, rent, fuel/charging, phone, airport drop-offs, receipts with photos, VAT position reaching amber. Pro drivers also get statements and bank lines with a few mismatches to find. Every sample record tagged `sample:true`. A banner shows while it's loaded. "Remove sample data" deletes only tagged records and leaves anything the driver added. No shared demo login, no nightly reset.
 - [x] Admin: **Confirm email** button for drivers whose confirmation email never arrives (3 Dec, live in 1a626d7).
 - [x] Admin: **Add a user** by hand with a made-up email (Matt, 6 Dec): for demos, Apple's app review, or someone who uses it free. Email is marked confirmed so nothing is sent; password shown once to copy; "New password" button for admin-added accounts only. Marked as "added by admin" in the list.
-- [x] Admin: **Edit and delete** accounts an admin added (Matt, 6 Dec): name, email, password, note; Delete removes its books and sign-in. Real drivers' accounts can't be edited or deleted here. On branch `claude/ecstatic-planck-jcevrb`, waiting for "deploy".
-- [ ] Decide what happens to admin-added (free) accounts once there are paying customers.
+- [x] Admin: **Edit and delete** accounts an admin added (Matt, 6 Dec): name, email, password, note; Delete removes its books and sign-in. Real drivers' accounts can't be edited or deleted here.
 - [ ] **Confirmation emails don't arrive** (3 Dec: not in inbox or junk, Matt's wife's address). Send them from allblacktaxis.co.uk instead of noreply@cab-books-ba427.firebaseapp.com: Firebase → Authentication → Templates → custom domain, then add the DNS records it gives at IONOS (partner holds the IONOS login). Also check the templates are switched on and test with Gmail, Hotmail and Yahoo. Walk Matt through it step by step.
 - [ ] Before a wider launch: ICO registration, privacy policy (what's stored, where, how to delete an account), "not tax advice" wording, test that two accounts can't see each other's books, make the repo private, support email.
 - [ ] Long term: Making Tax Digital for Income Tax (over £30,000 from 6 Apr 2027, over £20,000 from 6 Apr 2028). Decide: HMRC-recognised software, or a clean export into bridging software.

@@ -72,7 +72,7 @@ export default async (req) => {
   //   Apple's app review, or someone who uses Cab Books free (Matt 6 Dec). The email is marked confirmed, so nothing is sent.
   // POST {action:'edit', uid, name, email, note, password?}: change an account an admin added (never a driver's own account).
   // POST {action:'delete', uid}: delete an account an admin added – everything in its books, then the sign-in (Matt 6 Dec).
-  //   Paying customers come later; what happens to these accounts then is still to be decided.
+  //   These accounts stay free (Matt 6 Dec).
   if (req.method === 'POST') {
     let b = {}; try { b = await req.json(); } catch {}
     const idt = async (path, body) => fetch(`https://identitytoolkit.googleapis.com/v1/projects/${sa.project_id}/${path}`, {
