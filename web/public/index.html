@@ -5419,7 +5419,9 @@ html{overscroll-behavior-x:none}
       .then(function(r){ return r.json().catch(function(){return {}}).then(function(j){ if(!r.ok) throw new Error(j&&j.error||('HTTP '+r.status)); return j; }); }); }
   setInterval(function(){
     if(!FX_CFG||!admUser()||!S.db) return;
-    var last=+lsGet('cb-seen')||0; if(Date.now()-last>3600000){ lsSet('cb-seen',String(Date.now())); S.db.collection('meta').doc('seen').set({at:Date.now(),device:admDevice()}).catch(function(){}); }
+    /* A different account signed in on this device (e.g. an admin looking at a test account, then back): ask again (Matt, 6 Dec) */
+    var cu=admUser().uid; if(S.adm.uid!==cu){ var was=S.adm.is; S.adm={is:false,checked:false,data:null,err:'',busy:false,uid:cu}; S.verMain=null; if(was&&typeof renderSettings==='function') renderSettings(); }
+    var last=+lsGet('cb-seen-'+cu)||0; if(Date.now()-last>3600000){ lsSet('cb-seen-'+cu,String(Date.now())); S.db.collection('meta').doc('seen').set({at:Date.now(),device:admDevice()}).catch(function(){}); }
     if(!S.adm.checked){ S.adm.checked=true; admCall('?check=1').then(function(j){ S.adm.is=!!j.admin; renderSettings(); verCheckMain(); }).catch(function(){ S.adm.checked=false; }); }
   },10000);
   /* Which version is live (Matt, 17 Nov 2026): Netlify writes /version.json (commit + time) on every build.
