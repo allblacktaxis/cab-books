@@ -41,6 +41,9 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [ ] Long term: Making Tax Digital for Income Tax (over £30,000 from 6 Apr 2027, over £20,000 from 6 Apr 2028). Decide: HMRC-recognised software, or a clean export into bridging software.
 - [ ] Long term: receipt photo storage (shrink photos, keep at least 6 years, full export, delete account), banks other than NatWest, warning when a statement doesn't read properly, April tax-year rollover.
 
+## Matt and Marcin run-through (7 Dec) – on branch `claude/refine-7dec` until Matt says "deploy"
+- [x] Add job: tapping a provider picks Paid by and puts the cursor in Fare. FreeNow, Gett, Uber = Account; Street and Private = Curb card; others = first option.
+
 ## Build next
 - [ ] How to download each provider's files, in the guide (help.html, section 9). Bank, FreeNow, Gett, Uber and Curb were already there.
   - [x] Heathrow drop-offs (on the Import screen 18 Nov; in the guide 24 Nov)

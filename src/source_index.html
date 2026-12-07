@@ -2718,6 +2718,12 @@ html{overscroll-behavior-x:none}
     return out;
   }
   function feeTxt(p,f){ var parts=[]; if(p) parts.push(p+'%'); if(f) parts.push((p?'+ ':'')+(f<1?Math.round(f*100)+'p':gbp2.format(f))); return parts.join(' ')||'no fee'; }
+  /* Provider tap on a new job (Matt + Marcin, 7 Dec): Paid by is picked for you and the cursor goes straight into Fare.
+     FreeNow, Gett, Uber = Account; Street (hand) and Private = Curb card. Any other provider = its first option. Tap another Paid by to change it. */
+  var PAYDEF={freenow:['Account'],gett:['Account'],uber:['Account'],hand:['Card','Curb'],private:['Card','Curb']};
+  function payDefault(){ var ok=paysFor(S.prov), d=PAYDEF[bkey(S.prov)];
+    if(d && ok.indexOf(d[0])>=0){ S.pay=d[0]; if(d[1]) S.card=cardSysAll().indexOf(d[1])>=0?d[1]:cardSys(); }
+    else S.pay=ok[0]; }
   function fixPay(){ var ok=paysFor(S.prov); if(ok.indexOf(S.pay)<0) S.pay=ok[0]; }
   var DEFFEES={taxiworld:[4,0],helix:[1.75,0],hips:[3,0.20],comcabcard:[3,0.20],uber:[0,0],comcab:[18,0],curb:[2.75,0.25],freenow:[20,0],gett:[20,0]};
   /* Rate changes with a 'from' date: settings/main fees[k].hist = [{from:'YYYY-MM-DD',pct,add}] (rate from that date on).
@@ -2969,7 +2975,7 @@ html{overscroll-behavior-x:none}
     fixPay();
     if(S.pay==='Card' && cardSysAll().indexOf(S.card)<0) S.card=cardSys();
     $('c-pay').innerHTML=payOpts(S.prov).map(function(o){ var on=o.v===S.pay&&(!o.c||o.c===S.card); return '<button type="button" data-pay="'+o.v+'"'+(o.c?' data-card="'+o.c+'"':'')+(String(o.l).length>8?' class="long"':'')+' aria-pressed="'+on+'">'+(on?'\u2713 ':'')+esc(o.l)+'</button>'}).join('');
-    Array.prototype.forEach.call($('c-prov').querySelectorAll('button'),function(b){ b.addEventListener('click',function(){ S.prov=b.getAttribute('data-prov'); applyFeeDefaults(); buildChips(); updatePreview(); jobToTop(); }); });
+    Array.prototype.forEach.call($('c-prov').querySelectorAll('button'),function(b){ b.addEventListener('click',function(){ S.prov=b.getAttribute('data-prov'); if(!S.editId) payDefault(); applyFeeDefaults(); buildChips(); updatePreview(); if(!S.editId){ jobToTop(); fareFocus(); } }); });
     Array.prototype.forEach.call($('c-pay').querySelectorAll('button'),function(b){ b.addEventListener('click',function(){ S.pay=b.getAttribute('data-pay'); if(b.getAttribute('data-card')) S.card=b.getAttribute('data-card'); applyFeeDefaults(); buildChips(); updatePreview(); if(!S.editId){ jobToTop(); fareFocus(); } }); });
   }
   /* ---------- Voice entry (Matt, 10 Nov 2026) ----------
