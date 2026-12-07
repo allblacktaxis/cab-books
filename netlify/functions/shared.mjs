@@ -1,26 +1,25 @@
 // Cab Books – shared receipts between drivers who work together (Matt + Marcin, 7 Dec 2026).
-// A driver ticks "Share" on a receipt; everyone linked with them sees it and can edit it. One driver usually bills the
-// client and pays the others their share. Each driver's own books count only the job lines with their name as driver.
+// A driver names who they share receipts with (their Cab Books sign-in email) once, then ticks "Share" on a receipt.
+// The people it's shared with see it straight away and can edit it – nothing for them to set up. One driver usually bills
+// the client and pays the others their share. Each driver's own books count only the job lines with their name as driver.
 //
 // POST /.netlify/functions/shared   Authorization: Bearer <Firebase ID token>   body {a: action, ...}
-//   load              → { group: {code, members:[{uid,name,me}]} | null, bills: {no: bill} }
-//   create {name}     → start a link and get a code to give the other driver
-//   join {code,name}  → join a link with the other driver's code
-//   leave             → unlink (shared receipts stay with the others)
-//   save {no?, bill}  → save a shared receipt; a new one gets the next S- number
-//   del {no}          → delete a shared receipt
+//   load                      → { bills: {no: bill} }   every receipt shared with or by this driver
+//   who {emails:[]}           → { people: [{email, name, found}] }   check the emails have Cab Books accounts
+//   save {no?, bill, to:[]}   → save a shared receipt; a new one gets the next S- number and is shared with the
+//                               emails in `to`. An existing one keeps who it's shared with (plus anyone new in `to`).
+//   del {no}                  → delete a shared receipt (anyone it's shared with can)
 //
-// Stored only where the server can reach it (the database rules keep these closed to the app):
-//   sharegroups/<gid> {code, members:{uid:{name,at}}, created}, sharegroups/<gid>/bills/<no> {json, by, ts}, shareof/<uid> {gid}
+// Stored where only the server can reach it (the database rules keep it closed to the app):
+//   sharedbills/<no> {members:[uid…], names:{uid:name}, json, by, ts, seq}
 // Needs FIREBASE_SERVICE_ACCOUNT (already set for the admin panel).
-import crypto from 'node:crypto';
 import { serviceAccount, token, getDocs, decodeFields, encode, deleteDoc } from '../lib/firestore.mjs';
 import { signedInUser } from '../lib/fbauth.mjs';
 
 const json = (b, s) => new Response(JSON.stringify(b), { status: s || 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
-const MAX_MEMBERS = 5;
 const docsBase = sa => `projects/${sa.project_id}/databases/(default)/documents`;
 const api = 'https://firestore.googleapis.com/v1/';
+const MAX_TO = 5;
 
 async function setDoc(sa, path, obj) {
   const fields = {}; for (const k of Object.keys(obj)) fields[k] = encode(obj[k]);
@@ -29,36 +28,38 @@ async function setDoc(sa, path, obj) {
   });
   if (!r.ok) throw new Error('firestore_write_' + r.status);
 }
-async function query(sa, parent, structuredQuery) {
-  const r = await fetch(api + docsBase(sa) + (parent ? '/' + parent : '') + ':runQuery', {
+async function query(sa, structuredQuery) {
+  const r = await fetch(api + docsBase(sa) + ':runQuery', {
     method: 'POST', headers: { authorization: 'Bearer ' + await token(sa), 'content-type': 'application/json' }, body: JSON.stringify({ structuredQuery })
   });
   const rows = await r.json().catch(() => null);
   if (!r.ok) throw new Error('firestore_query_' + r.status);
   return (Array.isArray(rows) ? rows : []).filter(x => x.document).map(x => ({ id: x.document.name.split('/').pop(), data: decodeFields(x.document.fields) }));
 }
-const cleanName = n => String(n || '').trim().slice(0, 30) || 'Driver';
-const newCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; const b = crypto.randomBytes(6); for (const x of b) s += A[x % A.length]; return s; };
-
-async function myGroup(sa, uid) {
-  const d = await getDocs(sa, ['shareof/' + uid]);
-  const gid = d['shareof/' + uid] && d['shareof/' + uid].gid;
-  if (!gid) return null;
-  const g = (await getDocs(sa, ['sharegroups/' + gid]))['sharegroups/' + gid];
-  if (!g || !g.members || !g.members[uid]) return null;
-  return { gid, ...g };
+// Cab Books accounts for these emails → [{email, uid}]
+async function lookupEmails(sa, emails) {
+  emails = [...new Set(emails.map(e => String(e || '').trim().toLowerCase()).filter(e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)))].slice(0, MAX_TO);
+  if (!emails.length) return [];
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${sa.project_id}/accounts:lookup`, {
+    method: 'POST', headers: { authorization: 'Bearer ' + await token(sa, 'https://www.googleapis.com/auth/cloud-platform'), 'content-type': 'application/json' },
+    body: JSON.stringify({ email: emails })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('accounts_' + r.status);
+  const found = {}; for (const u of j.users || []) if (u.email) found[u.email.toLowerCase()] = u.localId;
+  return emails.map(e => ({ email: e, uid: found[e] || '' }));
 }
-const groupOut = (g, uid) => g ? { code: g.code, members: Object.keys(g.members).map(k => ({ uid: k, name: g.members[k].name, me: k === uid })) } : null;
-async function bills(sa, gid) {
-  const out = {};
-  for (const x of await query(sa, 'sharegroups/' + gid, { from: [{ collectionId: 'bills' }] })) {
-    try { out[x.id] = Object.assign(JSON.parse(x.data.json || '{}'), { _by: x.data.by || '', _ts: x.data.ts || 0 }); } catch (e) {}
-  }
+async function namesOf(sa, uids) {
+  if (!uids.length) return {};
+  const d = await getDocs(sa, uids.map(u => `users/${u}/settings/drivers`));
+  const out = {}; for (const u of uids) { const n = (d[`users/${u}/settings/drivers`] || {}).names; out[u] = Array.isArray(n) && n[0] ? String(n[0]) : ''; }
   return out;
 }
-function nextNo(existing) {
-  let mx = 0; for (const k of Object.keys(existing)) { const n = +String(k).replace(/\D/g, ''); if (n > mx) mx = n; }
-  return 'S-' + String(mx + 1).padStart(4, '0');
+function billOut(id, x, uid) {
+  try {
+    const b = JSON.parse(x.json || '{}'), names = x.names || {};
+    return Object.assign(b, { no: id, _by: x.by || '', _ts: x.ts || 0, _with: (x.members || []).filter(m => m !== uid).map(m => names[m] || 'another driver') });
+  } catch (e) { return null; }
 }
 
 export default async (req) => {
@@ -71,57 +72,48 @@ export default async (req) => {
   let body = {}; try { body = await req.json(); } catch (e) {}
   try {
     const a = body.a;
-    if (a === 'load') {
-      const g = await myGroup(sa, uid);
-      return json({ group: groupOut(g, uid), bills: g ? await bills(sa, g.gid) : {} });
-    }
-    if (a === 'create') {
-      let g = await myGroup(sa, uid);
-      if (!g) {
-        const gid = crypto.randomBytes(12).toString('hex');
-        g = { gid, code: newCode(), members: { [uid]: { name: cleanName(body.name), at: Date.now() } }, created: Date.now() };
-        await setDoc(sa, 'sharegroups/' + gid, { code: g.code, members: g.members, created: g.created });
-        await setDoc(sa, 'shareof/' + uid, { gid });
-      }
-      return json({ group: groupOut(g, uid), bills: await bills(sa, g.gid) });
-    }
-    if (a === 'join') {
-      const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (code.length !== 6) return json({ error: 'bad_code' }, 400);
-      if (await myGroup(sa, uid)) return json({ error: 'already_linked' }, 400);
-      const found = await query(sa, '', { from: [{ collectionId: 'sharegroups' }], where: { fieldFilter: { field: { fieldPath: 'code' }, op: 'EQUAL', value: { stringValue: code } } }, limit: 1 });
-      if (!found.length) return json({ error: 'no_such_code' }, 404);
-      const gid = found[0].id, g = found[0].data; g.members = g.members || {};
-      if (Object.keys(g.members).length >= MAX_MEMBERS) return json({ error: 'full' }, 400);
-      g.members[uid] = { name: cleanName(body.name), at: Date.now() };
-      await setDoc(sa, 'sharegroups/' + gid, { code: g.code, members: g.members, created: g.created || Date.now() });
-      await setDoc(sa, 'shareof/' + uid, { gid });
-      return json({ group: groupOut({ gid, ...g }, uid), bills: await bills(sa, gid) });
-    }
-    const g = await myGroup(sa, uid);
-    if (!g) return json({ error: 'not_linked' }, 400);
-    if (a === 'leave') {
-      delete g.members[uid];
-      await setDoc(sa, 'sharegroups/' + g.gid, { code: g.code, members: g.members, created: g.created || Date.now() });
-      await deleteDoc(sa, docsBase(sa) + '/shareof/' + uid);
-      return json({ group: null, bills: {} });
+    const mine = async () => {
+      const rows = await query(sa, { from: [{ collectionId: 'sharedbills' }], where: { fieldFilter: { field: { fieldPath: 'members' }, op: 'ARRAY_CONTAINS', value: { stringValue: uid } } } });
+      const out = {}; for (const x of rows) { const b = billOut(x.id, x.data, uid); if (b) out[x.id] = b; } return out;
+    };
+    if (a === 'load') return json({ bills: await mine() });
+    if (a === 'who') {
+      const L = await lookupEmails(sa, Array.isArray(body.emails) ? body.emails : []);
+      const nm = await namesOf(sa, L.filter(x => x.uid && x.uid !== uid).map(x => x.uid));
+      return json({ people: L.map(x => ({ email: x.email, found: !!x.uid && x.uid !== uid, self: x.uid === uid, name: nm[x.uid] || '' })) });
     }
     if (a === 'save') {
       const b = body.bill;
       if (!b || typeof b !== 'object' || !Array.isArray(b.jobs)) return json({ error: 'bad_bill' }, 400);
-      const s = JSON.stringify(b);
-      if (s.length > 200000) return json({ error: 'too_big' }, 400);
-      let no = String(body.no || '');
-      if (no && !/^S-\d{4,}$/.test(no)) return json({ error: 'bad_no' }, 400);
-      if (!no) no = nextNo(await bills(sa, g.gid));
+      if (JSON.stringify(b).length > 200000) return json({ error: 'too_big' }, 400);
+      let no = String(body.no || ''), old = null;
+      if (no) {
+        if (!/^S-\d{4,}$/.test(no)) return json({ error: 'bad_no' }, 400);
+        old = (await getDocs(sa, ['sharedbills/' + no]))['sharedbills/' + no] || null;
+        if (!old || !(old.members || []).includes(uid)) return json({ error: 'not_shared_with_you' }, 403);
+      }
+      const to = (await lookupEmails(sa, Array.isArray(body.to) ? body.to : [])).filter(x => x.uid && x.uid !== uid);
+      if (!old && !to.length) return json({ error: 'no_one_to_share_with' }, 400);
+      const members = [...new Set([...(old ? old.members : [uid]), uid, ...to.map(x => x.uid)])];
+      const known = (old && old.names) || {};
+      const names = Object.assign({}, known, await namesOf(sa, members.filter(m => !known[m] || m === uid)));
+      let seq = old ? Number(old.seq) || 0 : 0;
+      if (!old) {
+        const top = await query(sa, { from: [{ collectionId: 'sharedbills' }], orderBy: [{ field: { fieldPath: 'seq' }, direction: 'DESCENDING' }], limit: 1 });
+        seq = (top.length ? Number(top[0].data.seq) || 0 : 0) + 1;
+        no = 'S-' + String(seq).padStart(4, '0');
+      }
       b.no = no;
-      await setDoc(sa, 'sharegroups/' + g.gid + '/bills/' + no, { json: JSON.stringify(b), by: g.members[uid].name, ts: Date.now() });
-      return json({ no, bill: Object.assign(b, { _by: g.members[uid].name, _ts: Date.now() }) });
+      const rec = { members, names, json: JSON.stringify(b), by: names[uid] || 'a driver', ts: Date.now(), seq };
+      await setDoc(sa, 'sharedbills/' + no, rec);
+      return json({ no, bill: billOut(no, rec, uid) });
     }
     if (a === 'del') {
       const no = String(body.no || '');
       if (!/^S-\d{4,}$/.test(no)) return json({ error: 'bad_no' }, 400);
-      await deleteDoc(sa, docsBase(sa) + '/sharegroups/' + g.gid + '/bills/' + no);
+      const old = (await getDocs(sa, ['sharedbills/' + no]))['sharedbills/' + no];
+      if (!old || !(old.members || []).includes(uid)) return json({ error: 'not_shared_with_you' }, 403);
+      await deleteDoc(sa, docsBase(sa) + '/sharedbills/' + no);
       return json({ ok: true });
     }
     return json({ error: 'unknown_action' }, 400);

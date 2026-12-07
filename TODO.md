@@ -42,7 +42,7 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [ ] Long term: receipt photo storage (shrink photos, keep at least 6 years, full export, delete account), banks other than NatWest, warning when a statement doesn't read properly, April tax-year rollover.
 
 ## To check after the 7 Dec batch goes live
-- [ ] Shared receipts: Matt taps Get a code, Marcin enters it, Marcin makes a receipt for Robert Akkerman with Share ticked, Matt sees it, edits it, marks it paid and marks Marcin paid.
+- [ ] Shared receipts: Marcin adds Matt's sign-in email under Receipts → Share receipts, makes a receipt for Robert Akkerman with Share ticked, Matt sees it, edits it, marks it paid and marks Marcin paid.
 
 ## Matt and Marcin run-through (7 Dec) – on branch `claude/refine-7dec` until Matt says "deploy"
 - [x] Add job: tapping a provider picks Paid by and puts the cursor in Fare. FreeNow, Gett, Uber = Account; Street and Private = Card (the driver's own card machine); others = first option.
@@ -54,7 +54,7 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [x] Header: one "Account settings" button instead of Account + Settings, lined up with the logo.
 - [x] Expenses help text: "Add all your expenses here as you go…" (was "Only add what the bank won't show").
 - [x] Section titles white and larger on every page (all cards), lighter grey cards everywhere.
-- [x] Shared receipts (Matt + Marcin): Receipts → "Share receipts with another driver" (Get a code / enter a code), then tick "Share with …" on a receipt. Shared receipts get S- numbers, both can see and edit; each driver's books count only their own lines. Server function netlify/functions/shared.mjs (needs FIREBASE_SERVICE_ACCOUNT, already set).
+- [x] Shared receipts (Matt + Marcin): no codes. Receipts → "Share receipts": add the other driver's Cab Books sign-in email once. Then tick "Share with …" on a receipt; they see it straight away and can edit it. Shared receipts get S- numbers; each driver's books count only their own lines. Server function netlify/functions/shared.mjs (needs FIREBASE_SERVICE_ACCOUNT, already set).
 - [x] Trains heading "National Rail · London terminals" and Tube heading "Tube status · all lines", each with a plain train icon (not the official logos).
 
 ## Build next
