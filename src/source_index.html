@@ -309,24 +309,72 @@ tr.shbest td{color:var(--ok)}
 .tb-st{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;text-align:right}
 .tb-st.ok{background:var(--ok-soft);color:var(--ok)} .tb-st.amb{background:var(--warn-soft);color:var(--warn)} .tb-st.org{background:#3a1f00;color:#ff9d3a} .tb-st.bad{background:var(--bad-soft);color:var(--bad)} .tb-st.off{background:var(--surface2);color:var(--muted)}
 .tb-why{font-size:14px;color:var(--ink);padding:0 0 12px 16px;white-space:pre-line}
-.pm-map{position:relative;height:max(420px,calc(100dvh - 250px));border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#0d1117}
+/* Ranks and Toilets: the map fills the screen above the bottom bar (left of the side bar on a computer),
+   with search, filters and the count floating on top, as in TaxiTracker (Matt, 7 Dec 2026).
+   pmFit() sets top/left/bottom from where the bar actually is. Colours are fixed (not the theme) so they read on the map. */
+body:has(#tab-tools:not([hidden]) #pm-box){overflow:hidden}
+.pm-map{position:fixed;top:0;left:0;right:0;bottom:0;z-index:15;overflow:hidden;background:#d9dedf}
 /* Only the map itself fills the box. This used to be ".pm-map>div", which also stretched the search bar layer over the whole map, so it caught every pinch and drag and the map never moved (Matt, 24 Nov 2026). */
 #pm-map{position:absolute;inset:0}
-.pm-top{position:absolute;left:8px;right:8px;top:8px;z-index:3}
-.pm-top .pm-row input[type=search]{background:color-mix(in srgb,var(--surface) 92%,transparent);box-shadow:0 2px 10px var(--shadow)}
-.pm-top .pm-res{margin-top:6px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:0 10px;max-height:45vh;overflow:auto;box-shadow:0 4px 18px var(--shadow)}
-.pm-top .pm-res button:first-child{border-top:0}
-.pm-msg{position:absolute;left:10px;right:10px;top:64px;z-index:2;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
+.pm-ui{position:absolute;z-index:4;top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;display:grid;gap:6px;pointer-events:none}
+.pm-ui>*{width:min(680px,100%);margin:0 auto;pointer-events:auto}
+.pm-tools{background:rgba(11,15,20,.93);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:3px;box-shadow:0 4px 15px rgba(0,0,0,.24);overflow-x:auto;scrollbar-width:none}
+.pm-tools::-webkit-scrollbar{display:none}
+.pm-tools .seg{display:flex!important;flex-wrap:nowrap;gap:2px;background:none;border:0;padding:0} .pm-tools .seg button{flex:1 0 auto;min-height:34px;height:34px;padding:5px 10px;font-size:13px;white-space:nowrap;box-shadow:none}
+.pm-search{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;height:44px}
+.pm-field{display:flex;align-items:center;gap:9px;min-width:0;padding:0 13px;color:#17212d;background:rgba(255,255,255,.94);border:1px solid rgba(23,33,45,.2);border-radius:14px;box-shadow:0 5px 18px rgba(0,0,0,.25)}
+.pm-field svg{width:21px;height:21px;flex:0 0 21px;fill:none;stroke:#4b5968;stroke-width:2;stroke-linecap:round}
+.pm-field input{flex:1;min-width:0;height:100%;margin:0;padding:0;border:0;outline:0;background:transparent;color:#17212d;font:inherit;font-size:16px}
+.pm-field input::placeholder{color:#697581}
+.pm-locbtn{display:grid;place-items:center;width:44px;height:44px;padding:0;color:#17212d;background:#ffd447;border:2px solid #17212d;border-radius:14px;box-shadow:0 5px 18px rgba(0,0,0,.25);cursor:pointer}
+.pm-locbtn svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.pm-locbtn.loading svg{animation:pm-pulse .85s ease-in-out infinite alternate}
+@keyframes pm-pulse{to{opacity:.3;transform:scale(.8)}}
+@media (prefers-reduced-motion:reduce){.pm-locbtn.loading svg{animation:none}}
+.pm-filters{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;grid-auto-rows:38px;gap:4px}
+.pm-filters.t{grid-template-columns:minmax(0,1fr) max-content}
+.pm-cats{display:flex;padding:3px;background:rgba(11,15,20,.93);border:1px solid rgba(255,255,255,.18);border-radius:12px;box-shadow:0 4px 15px rgba(0,0,0,.24)}
+.pm-cats button{min-height:0;height:100%;padding:5px 8px;color:#dfe8f4;background:transparent;border:0;border-radius:9px;font-size:12px;white-space:nowrap;cursor:pointer}
+.pm-cats button[aria-pressed=true]{color:#17212d;background:#ffd447;font-weight:750}
+.pm-filters select{width:100%;height:100%;min-width:0;min-height:0;margin:0;padding:6px 24px 6px 8px;color:#eef4fb;background-color:rgba(11,15,20,.93);border:1px solid rgba(255,255,255,.18);border-radius:12px;box-shadow:0 4px 15px rgba(0,0,0,.24);font-size:12px;text-overflow:ellipsis}
+.pm-count{display:inline-flex;align-items:center;justify-content:center;min-width:38px;padding:0 8px;color:#eef4fb;background:rgba(11,15,20,.93);border:1px solid rgba(255,255,255,.18);border-radius:11px;box-shadow:0 4px 15px rgba(0,0,0,.24);font-family:var(--font-num);font-size:12px;font-weight:700;white-space:nowrap}
+.pm-res{max-height:min(54dvh,470px);overflow:hidden;display:flex;flex-direction:column;color:#e8eef7;background:rgba(13,19,29,.98);border:1px solid rgba(120,160,220,.32);border-radius:15px;box-shadow:0 13px 30px rgba(0,0,0,.46)}
+.pm-res-h{display:flex;align-items:center;justify-content:space-between;min-height:42px;padding:6px 8px 6px 14px;border-bottom:1px solid rgba(120,160,220,.2);font-weight:700}
+.pm-x{width:34px;height:34px;min-height:0;padding:0;color:#b8c8da;background:transparent;border:0;border-radius:9px;font-size:16px;cursor:pointer}
+.pm-res-l{overflow-y:auto;overscroll-behavior:contain}
+.pm-res-l button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:58px;padding:9px 13px;color:#e8eef7;background:transparent;border:0;border-bottom:1px solid rgba(120,160,220,.14);text-align:left;cursor:pointer}
+.pm-res-l button:hover,.pm-res-l button:focus-visible{background:rgba(255,212,71,.1);outline:none}
+.pm-res-l button>span{display:grid;gap:3px;min-width:0}
+.pm-res-l b,.pm-res-l span small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-res-l span small{color:#a9b8ca;font-size:12px}
+.pm-res-l button>small{flex:0 0 auto;color:#ffd447;font-weight:700}
+.pm-res-none{margin:0;padding:15px;color:#b9c7d8}
+.pm-msg{position:absolute;z-index:5;top:calc(110px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);padding:9px 12px;color:#fff;background:rgba(13,19,29,.94);border-radius:10px;box-shadow:0 5px 16px rgba(0,0,0,.32);text-align:center;font-size:13px}
+.pm-tools~.pm-msg,.pm-map.withtools .pm-msg{top:calc(160px + env(safe-area-inset-top,0px))}
+.pm-sheet{position:absolute;z-index:6;left:0;right:0;bottom:0;width:min(580px,100%);max-height:min(69dvh,620px);margin:0 auto;padding:15px 14px 14px;overflow-y:auto;overscroll-behavior:contain;color:#e8eef7;background:linear-gradient(rgba(20,28,43,.99),rgba(11,16,26,.99));border:1px solid rgba(120,160,220,.34);border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -8px 34px rgba(0,0,0,.52)}
+.pm-sheet-h{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:10px}
+.pm-sheet-h h2{margin:7px 0 2px;font-size:clamp(18px,4vw,23px);line-height:1.18;text-transform:none;letter-spacing:0;color:#fff}
+.pm-sheet-h p{margin:0;color:#adbed1}
+.pm-sheet dl{margin:14px 0 0}
+.pm-dr{display:grid;grid-template-columns:minmax(105px,.7fr) minmax(0,1fr);gap:9px;padding:9px 0;border-top:1px solid rgba(120,160,220,.16)}
+.pm-dr dt{color:#9fb0c7} .pm-dr dd{margin:0;text-align:right;white-space:pre-line;overflow-wrap:anywhere}
+.pm-sheet .pm-note{margin:12px 0 0;padding:9px 11px;color:#ffe79a;background:rgba(255,212,71,.1);border:1px solid rgba(255,212,71,.24);border-radius:10px;font-size:12px;white-space:pre-line}
+.pm-go{display:flex;justify-content:flex-end;margin-top:14px}
+.pm-go a{min-width:126px;padding:11px 16px;border-radius:10px;text-align:center;text-decoration:none;color:#17212d;background:#ffd447;font-weight:800}
+.pm-attr{position:absolute;z-index:3;bottom:2px;left:5px;margin:0;padding:2px 5px;color:#33414e;background:rgba(255,255,255,.84);border-radius:4px;font-size:10px}
+@media (min-width:621px){
+  .pm-ui{top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;gap:8px}
+  .pm-search{grid-template-columns:minmax(0,1fr) 46px;height:46px} .pm-locbtn{width:46px;height:46px}
+  .pm-filters{display:flex;grid-auto-rows:auto;height:42px;gap:7px} .pm-filters select{width:auto;flex:0 0 auto;font-size:14px} .pm-filters.t select{flex:1 1 auto}
+  .pm-cats button{padding:6px 10px;font-size:14px} .pm-count{font-size:13px}
+  .pm-sheet{left:12px;right:12px;bottom:12px;width:min(580px,calc(100% - 24px));max-height:min(65dvh,650px);padding:16px;border-bottom:1px solid rgba(120,160,220,.34);border-radius:20px}
+  .pm-sheet dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
+}
 .pm-row{display:flex;gap:8px;align-items:center}
 .pm-row input[type=search]{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px 12px;min-height:44px;color:var(--ink)}
-.pm-count{font-family:var(--font-num);font-size:13px;color:var(--muted);white-space:nowrap}
-.pm-res button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 0;color:var(--ink);cursor:pointer;min-height:48px}
-.pm-res button small{display:block;color:var(--muted);font-size:12px}
 .pm-badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;margin-right:6px}
 .pm-badge.ok{background:var(--ok-soft);color:var(--ok)} .pm-badge.bad{background:var(--bad-soft);color:var(--bad)} .pm-badge.amb{background:var(--warn-soft);color:var(--warn)} .pm-badge.pur{background:#2a1f45;color:#c2a1ff}
-.pm-key{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:8px}
-.pm-key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid #17212d}
-.pm-user{width:18px;height:18px;background:#3288ff;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 7px rgba(50,136,255,.22)}
+.pm-user{width:20px;height:20px;background:#3288ff;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 8px rgba(50,136,255,.22),0 2px 8px rgba(0,0,0,.4)}
 .rp-btn{background:none;border:0;color:var(--accent);font-size:12px;cursor:pointer;padding:6px 10px 6px 0;min-height:32px;font-weight:600}
 .rp-btn.has{color:var(--ok)}
 .rp-snap{display:flex;align-items:center;justify-content:center;gap:8px}
@@ -5192,6 +5240,21 @@ h2.tbh svg{color:#E5484D}
   }
 
   var LONDON=[-0.1276,51.508];
+  /* Ranks and Toilets use the same London map as taxi-knowledge (Cloudflare, map-tiles-v4), Matt 7 Dec 2026.
+     Cloudflare only answers the websites it has been told about, so if it does not answer here within
+     6 seconds the maps fall back to the GB map above. Checked once per visit. */
+  var PM_MAPURL='https://maptiles.allblacktaxi.co.uk/map-tiles-v4.pmtiles', pmTiles=null;
+  function pmPickTiles(){
+    if(pmTiles) return pmTiles;
+    pmTiles=new Promise(function(res){
+      var done=false, t=setTimeout(function(){ if(!done){ done=true; res(FX_MAPURL); } },6000);
+      fetch(PM_MAPURL,{headers:{Range:'bytes=0-6'},cache:'no-store'}).then(function(r){ return r.ok?r.arrayBuffer():null; }).then(function(b){
+        var ok=b&&String.fromCharCode.apply(null,new Uint8Array(b).slice(0,7))==='PMTiles';
+        if(!done){ done=true; clearTimeout(t); res(ok?PM_MAPURL:FX_MAPURL); }
+      }).catch(function(){ if(!done){ done=true; clearTimeout(t); res(FX_MAPURL); } });
+    });
+    return pmTiles;
+  }
   S.fx={pts:[null,null],txt:['',''],pref:'shortest',start:'',delay:'',booked:false,lhr:false,drop:false,hol:false,route:null,busy:false,err:'',map:null,marks:[],active:0,mmiles:'',mmins:'',req:0,sugg:{}};
   function fxOnline(){ return !!(FX_CFG&&fxKey()); }
   function fxDate(){ var v=S.fx.startSet&&S.fx.start; if(v){ var d=new Date(v); if(!isNaN(d)) return d; } return new Date(); }
@@ -5909,34 +5972,47 @@ h2.tbh svg{color:#E5484D}
       return;
     }
     var pmKey=kind+(S.toolSolo?':solo':'');
-    if(P.map&&el.getAttribute('data-pm')===pmKey&&$('pm-box')){ pmUpdate(); return; }
+    if(P.map&&el.getAttribute('data-pm')===pmKey&&$('pm-box')){ pmFit(); pmUpdate(); return; }
     pmDrop(); el.setAttribute('data-pm',pmKey);
-    var h=toolHead()
-      +'<div class="pm-map" id="pm-box"><div id="pm-map"></div>'
-      +'<div class="pm-top">'+'<div class="pm-row"><input type="search" id="pm-q" autocomplete="off" placeholder="'+(kind==='ranks'?'Rank, street, station or reference':'Toilet, venue, street or borough')+'" aria-label="Search" value="'+esc(P.q)+'">'
-      +'<button type="button" class="iconbtn" id="pm-loc" aria-label="Show my location" title="Show my location">◎</button></div>'+'<div id="pm-res" class="pm-res" hidden></div></div>'
-      +'<div class="pm-msg" id="pm-msg">Loading the map\u2026</div></div>'
-      +'<div id="pm-detail"></div>'
-      +'<div class="card" style="padding:12px">';
-    if(kind==='ranks'){
-      h+='<div class="pm-row"><div class="chips tight" role="group" aria-label="Rank type" style="flex:1">'+[['all','All'],['rest','Rest ranks'],['refreshment','Refreshment']].map(function(c){ return '<button type="button" data-pmcat="'+c[0]+'" aria-pressed="'+(P.rcat===c[0])+'">'+c[1]+'</button>'; }).join('')+'</div></div>'
-        +'<div class="pm-row" style="margin-top:8px"><select id="pm-st" aria-label="Rank status" style="flex:1">'+[['all','All ranks'],['active','Active'],['suspended','Suspended']].map(function(o){ return '<option value="'+o[0]+'"'+(P.rst===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select><span class="pm-count" id="pm-count"></span></div>'
-        +'<div class="pm-key"><span><i style="background:#ffd447"></i>Rank</span><span><i style="background:#48cf7b"></i>Rest / refreshment</span><span><i style="background:#ff6b6b"></i>Suspended</span></div>';
+    var R=kind==='ranks';
+    var h='<div class="pm-map'+(S.toolSolo?'':' withtools')+'" id="pm-box"><div id="pm-map"></div><div class="pm-ui">'
+      +(S.toolSolo?'':'<div class="pm-tools">'+toolNav()+'</div>')
+      +'<div class="pm-search"><label class="pm-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>'
+      +'<input type="search" id="pm-q" autocomplete="off" enterkeyhint="search" placeholder="'+(R?'Rank, street, station or reference':'Toilet, venue, street or borough')+'" aria-label="'+(R?'Search taxi ranks':'Search toilets')+'" value="'+esc(P.q)+'"></label>'
+      +'<button type="button" class="pm-locbtn" id="pm-loc" aria-label="'+(R?'Find nearest taxi ranks':'Find nearest toilets')+'" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>';
+    if(R){
+      h+='<div class="pm-filters"><div class="pm-cats" role="group" aria-label="Rank type">'+[['all','All'],['rest','Rest ranks'],['refreshment','Refreshment']].map(function(c){ return '<button type="button" data-pmcat="'+c[0]+'" aria-pressed="'+(P.rcat===c[0])+'">'+c[1]+'</button>'; }).join('')+'</div>'
+        +'<select id="pm-st" aria-label="Rank status">'+[['all','All'],['active','Active'],['suspended','Suspended']].map(function(o){ return '<option value="'+o[0]+'"'+(P.rst===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select>'
+        +'<output class="pm-count" id="pm-count" aria-live="polite"></output></div>';
     } else {
-      h+='<div class="pm-row" style="margin-top:8px"><select id="pm-tf" aria-label="Filter toilets" style="flex:1">'+PM_T_FILTERS.map(function(o){ return '<option value="'+o[0]+'"'+(P.tf===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select><span class="pm-count" id="pm-count"></span></div>'
-        +'<div class="pm-key"><span><i style="background:#ffd447"></i>Listed</span><span><i style="background:#48cf7b"></i>Community scheme</span><span><i style="background:#c2a1ff"></i>Restricted</span><span><i style="background:#ff6b6b"></i>Closure reported</span></div>';
+      h+='<div class="pm-filters t"><select id="pm-tf" aria-label="Filter toilets">'+PM_T_FILTERS.map(function(o){ return '<option value="'+o[0]+'"'+(P.tf===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select>'
+        +'<output class="pm-count" id="pm-count" aria-live="polite"></output></div>';
     }
-    h+='</div>';
-    h+='<p class="note" style="margin:0">'+(kind==='ranks'?'Taxi rank data: Transport for London open data, as in TaxiTracker.':'Toilets: Toilet Map, © OpenStreetMap contributors, London councils and TfL, as combined by TaxiTracker. A listing does not mean it is open now.')+'</p>';
+    h+='<section id="pm-res" class="pm-res" aria-label="Search results" hidden></section></div>'
+      +'<div class="pm-msg" id="pm-msg" role="status">Loading the map…</div>'
+      +'<section id="pm-detail" class="pm-sheet" aria-label="'+(R?'Taxi rank details':'Toilet details')+'" hidden></section>'
+      +'<p class="pm-attr">'+(R?'Taxi rank data: <a href="https://gis-tfl.opendata.arcgis.com/datasets/taxi-ranks/" target="_blank" rel="noopener">Transport for London</a>':'Toilets: Toilet Map, © OpenStreetMap, London councils, TfL')+'</p></div>';
     el.innerHTML=h;
+    pmFit(); setTimeout(pmFit,300);
     pmLoad(kind);
-    fxLoadLibs().then(function(style){
+    Promise.all([fxLoadLibs(),pmPickTiles()]).then(function(x){
       if(S.tool!==kind||!$('pm-map')||P.map) return;
-      var m=P.map=new window.maplibregl.Map({container:'pm-map',style:style,center:LONDON,zoom:kind==='ranks'?11:12,attributionControl:true});
-      m.on('load',function(){ pmLayers(m,kind); pmMsg(P.data[kind]?'':P.err[kind]?'Could not load the data.':'Loading '+(kind==='ranks'?'taxi ranks':'toilets')+'…'); pmUpdate(); });
+      var style=JSON.parse(JSON.stringify(x[0])); style.sources.openmaptiles.url='pmtiles://'+x[1];
+      var m=P.map=new window.maplibregl.Map({container:'pm-map',style:style,center:LONDON,zoom:R?11:12,attributionControl:{compact:true}});
+      m.on('load',function(){ pmLayers(m,kind); pmMsg(P.data[kind]?'':P.err[kind]?'Could not load the data.':'Loading '+(R?'taxi ranks':'toilets')+'…'); pmUpdate(); });
       m.on('error',function(e){ if(!m.loaded()) pmMsg('Map: '+((e&&e.error&&e.error.message)||'part of the map could not load')); });
     }).catch(function(e){ pmMsg('The map could not load ('+e.message+').'); });
   }
+  /* Fit the full-screen map to the space the bottom bar (phone) or side bar (computer) leaves. */
+  function pmFit(){
+    var b=$('pm-box'); if(!b) return;
+    var n=document.querySelector('nav.tabs'), r=n&&n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden'?n.getBoundingClientRect():null, W=window.innerWidth, H=window.innerHeight;
+    var side=r&&r.height>H*0.6&&r.left<=1;
+    b.style.left=side?Math.round(r.right)+'px':'0';
+    b.style.bottom=r&&!side&&r.top>H/2?Math.max(0,Math.round(H-r.top))+'px':'0';
+    if(S.pm.map) S.pm.map.resize();
+  }
+  window.addEventListener('resize',function(){ if($('pm-box')) pmFit(); });
   function pmLayers(m,kind){
     m.addSource('pm-pts',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     m.addSource('pm-sel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
@@ -5955,61 +6031,69 @@ h2.tbh svg{color:#E5484D}
   function pmUpdate(){
     var P=S.pm, kind=P.kind, L=pmFilter(kind), m=P.map;
     if(m&&m.getSource&&m.getSource('pm-pts')) m.getSource('pm-pts').setData({type:'FeatureCollection',features:L.map(function(f){ return {type:'Feature',geometry:f.geometry,properties:{id:f.properties.id,status:f.properties.status,category:f.properties.category,access:f.properties.access}}; })});
-    var c=$('pm-count'); if(c) c.textContent=P.data[kind]?L.length+(kind==='ranks'?' rank'+(L.length===1?'':'s'):' shown'):'';
+    var c=$('pm-count'); if(c){ c.textContent=P.data[kind]?String(L.length):'…'; c.title=P.data[kind]?L.length+(kind==='ranks'?' rank'+(L.length===1?'':'s'):' shown'):''; c.setAttribute('aria-label',c.title||'Loading'); }
     var r=$('pm-res'); if(r){
       if(!String(P.q||'').trim()||!P.data[kind]){ r.hidden=true; }
       else {
         var items=L.map(function(f){ return {f:f,d:P.user?pmMiles(P.user,f.geometry.coordinates):null}; });
         items.sort(function(a,b){ return a.d!=null&&b.d!=null?a.d-b.d:String(a.f.properties.name).localeCompare(String(b.f.properties.name)); });
-        r.innerHTML=items.length?items.slice(0,10).map(function(x){ var p=x.f.properties;
-          return '<button type="button" data-pmres="'+esc(p.id)+'"><span><b>'+esc(p.name)+'</b><small>'+esc(kind==='ranks'?(p.location||p.station||PM_RANK_CAT[p.category]||''):((p.borough||'')+' · '+(PM_T_ACCESS[p.access]||'')))+'</small></span>'+(x.d!=null?'<small>'+(x.d<0.1?'<0.1':x.d.toFixed(1))+' mi</small>':'')+'</button>'; }).join(''):'<p class="note">Nothing matches. Try another search or filter.</p>';
-        r.hidden=false;
+        r.innerHTML='<div class="pm-res-h"><span>'+(items.length===1?'1 match':items.length+' matches')+'</span><button type="button" class="pm-x" data-pmresclose aria-label="Close results">✕</button></div>'+(items.length?'<div class="pm-res-l">'+items.slice(0,25).map(function(x){ var p=x.f.properties;
+          return '<button type="button" data-pmres="'+esc(p.id)+'"><span><b>'+esc(p.name)+'</b><small>'+esc(kind==='ranks'?(p.location||p.station||PM_RANK_CAT[p.category]||''):((p.borough||'')+' · '+(PM_T_ACCESS[p.access]||'')))+'</small></span>'+(x.d!=null?'<small>'+(x.d<0.1?'<0.1':x.d.toFixed(1))+' mi</small>':'')+'</button>'; }).join('')+'</div>':'<p class="pm-res-none">Nothing matches. Try another search or filter.</p>');
+        r.hidden=!!S.pm.resHide;
       }
     }
     if(P.sel&&!L.some(function(f){ return String(f.properties.id)===String(P.sel); })) pmClose();
   }
-  function pmRow(k,v){ return v?'<div class="kv"><span class="k">'+esc(k)+'</span><span class="v" style="white-space:pre-line">'+esc(v)+'</span></div>':''; }
+  function pmRow(k,v){ return v?'<div class="pm-dr"><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>':''; }
   function pmYes(v){ return v===true?'Yes':v===false?'Not reported':'Not supplied'; }
   function pmShow(id,fly){
     var P=S.pm, f=pmFind(id), el=$('pm-detail'); if(!f||!el) return;
     P.sel=f.properties.id; var p=f.properties, c=f.geometry.coordinates, h='';
     if(P.kind==='ranks'){
-      h='<div class="card"><div class="cardhead"><div><span class="pm-badge '+(p.status==='suspended'?'bad':'ok')+'">'+(p.status==='suspended'?'Suspended':'Active')+'</span><span class="pm-badge amb">'+esc(PM_RANK_CAT[p.category]||'Taxi rank')+'</span><h2 style="margin:6px 0 0;text-transform:none;letter-spacing:0;color:var(--ink);font-size:17px">'+esc(p.name)+'</h2></div><button type="button" class="iconbtn" data-pmclose aria-label="Close">✕</button></div>'
-        +pmRow('Location',p.location)+pmRow('Spaces',p.spaces)+pmRow('Operating days',p.days)+pmRow('Operating times',p.times||'Not supplied by TfL')+pmRow('Type',p.featureType||PM_RANK_CAT[p.category])+pmRow('Nearby station',p.station)+pmRow('Location details',p.locationDetails)+pmRow('Highway authority',p.highwayAuthority)+pmRow('TfL reference',p.reference)
-        +(p.corrected?'<p class="note">TfL publishes this rank in the wrong place; this is TaxiTracker’s checked street-level position.</p>':'');
+      h='<div class="pm-sheet-h"><div><span class="pm-badge '+(p.status==='suspended'?'bad':'ok')+'">'+(p.status==='suspended'?'Suspended':'Active')+'</span><span class="pm-badge amb">'+esc(PM_RANK_CAT[p.category]||'Taxi rank')+'</span><h2>'+esc(p.name)+'</h2>'+(p.location?'<p>'+esc(p.location)+'</p>':'')+'</div><button type="button" class="pm-x" data-pmclose aria-label="Close">✕</button></div>'
+        +'<dl>'+pmRow('Location',p.location)+pmRow('Spaces',p.spaces)+pmRow('Operating days',p.days)+pmRow('Operating times',p.times||'Not supplied by TfL')+pmRow('Type',p.featureType||PM_RANK_CAT[p.category])+pmRow('Nearby station',p.station)+pmRow('Location details',p.locationDetails)+pmRow('Highway authority',p.highwayAuthority)+pmRow('TfL reference',p.reference)+'</dl>'
+        +(p.corrected?'<p class="pm-note">TfL publishes this rank in the wrong place; this is TaxiTracker’s checked street-level position.</p>':'');
     } else {
       var badge=p.status==='reported_closed'?['bad','Closure reported']:['customers','ticket','permission'].indexOf(p.access)>=0?['pur','Restricted']:p.category==='community'?['ok','Community scheme']:['amb','Listed facility'];
       var g=[p.men===true&&'Men',p.women===true&&'Women',p.allGender===true&&'All gender'].filter(Boolean).join(', ');
-      h='<div class="card"><div class="cardhead"><div><span class="pm-badge '+badge[0]+'">'+badge[1]+'</span>'+(p.urinalOnly===true?'<span class="pm-badge amb">Urinal only</span>':'')+'<h2 style="margin:6px 0 0;text-transform:none;letter-spacing:0;color:var(--ink);font-size:17px">'+esc(p.name)+'</h2><p class="note" style="margin:2px 0 0">'+esc(p.address||p.borough||'')+'</p></div><button type="button" class="iconbtn" data-pmclose aria-label="Close">✕</button></div>'
-        +pmRow('Access',PM_T_ACCESS[p.access])+pmRow('Charge',PM_T_FEE[p.fee])+pmRow('Borough',p.borough)+pmRow('Wheelchair accessible',pmYes(p.accessible))
+      h='<div class="pm-sheet-h"><div><span class="pm-badge '+badge[0]+'">'+badge[1]+'</span>'+(p.urinalOnly===true?'<span class="pm-badge amb">Urinal only</span>':'')+'<h2>'+esc(p.name)+'</h2><p>'+esc(p.address||p.borough||'')+'</p></div><button type="button" class="pm-x" data-pmclose aria-label="Close">✕</button></div>'
+        +'<dl>'+pmRow('Access',PM_T_ACCESS[p.access])+pmRow('Charge',PM_T_FEE[p.fee])+pmRow('Borough',p.borough)+pmRow('Wheelchair accessible',pmYes(p.accessible))
         +pmRow('RADAR key',p.radar===true?'Required / reported':p.radar===false?'Not reported as required':'Not supplied')+pmRow('Baby changing',pmYes(p.babyChange))+pmRow('Changing Places',pmYes(p.changingPlaces))+pmRow('Facilities',g)
-        +pmRow('Opening times',p.hours||'Not supplied, check before going')
-        +(p.notes?'<p class="note" style="white-space:pre-line">'+esc(p.notes)+'</p>':'')
-        +'<p class="note">'+(p.access==='unknown'?'Public access has not been confirmed. Check with the venue. ':'')+'A listing does not guarantee it is open now.</p>';
+        +pmRow('Opening times',p.hours||'Not supplied, check before going')+'</dl>'
+        +(p.notes?'<p class="pm-note">'+esc(p.notes)+'</p>':'')
+        +'<p class="pm-note">'+(p.access==='unknown'?'Public access has not been confirmed. Check with the venue. ':'')+'A listing does not guarantee it is open now.</p>';
     }
-    h+='<a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:10px" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+c[1]+','+c[0]+'">Navigate</a></div>';
-    el.innerHTML=h;
-    var r=$('pm-res'); if(r) r.hidden=true;
-    var m=P.map; if(m&&m.getSource('pm-sel')){ m.getSource('pm-sel').setData({type:'FeatureCollection',features:[{type:'Feature',geometry:f.geometry,properties:{}}]}); if(fly!==false) m.flyTo({center:c,zoom:Math.max(m.getZoom(),16),duration:450,essential:true}); }
-    if(fly===false) el.scrollIntoView({behavior:'smooth',block:'nearest'});
+    h+='<div class="pm-go"><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+c[1]+','+c[0]+'">Navigate</a></div>';
+    el.innerHTML=h; el.hidden=false; el.scrollTop=0;
+    var r=$('pm-res'); if(r) r.hidden=true; P.resHide=true;
+    var a=document.activeElement; if(a&&a.id==='pm-q') a.blur();
+    /* Keep the rank in view above the details panel. */
+    var m=P.map; if(m&&m.getSource('pm-sel')){ m.getSource('pm-sel').setData({type:'FeatureCollection',features:[{type:'Feature',geometry:f.geometry,properties:{}}]});
+      /* Aim for the middle of the clear space between the search/filters and the details panel. */
+      var bh=$('pm-box').clientHeight, ui=document.querySelector('.pm-ui'), uiB=ui?ui.offsetTop+ui.offsetHeight:0, off=[0,Math.round((uiB+bh-el.offsetHeight)/2-bh/2)];
+      if(fly!==false) m.flyTo({center:c,zoom:Math.max(m.getZoom(),16),offset:off,duration:450,essential:true});
+      else { var pt=m.project(c); if(pt.y>bh-el.offsetHeight-30||pt.y<uiB+10) m.easeTo({center:c,offset:off,duration:350}); } }
   }
-  function pmClose(){ var P=S.pm; P.sel=null; var el=$('pm-detail'); if(el) el.innerHTML=''; if(P.map&&P.map.getSource('pm-sel')) P.map.getSource('pm-sel').setData({type:'FeatureCollection',features:[]}); }
+  function pmClose(){ var P=S.pm; P.sel=null; var el=$('pm-detail'); if(el){ el.innerHTML=''; el.hidden=true; } if(P.map&&P.map.getSource('pm-sel')) P.map.getSource('pm-sel').setData({type:'FeatureCollection',features:[]}); }
   function pmLocate(){
     if(!navigator.geolocation){ pmMsg('Location is not available on this phone.'); return; }
-    pmMsg('Finding you…');
+    pmMsg('Finding you…'); var lb=$('pm-loc'); if(lb) lb.classList.add('loading');
+    function stop(){ var x=$('pm-loc'); if(x) x.classList.remove('loading'); }
     navigator.geolocation.getCurrentPosition(function(pos){
-      var P=S.pm; P.user=[pos.coords.longitude,pos.coords.latitude]; pmMsg('');
+      stop(); var P=S.pm; P.user=[pos.coords.longitude,pos.coords.latitude]; pmMsg('');
       if(P.map){ if(!P.userMark){ var d=document.createElement('div'); d.className='pm-user'; P.userMark=new window.maplibregl.Marker({element:d}); } P.userMark.setLngLat(P.user).addTo(P.map); P.map.flyTo({center:P.user,zoom:15,duration:500,essential:true}); }
       pmUpdate();
-    },function(){ pmMsg('Could not get your location. Allow location for Cab Books and try again.'); setTimeout(function(){ pmMsg(''); },4000); },{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+    },function(){ stop(); pmMsg('Could not get your location. Allow location for Cab Books and try again.'); setTimeout(function(){ pmMsg(''); },4000); },{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
   }
-  document.addEventListener('input',function(ev){ if(ev.target&&ev.target.id==='pm-q'){ S.pm.q=ev.target.value; pmUpdate(); } });
+  document.addEventListener('input',function(ev){ if(ev.target&&ev.target.id==='pm-q'){ S.pm.q=ev.target.value; S.pm.resHide=false; pmUpdate(); } });
+  document.addEventListener('focusin',function(ev){ if(ev.target&&ev.target.id==='pm-q'&&S.pm.resHide&&String(S.pm.q||'').trim()){ S.pm.resHide=false; pmUpdate(); } });
   document.addEventListener('change',function(ev){ var t=ev.target; if(!t) return; if(t.id==='pm-st'){ S.pm.rst=t.value; pmUpdate(); } if(t.id==='pm-tf'){ S.pm.tf=t.value; pmUpdate(); } });
   document.addEventListener('click',function(ev){
     var t=ev.target; if(!t||!t.closest) return; var b;
     if((b=t.closest('[data-pmcat]'))){ S.pm.rcat=b.getAttribute('data-pmcat'); Array.prototype.forEach.call(document.querySelectorAll('[data-pmcat]'),function(x){ x.setAttribute('aria-pressed',String(x===b)); }); pmUpdate(); return; }
     if((b=t.closest('[data-pmres]'))){ pmShow(b.getAttribute('data-pmres'),true); return; }
     if(t.closest('[data-pmclose]')){ pmClose(); return; }
+    if(t.closest('[data-pmresclose]')){ S.pm.resHide=true; var rr=$('pm-res'); if(rr) rr.hidden=true; return; }
     if(t.id==='pm-loc'||t.closest('#pm-loc')){ pmLocate(); return; }
   });
 

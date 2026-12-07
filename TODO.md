@@ -28,7 +28,12 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [ ] Fees still unknown for The Payment House, Viva Wallet (varies, can drop to 0% with their debit card), Acceptacard and CMT (custom pricing). Built in from published rates: Cab Vision 1.99% + 10p, CabCard 1.5% + 5p (other sources say + 10p).
 - [ ] How each one's payouts show on the bank statement (payee name) – BK_INCOME has guesses.
 
+## Full-screen maps, like TaxiTracker (Matt, 7 Dec)
+- [x] Ranks and Toilets: map fills the screen above the bottom bar, search, filters and count float on top, details slide up from the bottom. Uses the taxi-knowledge London map (Cloudflare map-tiles-v4) and falls back to the GB map if Cloudflare says no. On branch `claude/sharp-mayer-mkg73h` until Matt says "deploy" (batched with Fares).
+- [ ] Fares: same full-screen map.
+
 ## Waiting on Marcin
+- [ ] Cloudflare: add `https://cabbooks.allblacktaxis.co.uk` to the CORS allowed websites on the R2 bucket `allblacktaxis-map-tiles` (map-tiles-v4). Until then Cab Books' Ranks and Toilets quietly use the GB map.
 - [ ] A sample FreeNow booking-record CSV. Then fix the misleading "not a Curb report" message it gives.
 - [ ] Link Cab Books from TaxiTracker.
 
