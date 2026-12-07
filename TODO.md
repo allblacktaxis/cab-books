@@ -43,6 +43,7 @@ Before adding an item, check the code and git log so nothing already done is lis
 
 ## Matt and Marcin run-through (7 Dec) – on branch `claude/refine-7dec` until Matt says "deploy"
 - [x] Add job: tapping a provider picks Paid by and puts the cursor in Fare. FreeNow, Gett, Uber = Account; Street and Private = Card (the driver's own card machine); others = first option.
+- [x] Today's shift line: £ an hour now worked out after fees (net), not on takings.
 
 ## Build next
 - [ ] How to download each provider's files, in the guide (help.html, section 9). Bank, FreeNow, Gett, Uber and Curb were already there.

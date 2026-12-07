@@ -4124,8 +4124,8 @@ html{overscroll-behavior-x:none}
     }
     x.e=e; shSave('Shift stopped · '+shHM(e-x.s));
   }
-  /* Takings for a work day, for the £ an hour line on Today: fares + extras + tips. */
-  function shTaken(iso){ var C=compute(S.entries), g=0; (S.entries||[]).forEach(function(e){ if(workDay(e)!==iso||e.est||e.bonus||e.adj) return; if(e.kind==='tip') g+=+e.amount||0; else if(e.kind==='fare'&&!C.byImp[e.id]) g+=eAmt(e)+(+e.tips||0); }); return g; }
+  /* Takings for a work day: fares + extras + tips. net=true takes off commission and card fees – the £ an hour line on Today uses that (Matt + Marcin, 7 Dec). */
+  function shTaken(iso,net){ var C=compute(S.entries), g=0; (S.entries||[]).forEach(function(e){ if(workDay(e)!==iso||e.est||e.bonus||e.adj) return; if(e.kind==='tip') g+=+e.amount||0; else if(e.kind==='fare'&&!C.byImp[e.id]) g+=eAmt(e)+(+e.tips||0)-(net?lineFee(e):0); }); return g; }
   function shBox(){
     if(!S.db||!S.loaded||!S.loaded.settings) return '';
     var now=Date.now(), t=todayISO(), x=shOpen(), d=S.day, onT=(d===t)||(x&&shDay(x.s)===d);
@@ -4137,7 +4137,7 @@ html{overscroll-behavior-x:none}
     if(x&&onT) info='<b>Working since '+shClock(x.s)+'</b> · <span id="sh-live" class="num">'+shHM(ms)+'</span>';
     else if(ms) info='<b class="num">'+shHM(ms)+'</b> worked';
     else info=onT?'Tap Start when you start work':'No hours recorded';
-    if(ms>=30*60000){ var g=shTaken(d); if(g>0) info+=' · <b class="num">'+gbp0.format(g/(ms/3600000))+'</b> an hour'; }
+    if(ms>=30*60000){ var g=shTaken(d,true); if(g>0) info+=' · <b class="num">'+gbp0.format(g/(ms/3600000))+'</b> an hour after fees'; }
     h+='<div class="shinfo">'+info+'</div><button class="linkbtn" type="button" data-sh="edit">'+(S.shEdit?'Done':'Edit times')+'</button></div>';
     if(S.shEdit){
       h+='<div class="shedit">';
