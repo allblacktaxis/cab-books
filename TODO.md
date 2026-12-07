@@ -4,6 +4,7 @@ Read this at the start. Tick off (`[x]`) what you finish, and add anything new M
 Before adding an item, check the code and git log so nothing already done is listed.
 
 ## To check on the live app
+- [ ] Full-screen Fares (7 Dec): streets show (new GB map), type or tap two places, the fare panel pulls up, Shortest/Quickest, extras, Copy a quote and Add as a job all work; try a journey outside London.
 - [ ] Full-screen Ranks and Toilets maps (7 Dec): the London map shows streets, search finds a rank, tapping one slides details up, "find me" works, and on a computer the map sits beside the side bar.
 - [ ] test@test.com made-up year (6 Dec): Admin → Edit on test@test.com → Fill with made-up jobs (£90,000, Pro). Then sign in as test@test.com and look at Position, Reports and the calendar.
 - [ ] Moving menu buttons on a computer (fixed 6 Dec): hold a button on the left-hand bar, drag it up or down, let go. It should stay in the bar and keep its new place.
@@ -31,7 +32,8 @@ Before adding an item, check the code and git log so nothing already done is lis
 
 ## Full-screen maps, like TaxiTracker (Matt, 7 Dec)
 - [x] Ranks and Toilets: map fills the screen above the bottom bar, search, filters and count float on top, details slide up from the bottom. Uses the taxi-knowledge London map (Cloudflare map-tiles-v4) and falls back to the GB map if Cloudflare says no. Live 7 Dec.
-- [ ] Fares: same full-screen map (Matt: do separately).
+- [x] Fares: same full-screen map, laid out like TaxiTracker's fare calculator (address rows on the map, fare panel pulls up from the bottom), on a fresh Great Britain map (7 Dec). Live 7 Dec.
+- [x] Fresh GB map: built 7 Dec from OpenStreetMap (UK extract via the OpenStreetMap France mirror, as Geofabrik refuses cloud computers) with Planetiler 0.10.2, uploaded to Cloudflare R2 `allblacktaxis-map-tiles` as `gb-map-tiles-v1.pmtiles` (1.7 GB, zoom 0–14). For a rebuild, use a new name (v2) so phones don't keep old tiles.
 
 ## Waiting on Marcin
 - [x] Cloudflare: add `https://cabbooks.allblacktaxis.co.uk` to the CORS allowed websites on the R2 bucket `allblacktaxis-map-tiles` (map-tiles-v4). Done by Matt 7 Dec.
