@@ -55,6 +55,7 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [x] Expenses help text: "Add all your expenses here as you go…" (was "Only add what the bank won't show").
 - [x] Section titles white and larger on every page (all cards), lighter grey cards everywhere.
 - [x] Shared receipts (Matt + Marcin): Receipts → "Share receipts with another driver" (Get a code / enter a code), then tick "Share with …" on a receipt. Shared receipts get S- numbers, both can see and edit; each driver's books count only their own lines. Server function netlify/functions/shared.mjs (needs FIREBASE_SERVICE_ACCOUNT, already set).
+- [x] Trains heading "National Rail · London terminals" and Tube heading "Tube status · all lines", each with a plain train icon (not the official logos).
 
 ## Build next
 - [ ] How to download each provider's files, in the guide (help.html, section 9). Bank, FreeNow, Gett, Uber and Curb were already there.

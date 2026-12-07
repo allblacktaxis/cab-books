@@ -889,6 +889,10 @@ html{overscroll-behavior-x:none}
 #e-addbox.eadd>summary span:first-child{color:var(--ink);font-weight:700;font-size:16px}
 #e-addbox .rview::after{content:'Show'}
 #e-addbox[open] .rview::after{content:'Hide'}
+/* Trains heading with a plain train icon (7 Dec) */
+h2.trh{display:flex;align-items:center;gap:8px}
+h2.trh svg{color:#5B8DEF;flex:none}
+h2.tbh svg{color:#E5484D}
 /* Today's sections (Matt + Marcin, 7 Dec): lighter grey cards so each section shows on every phone; section titles white like Add job. */
 .card h2.sech{font-size:20px!important;font-weight:700!important;color:var(--ink)!important;letter-spacing:0!important;text-transform:none!important;font-family:var(--font-body)!important;margin-bottom:10px}
 .cardhead h2.sech{margin:0}
@@ -5419,7 +5423,7 @@ html{overscroll-behavior-x:none}
   function renderTrains(el){
     var T=S.tr; if(FX_CFG) trLoad(false);
     var notSet=T.err==='not_set_up', h=toolHead()+'<div class="card">';
-    h+='<div class="cardhead"><h2>London terminals</h2>'+(FX_CFG?'<button type="button" class="iconbtn" id="tr-ref" aria-label="Refresh" title="Refresh">↻</button>':'')+'</div>';
+    h+='<div class="cardhead"><h2 class="trh"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 10h14M9 20l-2 2M15 20l2 2M8 16l-1.5 4h11L16 16"/><circle cx="9" cy="13" r=".6" fill="currentColor"/><circle cx="15" cy="13" r=".6" fill="currentColor"/></svg>National Rail \u00b7 London terminals</h2>'+(FX_CFG?'<button type="button" class="iconbtn" id="tr-ref" aria-label="Refresh" title="Refresh">↻</button>':'')+'</div>';
     h+='<p class="note" style="margin:0 0 6px">'+(!FX_CFG?'Tap a station for its live departures. Cancellation counts work on the Cab Books website.'
       :notSet?'Tap a station for its live departures. Cancellation counts start once the National Rail data key is added.'
       :T.data?'Cancellations in the next 2 hours. Updated '+esc(hm(T.data.checkedAt))+'. Tap a station for live departures, or a count for the trains.'+(T.err?' (Last refresh failed.)':'')
@@ -5847,7 +5851,7 @@ html{overscroll-behavior-x:none}
     var h=toolHead()+'<div class="card">';
     var L=T.data&&T.data.lines||[];
     var bad=L.filter(function(l){ var c=tbClass(l.status); return c!=='ok'&&c!=='off'; });
-    h+='<div class="cardhead"><h2>All lines</h2><button type="button" class="iconbtn" id="tb-ref" aria-label="Refresh" title="Refresh">↻</button></div>';
+    h+='<div class="cardhead"><h2 class="trh tbh"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16V8a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 11h16M9 18l-2 3M15 18l2 3"/><circle cx="8.5" cy="14.5" r=".6" fill="currentColor"/><circle cx="15.5" cy="14.5" r=".6" fill="currentColor"/></svg>Tube status \u00b7 all lines</h2><button type="button" class="iconbtn" id="tb-ref" aria-label="Refresh" title="Refresh">↻</button></div>';
     if(!T.data){ h+=T.err?'<p class="note">Could not load the tube status ('+esc(T.err)+'). Check your signal and tap refresh.</p>':'<p class="note">Loading the latest from TfL…</p>'; }
     else {
       h+='<p class="note" style="margin:0 0 6px">'+(bad.length?'<b style="color:var(--warn)">'+bad.length+' line'+(bad.length===1?'':'s')+' with problems.</b> ':'Good service on all lines. ')+'Updated '+esc(hm(T.data.checkedAt))+'. Tap a line for details.'+(T.err?' (Last refresh failed.)':'')+'</p>';
