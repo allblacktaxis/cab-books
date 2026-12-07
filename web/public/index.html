@@ -5443,6 +5443,14 @@ h2.tbh svg{color:#E5484D}
      Netlify (Marcin's TaxiTracker key or our own). Refreshes every minute. Website only for counts. */
   S.tr={data:null,err:'',busy:false,at:0,open:null};
   var TR_ST=[['Charing Cross','CHX','london-charing-cross'],['Euston','EUS','london-euston'],['Fenchurch Street','FST','london-fenchurch-street'],["King's Cross",'KGX','london-kings-cross'],['Liverpool Street','LST','london-liverpool-street'],['London Bridge','LBG','london-bridge'],['Marylebone','MYB','london-marylebone'],['Paddington','PAD','london-paddington'],['St Pancras','STP','london-st-pancras-international'],['Victoria','VIC','london-victoria'],['Waterloo','WAT','london-waterloo']];
+  /* Cancellations window: 30 min, 1 hour (standard) or 2 hours, chosen by the driver on Trains or in Alerts (Matt + Marcin, 7 Dec).
+     The server reads 2 hours of departures; we count the cancelled trains leaving within the chosen window. */
+  var TR_WINS=[[30,'30 min'],[60,'1 hour'],[120,'2 hours']];
+  function trWin(){ var w=+(S.al&&S.al.win)||60; return w===30||w===120?w:60; }
+  function trWinTxt(){ var w=trWin(); return w===30?'30 minutes':w===60?'hour':'2 hours'; }
+  function trAhead(t){ var m=/^(\d{1,2}):(\d{2})/.exec(String(t||'')); if(!m) return 0; var now=new Date(), p=now.toLocaleTimeString('en-GB',LTZ).split(':'), d=(+m[1]*60+ +m[2])-(+p[0]*60+ +p[1]); if(d<-720) d+=1440; if(d>720) d-=1440; return d; }
+  function trSvc(x){ var w=trWin(); return (x&&x.cancelledServices||[]).filter(function(sv){ var a=trAhead(sv.time); return a>=-2&&a<w; }); }
+  function trCount(x){ return trSvc(x).length; }
   function trLoad(force){
     var T=S.tr; if(T.busy||!FX_CFG) return; if(force!==true&&(T.data||T.err)&&Date.now()-T.at<(typeof force==='number'?force:55000)) return;
     T.busy=true;
@@ -5457,16 +5465,17 @@ h2.tbh svg{color:#E5484D}
     h+='<div class="cardhead"><h2 class="trh"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 10h14M9 20l-2 2M15 20l2 2M8 16l-1.5 4h11L16 16"/><circle cx="9" cy="13" r=".6" fill="currentColor"/><circle cx="15" cy="13" r=".6" fill="currentColor"/></svg>National Rail \u00b7 London terminals</h2>'+(FX_CFG?'<button type="button" class="iconbtn" id="tr-ref" aria-label="Refresh" title="Refresh">↻</button>':'')+'</div>';
     h+='<p class="note" style="margin:0 0 6px">'+(!FX_CFG?'Tap a station for its live departures. Cancellation counts work on the Cab Books website.'
       :notSet?'Tap a station for its live departures. Cancellation counts start once the National Rail data key is added.'
-      :T.data?'Cancellations in the next 2 hours. Updated '+esc(hm(T.data.checkedAt))+'. Tap a station for live departures, or a count for the trains.'+(T.err?' (Last refresh failed.)':'')
+      :T.data?'Cancellations in the next '+trWinTxt()+'. Updated '+esc(hm(T.data.checkedAt))+'. Tap a station for live departures, or a count for the trains.'+(T.err?' (Last refresh failed.)':'')
       :T.err?'Could not load cancellations ('+esc(T.err)+'). Tap refresh to try again.':'Checking cancellations…')+'</p>';
+    if(FX_CFG&&!notSet) h+='<div class="seg" role="group" aria-label="How far ahead" style="margin:4px 0 8px">'+TR_WINS.map(function(w){ return '<button type="button" data-trwin="'+w[0]+'" aria-pressed="'+(trWin()===w[0])+'">'+w[1]+'</button>'; }).join('')+'</div>';
     TR_ST.forEach(function(st){
-      var x=T.data&&T.data.stations&&T.data.stations[st[1]], n=x&&x.available?x.cancellationCount:null;
+      var x=T.data&&T.data.stations&&T.data.stations[st[1]], n=x&&x.available?trCount(x):null;
       var cls=n==null?'':n===0?'':n<=3?'low':n<=9?'warn':'bad';
       var lbl=n==null?(FX_CFG&&!notSet&&!T.data&&!T.err?'Checking…':'–'):n===0?'No cancellations':n+' cancelled';
       var open=T.open===st[1]&&n>0;
       h+='<div class="tr-st"><a href="https://www.nationalrail.co.uk/live-trains/departures/'+st[2]+'/" target="_blank" rel="noopener noreferrer">'+esc(st[0])+'</a>'
         +'<button type="button" class="tr-n '+cls+'" data-trn="'+st[1]+'"'+(n>0?' aria-expanded="'+open+'"':' disabled')+'>'+lbl+(n>0?(open?' ▴':' ▾'):'')+'</button></div>';
-      if(open) h+='<div class="tr-list">'+x.cancelledServices.map(function(sv){ return '<div><b>'+esc(sv.time)+'</b> '+esc(sv.destination)+' <span class="note" style="margin:0">· '+esc(sv.operator)+'</span></div>'; }).join('')+'</div>';
+      if(open) h+='<div class="tr-list">'+trSvc(x).map(function(sv){ return '<div><b>'+esc(sv.time)+'</b> '+esc(sv.destination)+' <span class="note" style="margin:0">· '+esc(sv.operator)+'</span></div>'; }).join('')+'</div>';
     });
     h+='</div><p class="note" style="margin:0">Live running data supplied by National Rail.</p>';
     el.innerHTML=h;
@@ -5673,7 +5682,7 @@ h2.tbh svg{color:#E5484D}
 
   /* ---------- Train alerts, stage 1: banner inside the app (Matt, 28 Oct) ----------
      Standard rules are on for everyone (Matt: most drivers won't change them): warn when a London
-     terminal has 4 or more trains cancelled in the next 2 hours (orange or red on the Trains screen),
+     terminal has 4 or more trains cancelled in the chosen window – 1 hour as standard – (orange or red on the Trains screen),
      and when Heathrow Express or Gatwick Express has 2 or more cancelled. Each driver can change the
      number, switch stations off, or turn alerts off in Settings → Train alerts (settings/alerts).
      While the app is open on the website it checks every 3 minutes. Dismissing hides that warning
@@ -5688,7 +5697,7 @@ h2.tbh svg{color:#E5484D}
   // 0 = no alert, 1 = severe delays, 2 = part suspended, 3 = suspended / closed
   function tlLevel(l){ var lv=0; (l.statuses&&l.statuses.length?l.statuses:[l.status]).forEach(function(st){ var s=String(st||'').toLowerCase().trim();
     var v=/^part suspended/.test(s)?2:/^suspended|^closed$|not running/.test(s)?3:/severe/.test(s)?1:0; if(v>lv) lv=v; }); return lv; }
-  var AL_DEF={on:true,min:4,express:true,off:[],tube:true,tlines:AL_TLINES.slice()};
+  var AL_DEF={on:true,min:4,express:true,off:[],tube:true,tlines:AL_TLINES.slice(),win:60};
   S.al=Object.assign({},AL_DEF); S.alHide={};
   try{ S.alHide=JSON.parse(lsGet('cb-al-hide')||'{}')||{}; }catch(e){ S.alHide={}; }
   function alList(){
@@ -5701,12 +5710,12 @@ h2.tbh svg{color:#E5484D}
     }
     if(!d||!d.stations) return out.filter(alShown);
     TR_ST.forEach(function(st){ var x=d.stations[st[1]]; if(!x||!x.available||(A.off||[]).indexOf(st[1])>=0) return;
-      if(x.cancellationCount>=A.min) out.push({k:st[1],n:x.cancellationCount,t:'Train problems at '+st[0]+': '+x.cancellationCount+' cancelled in the next 2 hours.'}); });
+      var c=trCount(x); if(c>=A.min) out.push({k:st[1],n:c,t:'Train problems at '+st[0]+': '+c+' cancelled in the next '+trWinTxt()+'.'}); });
     if(A.express){
       AL_EXP.forEach(function(e){
         var x=d.stations[e[0]]; if(!x||!x.available) return;
-        var n=(x.cancelledServices||[]).filter(function(s){ return e[1].test(s.operator||'')||(e[3]&&e[3].test(s.destination||'')); }).length;
-        if(n>=2) out.push({k:e[2],n:n,t:e[2]+' problems: '+n+' trains cancelled in the next 2 hours.'});
+        var n=trSvc(x).filter(function(s){ return e[1].test(s.operator||'')||(e[3]&&e[3].test(s.destination||'')); }).length;
+        if(n>=2) out.push({k:e[2],n:n,t:e[2]+' problems: '+n+' trains cancelled in the next '+trWinTxt()+'.'});
       });
     }
     return out.filter(alShown);
@@ -5722,11 +5731,12 @@ h2.tbh svg{color:#E5484D}
   }
   function alPrune(){ var d=S.tr.data, tb=S.tb&&S.tb.data, ch=false; Object.keys(S.alHide).forEach(function(k){
       if(k.indexOf('tl:')===0){ if(tb&&Array.isArray(tb.lines)){ var l=tb.lines.filter(function(x){ return 'tl:'+x.id===k; })[0]; if(!l||!tlLevel(l)){ delete S.alHide[k]; ch=true; } } return; }
-      var x=d&&d.stations&&d.stations[k]; if(x&&x.available&&x.cancellationCount<S.al.min){ delete S.alHide[k]; ch=true; } }); if(ch) lsSet('cb-al-hide',JSON.stringify(S.alHide)); }
+      var x=d&&d.stations&&d.stations[k]; if(x&&x.available&&trCount(x)<S.al.min){ delete S.alHide[k]; ch=true; } }); if(ch) lsSet('cb-al-hide',JSON.stringify(S.alHide)); }
   function renderAlertPick(){
     var A=S.al, h='<div class="card" id="al-card"><h2>Alerts</h2><p class="help">Cab Books warns you when trains are being cancelled at the London terminals, or a tube line is badly hit, so you know where to head. The standard settings suit most drivers.</p>';
     h+='<div class="chips tight" role="group" aria-label="Train alerts on or off"><button type="button" data-alon="1" aria-pressed="'+!!A.on+'">'+(A.on?'✓ ':'')+'Alerts on</button><button type="button" data-alon="0" aria-pressed="'+!A.on+'">'+(!A.on?'✓ ':'')+'Off</button></div>';
     if(A.on){
+      h+='<label style="margin-top:12px">Count cancelled trains leaving in the next</label><div class="chips tight" role="group" aria-label="How far ahead">'+TR_WINS.map(function(w){ return '<button type="button" data-trwin="'+w[0]+'" aria-pressed="'+(trWin()===w[0])+'">'+(trWin()===w[0]?'✓ ':'')+w[1]+(w[0]===60?' (standard)':'')+'</button>'; }).join('')+'</div>';
       h+='<label style="margin-top:12px">Warn me when a station has this many cancelled</label><div class="chips tight" role="group" aria-label="Cancellations">'+[2,4,6,10].map(function(n){ return '<button type="button" data-almin="'+n+'" aria-pressed="'+(A.min===n)+'">'+(A.min===n?'✓ ':'')+n+' or more'+(n===4?' (standard)':'')+'</button>'; }).join('')+'</div>'
         +'<label style="margin-top:12px">Stations</label><div class="chips tight" role="group" aria-label="Stations">'+TR_ST.map(function(st){ var on=(A.off||[]).indexOf(st[1])<0; return '<button type="button" data-alst="'+st[1]+'" aria-pressed="'+on+'">'+(on?'✓ ':'')+esc(st[0])+'</button>'; }).join('')+'</div>'
         +'<label style="margin-top:12px">Airport trains</label><div class="chips tight"><button type="button" data-alex="1" aria-pressed="'+!!A.express+'">'+(A.express?'✓ ':'')+'Heathrow, Gatwick and Stansted Express problems</button></div>'
@@ -5739,7 +5749,7 @@ h2.tbh svg{color:#E5484D}
   }
   function alSave(ch){
     S.al=Object.assign({},S.al,ch); renderSettings(); alRender();
-    if(S.db) S.db.collection('settings').doc('alerts').set({on:!!S.al.on,min:+S.al.min||4,express:!!S.al.express,off:S.al.off||[],tube:S.al.tube!==false,tlines:S.al.tlines||AL_TLINES,ts:Date.now()}).catch(fail);
+    if(S.db) S.db.collection('settings').doc('alerts').set({on:!!S.al.on,min:+S.al.min||4,express:!!S.al.express,off:S.al.off||[],tube:S.al.tube!==false,tlines:S.al.tlines||AL_TLINES,win:trWin(),ts:Date.now()}).catch(fail);
     if(S.db&&S.push.state==='on') S.db.collection('push').doc(pushDev()).set({rules:alRules(),ts:Date.now()},{merge:true}).catch(function(){});
   }
   /* ---------- Weekly statement reminder (to-do item 10, Matt 10 Nov 2026) ----------
@@ -5791,7 +5801,7 @@ h2.tbh svg{color:#E5484D}
      checks every 5 minutes and sends the notification (sw.js shows it; tapping opens Trains).
      iPhone: only works when Cab Books is opened from the Home Screen icon (iOS 16.4+). */
   S.push={state:'checking'};
-  function alRules(){ return {on:!!S.al.on,min:+S.al.min||4,express:!!S.al.express,off:S.al.off||[],tube:S.al.tube!==false,tlines:S.al.tlines||AL_TLINES}; }
+  function alRules(){ return {on:!!S.al.on,min:+S.al.min||4,express:!!S.al.express,off:S.al.off||[],tube:S.al.tube!==false,tlines:S.al.tlines||AL_TLINES,win:trWin()}; }
   function pushDev(){ var d=lsGet('cb-dev'); if(!d){ d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); lsSet('cb-dev',d); } return d; }
   function pushIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1); }
   function pushStandalone(){ return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true; }
@@ -5841,6 +5851,7 @@ h2.tbh svg{color:#E5484D}
     var t=ev.target; if(!t||!t.closest) return; var b;
     if((b=t.closest('[data-alon]'))){ alSave({on:b.getAttribute('data-alon')==='1'}); return; }
     if((b=t.closest('[data-almin]'))){ alSave({min:+b.getAttribute('data-almin')}); return; }
+    if((b=t.closest('[data-trwin]'))){ alSave({win:+b.getAttribute('data-trwin')}); if(S.tab==='tools'&&S.tool==='trains') renderTools(); return; }
     if((b=t.closest('[data-alex]'))){ alSave({express:!S.al.express}); return; }
     if((b=t.closest('[data-altube]'))){ alSave({tube:S.al.tube===false}); tbLoad(true); return; }
     if((b=t.closest('[data-altl]'))){ var lc=b.getAttribute('data-altl'), tl=(S.al.tlines||AL_TLINES).slice(), li=tl.indexOf(lc); if(li>=0) tl.splice(li,1); else tl.push(lc); alSave({tlines:tl}); return; }
@@ -8182,7 +8193,7 @@ h2.tbh svg{color:#E5484D}
     function onErr(name){return function(e){ $('sync').textContent='Could not load '+name; }}
     unsubs.push(db.collection('settings').onSnapshot(function(snap){
       snap.docs.forEach(function(d){ if(d.id==='sharing'&&S.sh){ var sp=d.exists?(d.data()||{}).people:null; S.sh.people=Array.isArray(sp)?sp.filter(function(p){return p&&p.email}):[]; } if(d.id==='stopts'&&d.exists){ S.stopts=d.data()||{}; stSyncVia(); } if(d.id==='tipstats'&&d.exists){ S.tipstats=d.data(); } if(d.id==='business'&&d.exists){ S.biz=d.data()||{}; } if(d.id==='practice'){ S.practice=!!(d.exists&&d.data().on); } if(d.id==='drivers'&&d.exists){ var nm=d.data().names; if(Array.isArray(nm)&&nm.length) S.drivers=nm; } if(d.id==='providers'&&d.exists){ var sv=d.data().shown, kn=d.data().known; S.shown=Array.isArray(sv)&&sv.length?sv:null; S.provKnown=Array.isArray(kn)?kn:null; if(S.shown&&S.shown.indexOf(S.prov)<0&&!S.editId){ S.prov=S.shown[0]; if(typeof applyFeeDefaults==='function') applyFeeDefaults(); } if(typeof buildChips==='function') buildChips(); } if(d.id==='bank'&&d.exists){ S.bankCov=d.data().covered||''; if(typeof bkStatus==='function') bkStatus(); } if(d.id==='main'&&d.exists){ var v=d.data(); S.settings=Object.assign({},DEF,{threshold:+v.threshold||DEF.threshold,amberPct:+v.amberPct||DEF.amberPct,redPct:+v.redPct||DEF.redPct,start:v.start||DEF.start,fees:v.fees||{}}); } });
-      var md=null; S.shifts=[]; S.sample=null; snap.docs.forEach(function(d){ if(d.id==='sample'&&d.exists) S.sample=d.data()||null; if(d.id==='shifts'&&d.exists){ var sl=(d.data()||{}).list; S.shifts=Array.isArray(sl)?sl.filter(function(x){return x&&x.s}):[]; } if(d.id==='look'&&d.exists){ var lk=(d.data()||{}).theme, sh=(d.data()||{}).shade; if(lk&&lk!==S.look) applyLook(lk); if(sh&&+sh!==S.shade) applyShade(sh); } if(d.id==='opening'&&d.exists) S.opening=d.data()||{}; if(d.id==='tax'&&d.exists) S.tax=d.data()||{}; if(d.id==='setup'&&d.exists) S.setup=d.data()||null; if(d.id==='regcheck'&&d.exists) S.regchk=d.data()||null; if(d.id==='mode'&&d.exists){ var mv=(d.data()||{}).mode; if(mv==='full'||mv==='track') md=mv; } if(d.id==='extras'&&d.exists){ var xl=(d.data()||{}).list; S.exList=Array.isArray(xl)?xl:null; if(typeof exRender==='function') exRender(); } if(d.id==='tabs'&&d.exists){ var tv=(d.data()||{}).shown, to=(d.data()||{}).order; S.bar=barFix(tv); S.barOrder=Array.isArray(to)&&to.length?to:null; } if(d.id==='workdays'&&d.exists){ var wd=(d.data()||{}).days; S.workdays=Array.isArray(wd)?wd:[]; } if(d.id==='charging'&&d.exists){ S.charge=d.data()||null; if(typeof renderAll==='function') setTimeout(renderAll,0); } if(d.id==='remind'&&d.exists){ S.rem=Object.assign({},REM_DEF,d.data()||{}); if(typeof remSync==='function') remSync(); } if(d.id==='alerts'&&d.exists){ var av=d.data()||{}; S.al={on:av.on!==false,min:+av.min||4,express:av.express!==false,off:Array.isArray(av.off)?av.off:[],tube:av.tube!==false,tlines:Array.isArray(av.tlines)?av.tlines:AL_TLINES.slice()}; if(typeof alRender==='function') alRender(); } }); S.mode=md||null; S.loaded.settings=true; applyMode(); renderAll();
+      var md=null; S.shifts=[]; S.sample=null; snap.docs.forEach(function(d){ if(d.id==='sample'&&d.exists) S.sample=d.data()||null; if(d.id==='shifts'&&d.exists){ var sl=(d.data()||{}).list; S.shifts=Array.isArray(sl)?sl.filter(function(x){return x&&x.s}):[]; } if(d.id==='look'&&d.exists){ var lk=(d.data()||{}).theme, sh=(d.data()||{}).shade; if(lk&&lk!==S.look) applyLook(lk); if(sh&&+sh!==S.shade) applyShade(sh); } if(d.id==='opening'&&d.exists) S.opening=d.data()||{}; if(d.id==='tax'&&d.exists) S.tax=d.data()||{}; if(d.id==='setup'&&d.exists) S.setup=d.data()||null; if(d.id==='regcheck'&&d.exists) S.regchk=d.data()||null; if(d.id==='mode'&&d.exists){ var mv=(d.data()||{}).mode; if(mv==='full'||mv==='track') md=mv; } if(d.id==='extras'&&d.exists){ var xl=(d.data()||{}).list; S.exList=Array.isArray(xl)?xl:null; if(typeof exRender==='function') exRender(); } if(d.id==='tabs'&&d.exists){ var tv=(d.data()||{}).shown, to=(d.data()||{}).order; S.bar=barFix(tv); S.barOrder=Array.isArray(to)&&to.length?to:null; } if(d.id==='workdays'&&d.exists){ var wd=(d.data()||{}).days; S.workdays=Array.isArray(wd)?wd:[]; } if(d.id==='charging'&&d.exists){ S.charge=d.data()||null; if(typeof renderAll==='function') setTimeout(renderAll,0); } if(d.id==='remind'&&d.exists){ S.rem=Object.assign({},REM_DEF,d.data()||{}); if(typeof remSync==='function') remSync(); } if(d.id==='alerts'&&d.exists){ var av=d.data()||{}; S.al={on:av.on!==false,min:+av.min||4,express:av.express!==false,off:Array.isArray(av.off)?av.off:[],tube:av.tube!==false,tlines:Array.isArray(av.tlines)?av.tlines:AL_TLINES.slice(),win:+av.win||60}; if(typeof alRender==='function') alRender(); } }); S.mode=md||null; S.loaded.settings=true; applyMode(); renderAll();
       var mg=snap.docs.filter(function(d){return d.id==='migr'})[0]; S.migr=mg&&mg.exists?(mg.data()||{}):{}; S.loaded.settings=true; hipsNorm(); hipsMigrate();
     },onErr('settings')));
     unsubs.push(db.collection('months').onSnapshot(function(snap){

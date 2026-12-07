@@ -32,20 +32,31 @@ export function tubeLevel(l) {
 const LV = ['', 'severe delays', 'part suspended', 'suspended'];
 const lineName = n => n + (/line$|^dlr$/i.test(n) ? '' : ' line');
 
-export function alertsFor(rules, rail, tube) {
-  const R = Object.assign({ on: true, min: 4, express: true, off: [], tube: true, tlines: TUBE_DEFAULT }, rules || {});
+// Minutes from now (London time) to a departure "HH:MM"; unreadable times count as now.
+export function minsAhead(t, now) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); if (!m) return 0;
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hour12: false }).format(now || new Date()).split(':');
+  let d = (+m[1] * 60 + +m[2]) - (+p[0] * 60 + +p[1]); if (d < -720) d += 1440; if (d > 720) d -= 1440; return d;
+}
+// The driver's window: 30, 60 (standard) or 120 minutes (Matt + Marcin, 7 Dec 2026).
+const winOf = R => [30, 60, 120].includes(Number(R.win)) ? Number(R.win) : 60;
+const winTxt = w => w === 30 ? '30 minutes' : w === 60 ? 'hour' : '2 hours';
+export function alertsFor(rules, rail, tube, now) {
+  const R = Object.assign({ on: true, min: 4, express: true, off: [], tube: true, tlines: TUBE_DEFAULT, win: 60 }, rules || {});
+  const W = winOf(R), inWin = x => (x.cancelledServices || []).filter(s => { const a = minsAhead(s.time, now); return a >= -2 && a < W; });
   const out = [];
   if (!R.on) return out;
   if (rail && rail.stations) {
     for (const crs of Object.keys(RAIL_NAMES)) {
       const x = rail.stations[crs];
       if (!x || !x.available || (R.off || []).includes(crs)) continue;
-      if (x.cancellationCount >= (Number(R.min) || 4)) out.push({ k: crs, n: x.cancellationCount, t: `${RAIL_NAMES[crs]}: ${x.cancellationCount} cancelled in the next 2 hours` });
+      const c = inWin(x).length;
+      if (c >= (Number(R.min) || 4)) out.push({ k: crs, n: c, t: `${RAIL_NAMES[crs]}: ${c} cancelled in the next ${winTxt(W)}` });
     }
     if (R.express) for (const [crs, re, name, dest] of EXPRESS) {
       const x = rail.stations[crs];
       if (!x || !x.available) continue;
-      const n = (x.cancelledServices || []).filter(s => re.test(s.operator || '') || (dest && dest.test(s.destination || ''))).length;
+      const n = inWin(x).filter(s => re.test(s.operator || '') || (dest && dest.test(s.destination || ''))).length;
       if (n >= 2) out.push({ k: name, n, t: `${name}: ${n} trains cancelled` });
     }
   }
