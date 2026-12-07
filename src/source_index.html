@@ -839,6 +839,13 @@ input[type=text],input[type=number],input[type=date],select,textarea{background:
 .fx-sum{font-family:var(--font-num);font-weight:800;font-size:17px;color:var(--accent)} .fx-sum small{font-weight:600;font-size:12px;color:var(--muted);margin-left:6px}
 .fx-body{overflow-y:auto;overscroll-behavior:contain;padding:2px 12px 14px;display:flex;flex-direction:column;gap:12px}
 .fx-drawer:not(.open) .fx-body{display:none}
+.fx-drawer.open .fx-sum{display:none}
+.fx-fare{text-align:center;padding:6px 0 4px}
+.fx-fl{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.fx-fp{font-family:var(--font-num);font-weight:800;font-size:clamp(34px,10vw,48px);line-height:1.1;letter-spacing:-.02em;color:#ffe07a;margin:4px 0 10px}
+:root[data-theme=light] .fx-fp{color:#b37d00}
+.fx-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.fx-chips span{padding:6px 12px;border-radius:999px;background:var(--surface2);color:var(--ink);font-size:13px;font-family:var(--font-num)}
 .fx-body>*{flex-shrink:0} .fx-body .seg{margin:0}
 .fx-body .card{margin:0}
 @media (min-width:621px){ .fx-drawer{bottom:12px;width:min(640px,calc(100% - 24px));border-bottom:1px solid var(--line);border-radius:20px} }
@@ -5342,8 +5349,7 @@ h2.tbh svg{color:#E5484D}
       +'<button type="button" class="fx-handle" id="fx-handle" aria-controls="fx-body" aria-expanded="'+!!F.open+'" aria-label="Show or hide the fare details"><span class="fx-grip" aria-hidden="true"></span><span class="fx-sum" id="fx-sum"></span></button>'
       +'<div class="fx-body" id="fx-body">'
       +'<div class="seg" role="group" aria-label="Route"><button type="button" data-fxpref="shortest" aria-pressed="'+(F.pref==='shortest')+'">Shortest</button><button type="button" data-fxpref="quickest" aria-pressed="'+(F.pref==='quickest')+'">Quickest</button></div>'
-      +'<div id="fx-out"></div>'+fxExtrasHTML(true)+fxTariffsHTML(true)
-      +'<p class="note" style="margin:0">Type an address, or tap the map to drop the next point.</p>'
+      +'<div id="fx-out"></div>'
       +'</div></section></div></div>';
     el.innerHTML=h;
     fxBind(el);
@@ -5398,7 +5404,7 @@ h2.tbh svg{color:#E5484D}
   }
   function fxSet(i,p){ var F=S.fx; F.pts[i]=p; F.txt[i]=p.label; var inp=$('fx-in-'+i); if(inp) inp.value=p.label;
     var nx=F.pts.findIndex(function(x,k){ return !x&&k>i; }); if(nx<0) nx=F.pts.findIndex(function(x){ return !x; }); if(nx>=0) F.active=nx; fxMarkActive();
-    fxMarks(); if(F.pts.every(Boolean)) fxGo(); else if(F.map) F.map.flyTo({center:[p.lon,p.lat],zoom:15}); }
+    fxMarks(); if(F.pts.every(Boolean)) fxGo(); else if(F.map&&!p.tapped) F.map.flyTo({center:[p.lon,p.lat],zoom:15}); }
   function fxLocate(i){
     if(!navigator.geolocation){ toast('Location is not available on this device.'); return; }
     toast('Finding where you are…'); var lb=document.querySelector('[data-fxloc="'+i+'"]'); if(lb) lb.classList.add('loading');
@@ -5413,7 +5419,7 @@ h2.tbh svg{color:#E5484D}
       var style=JSON.parse(JSON.stringify(x[0])); style.sources.openmaptiles.url='pmtiles://'+x[1];
       F.map=new window.maplibregl.Map({container:'fx-map',style:style,center:LONDON,zoom:11.5,attributionControl:{compact:true}});
       F.map.on('load',function(){ msg(''); fxMarks(); if(F.route) fxDraw(false); });
-      F.map.on('click',function(e){ var i=F.pts[F.active]?F.pts.findIndex(function(x){return !x}):F.active; if(i<0) i=F.active; fxSet(i,{lat:e.lngLat.lat,lon:e.lngLat.lng,label:'Dropped pin'}); });
+      F.map.on('click',function(e){ var i=F.pts[F.active]?F.pts.findIndex(function(x){return !x}):F.active; if(i<0) i=F.active; fxSet(i,{lat:e.lngLat.lat,lon:e.lngLat.lng,label:'Dropped pin',tapped:true}); }); /* tapping the map doesn't zoom (Matt, 7 Dec 2026) */
       F.map.on('error',function(e){ if(!F.map.loaded()) msg('Map: '+((e&&e.error&&e.error.message)||'part of the map could not load')); });
     }).catch(function(e){ msg('The map could not load ('+e.message+'). Address search and fares still work.'); });
   }
@@ -5469,6 +5475,10 @@ h2.tbh svg{color:#E5484D}
       var pb=$('fx-plain'); if(pb) pb.onclick=function(){ fxGo(true); }; return; }
     var E=fxEstimate();
     if(!E){ out.innerHTML=fxOnline()?'':'<div class="card empty"><b>Type the miles</b>Add the journey time too for a closer figure.</div>'; return; }
+    if($('fx-box')){ /* Fares map panel: just the fare, as TaxiTracker shows it (Matt, 7 Dec 2026). */
+      out.innerHTML='<div class="fx-fare"><div class="fx-fl">Estimated metered fare</div><div class="fx-fp">'+gbp2.format(E.low)+'–'+gbp2.format(E.high)+'</div>'
+        +'<div class="fx-chips"><span>'+E.distanceMiles.toFixed(1)+' miles</span><span>'+(E.guessTime?'about '+Math.round(E.distanceMiles/12*60)+' min':E.lowMin+'–'+E.highMin+' min')+'</span><span>Tariff '+E.tariff+(E.usesTariff4?' → 4':'')+'</span></div></div>';
+      return; }
     var tot=E.central, TN={1:'weekday daytime',2:'evening or weekend',3:'night or holiday'};
     var h='<div class="card hero"><div class="row"><div class="label">Estimated meter fare</div><span class="pill plan">Tariff '+E.tariff+(E.usesTariff4?' → 4':'')+'</span></div>'
       +'<div class="big">'+gbp2.format(E.low)+'–'+gbp2.format(E.high)+'</div>'
