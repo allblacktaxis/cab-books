@@ -889,6 +889,11 @@ html{overscroll-behavior-x:none}
 #e-addbox.eadd>summary span:first-child{color:var(--ink);font-weight:700;font-size:16px}
 #e-addbox .rview::after{content:'Show'}
 #e-addbox[open] .rview::after{content:'Hide'}
+/* Reports: period buttons 4 to a row; date picker by the arrows (7 Dec) */
+.rpmodes{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.rpmodes button{width:100%;padding-left:2px!important;padding-right:2px!important;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpcal{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:12px;background:var(--btn);border:1px solid var(--btn-edge);font-size:20px;cursor:pointer;flex:none}
+.rpcal input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
 /* Flights: tap an hour to open its flights (7 Dec) */
 .flhr{cursor:pointer;border-radius:10px}
 .flhr.open{background:var(--surface2)}
@@ -2314,6 +2319,13 @@ h2.tbh svg{color:#E5484D}
     P.label='Q'+(n+1)+' '+tyLabel(ty)+': '+(from.slice(0,4)===to.slice(0,4)?dlabel(from).replace(/ \d{4}$/,''):dlabel(from))+' – '+dlabel(to);
     return P;
   }
+  /* Which offset (0 = now, -1 = the one before…) holds date d for this report mode. */
+  function rpOffFor(mode,d){ var t=todayISO(); if(d>t) return 0;
+    if(mode==='today') return -Math.round((new Date(t+'T12:00:00')-new Date(d+'T12:00:00'))/864e5);
+    if(mode==='week') return -Math.round((new Date(mondayOf(t)+'T12:00:00')-new Date(mondayOf(d)+'T12:00:00'))/(7*864e5));
+    if(mode==='month'){ var a=monthOf(t).split('-'), b=monthOf(d).split('-'); return -((+a[0]-+b[0])*12+(+a[1]-+b[1])); }
+    for(var o=0;o>-200;o--){ var P=period({mode:mode,off:o}); if(P.from<=d&&d<=P.to) return o; if(P.to<d) return o+1; }
+    return 0; }
   function period(rr){
     var r=rr||S.rp, t=todayISO(), m=monthOf(t), o=r.off||0, P={mode:r.mode,monthly:false,keys:[],nav:true}, i;
     if(r.mode==='today'){ P.from=P.to=dayAdd(t,o); P.label=o===0?'Today, '+dlabel(P.from):dlabel(P.from); }
@@ -2622,8 +2634,9 @@ h2.tbh svg{color:#E5484D}
     var ae=document.activeElement; if(ae && el.contains(ae) && /INPUT|TEXTAREA/.test(ae.tagName)) return;
     if(!S.loaded.months||!S.loaded.entries){ el.innerHTML='<div class="card empty">Loading your figures…</div>'; return; }
     var P=period(), A=agg(P), r=S.rp, h='';
-    h+='<div class="card"><h2>Report</h2><div class="chips tight" role="group" aria-label="Period">'+RMODES.map(function(x){return '<button type="button" data-rm="'+x[0]+'" aria-pressed="'+(r.mode===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>';
-    if(P.nav) h+='<div class="nav" style="margin-top:12px"><button type="button" id="rp-prev" aria-label="Earlier">‹</button><div class="ttl">'+esc(P.label)+'</div><button type="button" id="rp-next" aria-label="Later"'+((r.off||0)>=0?' disabled':'')+'>›</button></div>';
+    h+='<div class="card"><h2>Report</h2><div class="chips tight rpmodes" role="group" aria-label="Period">'+RMODES.map(function(x){return '<button type="button" data-rm="'+x[0]+'" aria-pressed="'+(r.mode===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>';
+    /* 📅 next to the arrows: pick any date and the report jumps to the day, week, month, quarter or tax year it falls in (Matt + Marcin, 7 Dec). */
+    if(P.nav) h+='<div class="nav" style="margin-top:12px"><button type="button" id="rp-prev" aria-label="Earlier">‹</button><label class="rpcal" aria-label="Pick a date">\uD83D\uDCC5'+(r.mode==='month'?'<input type="month" id="rp-pick" max="'+monthOf(todayISO())+'" value="'+esc(P.from.slice(0,7))+'">':'<input type="date" id="rp-pick" max="'+todayISO()+'" value="'+esc(P.from)+'">')+'</label><div class="ttl">'+esc(P.label)+'</div><button type="button" id="rp-next" aria-label="Later"'+((r.off||0)>=0?' disabled':'')+'>›</button></div>';
     else if(r.mode==='custom') h+='<div class="two" style="margin-top:12px"><div class="field" style="margin:0"><label for="rp-from">From</label><input type="date" id="rp-from" value="'+esc(P.from)+'"></div><div class="field" style="margin:0"><label for="rp-to">To</label><input type="date" id="rp-to" value="'+esc(P.to)+'"></div></div><button class="btn" type="button" id="rp-calc" style="width:100%;margin-top:10px">Calculate</button>';
     else h+='<div class="nav" style="margin-top:12px"><div class="ttl">'+esc(P.label)+'</div></div>';
     h+='</div>';
@@ -2671,7 +2684,8 @@ h2.tbh svg{color:#E5484D}
     el.innerHTML=h;
     Array.prototype.forEach.call(el.querySelectorAll('[data-rpvat]'),function(b){ b.addEventListener('click',function(){ S.rpVat=b.getAttribute('data-rpvat')==='1'; renderReports(); }); });
     Array.prototype.forEach.call(el.querySelectorAll('[data-rm]'),function(b){ b.addEventListener('click',function(){ S.rp.mode=b.getAttribute('data-rm'); S.rp.off=0; renderReports(); }); });
-    var pv=$('rp-prev'), nx=$('rp-next');
+    var pv=$('rp-prev'), nx=$('rp-next'), pk=$('rp-pick');
+    if(pk) pk.addEventListener('change',function(){ var d=pk.value; if(!d) return; if(d.length===7) d+='-01'; pk.blur(); S.rp.off=rpOffFor(S.rp.mode,d); renderReports(); });
     if(pv) pv.addEventListener('click',function(){ S.rp.off=(S.rp.off||0)-1; renderReports(); });
     if(nx) nx.addEventListener('click',function(){ S.rp.off=Math.min(0,(S.rp.off||0)+1); renderReports(); });
     var f=$('rp-from'), t2=$('rp-to');
