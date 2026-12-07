@@ -144,7 +144,7 @@ BOOT = r"""  /* ---------- website plumbing: Firebase sign-in + each driver's pr
   function resetState(){
     stopAll();
     S.db=null; S.mode=null; S.loaded={}; S.months={}; S.plans={}; S.entries=[]; S.entriesRaw=[]; S.events={}; S.rules={}; S.closes={}; S.hist={};
-    S.bills={}; S.receipts={}; S.sugg={}; S.bankRules={}; S.biz={}; S.shown=null; S.settings=Object.assign({},DEF); S.drivers=['Me'];
+    S.bills={}; S.ownBills={}; if(typeof shReset==='function') shReset(); S.receipts={}; S.sugg={}; S.bankRules={}; S.biz={}; S.shown=null; S.settings=Object.assign({},DEF); S.drivers=['Me'];
   }
   /* sign-in screen */
   var SI={mode:'in'};

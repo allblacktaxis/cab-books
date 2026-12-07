@@ -41,6 +41,9 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [ ] Long term: Making Tax Digital for Income Tax (over £30,000 from 6 Apr 2027, over £20,000 from 6 Apr 2028). Decide: HMRC-recognised software, or a clean export into bridging software.
 - [ ] Long term: receipt photo storage (shrink photos, keep at least 6 years, full export, delete account), banks other than NatWest, warning when a statement doesn't read properly, April tax-year rollover.
 
+## To check after the 7 Dec batch goes live
+- [ ] Shared receipts: Matt taps Get a code, Marcin enters it, Marcin makes a receipt for Robert Akkerman with Share ticked, Matt sees it, edits it, marks it paid and marks Marcin paid.
+
 ## Matt and Marcin run-through (7 Dec) – on branch `claude/refine-7dec` until Matt says "deploy"
 - [x] Add job: tapping a provider picks Paid by and puts the cursor in Fare. FreeNow, Gett, Uber = Account; Street and Private = Card (the driver's own card machine); others = first option.
 - [x] Today's shift line: £ an hour now worked out after fees (net), not on takings.
@@ -50,6 +53,8 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [x] Expenses on Today: Snap a receipt button removed; Add an expense first in its own box (white title, Hide/Show), then the day's expenses and total (rules included). A photo on a typed card expense moves to the bank line when that replaces it. Guide section 6 updated.
 - [x] Header: one "Account settings" button instead of Account + Settings, lined up with the logo.
 - [x] Expenses help text: "Add all your expenses here as you go…" (was "Only add what the bank won't show").
+- [x] Section titles white and larger on every page (all cards), lighter grey cards everywhere.
+- [x] Shared receipts (Matt + Marcin): Receipts → "Share receipts with another driver" (Get a code / enter a code), then tick "Share with …" on a receipt. Shared receipts get S- numbers, both can see and edit; each driver's books count only their own lines. Server function netlify/functions/shared.mjs (needs FIREBASE_SERVICE_ACCOUNT, already set).
 
 ## Build next
 - [ ] How to download each provider's files, in the guide (help.html, section 9). Bank, FreeNow, Gett, Uber and Curb were already there.
