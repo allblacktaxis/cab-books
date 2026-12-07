@@ -4036,7 +4036,10 @@ html{overscroll-behavior-x:none}
     var el=$('ev-list'); if(!el) return;
     if(!S.db){ el.innerHTML=''; return; }
     var L=dayEvents(S.day), h='';
-    var hd=$('ev-head'); if(hd) hd.textContent = L.length ? 'Schedule \u00b7 '+L.length+(L.length>1?' events':' event')+' \u00b7 '+(L[0].start?L[0].start+' ':'')+(L[0].title||'Event') : 'Schedule \u00b7 nothing on'; if(hd){ var nn=dayNotices(S.day).filter(function(n){return n.title.indexOf('Captain')<0&&n.title.indexOf('Mall')<0}).length; if(nn) hd.textContent+=' \u00b7 \u26a0 '+(dayNotices(S.day).some(function(n){return n.title.indexOf('RMT')===0})?'RMT strike':'Guard'); }
+    /* Heading: driver notices are named in full ("Changing the Guard 11:00", not just "Guard") and replace "nothing on" (Matt + Marcin, 7 Dec). */
+    var hd=$('ev-head'); if(hd){ var NN=dayNotices(S.day).filter(function(n){return n.title.indexOf('Captain')<0&&n.title.indexOf('Mall')<0});
+      var nl=NN.length?(NN.some(function(n){return n.title.indexOf('RMT')===0})?'RMT strike':(function(n){ return String(n.title).split(' \u2013 ')[0]+(n.start?' '+n.start:''); })(NN[0])):'';
+      hd.textContent = L.length ? 'Schedule \u00b7 '+L.length+(L.length>1?' events':' event')+' \u00b7 '+(L[0].start?L[0].start+' ':'')+(L[0].title||'Event')+(nl?' \u00b7 \u26a0 '+nl:'') : 'Schedule \u00b7 '+(nl?'\u26a0 '+nl:'nothing on'); }
     if(!L.length) h='<p class="note" style="margin:0">Nothing scheduled for this day.</p>';
     L.forEach(function(e){
       h+='<div class="evrow"><div style="min-width:0"><div>'+esc(e.title||'Event')+'</div>'+(e.notes?'<div class="d" style="font-size:12px;color:var(--muted)">'+esc(e.notes)+'</div>':'')
