@@ -8,7 +8,7 @@
    Identity: All Black Taxis. Always black, like the cab. Accent is the amber of the TAXI roof light.
    Amber is the accent; green/orange-red/red are status only. Single dark look by choice. */
 :root{
-  --bg:#000000; --surface:#121214; --surface2:#1C1C1F; --btn:#2F2F35; --btn-hi:#3E3E46; --btn-edge:#4A4A53; --ink:#F5F5F2; --muted:#8E8E93; --line:#232326;
+  --bg:#000000; --surface:#222226; --surface2:#2C2C31; --btn:#3A3A41; --btn-hi:#4A4A52; --btn-edge:#58585F; --ink:#F5F5F2; --muted:#9A9AA0; --line:#38383E;
   --accent:#FF8A00; --accent-ink:#000000; --accent-soft:#2E1A00;
   --ok:#3DD68C; --ok-soft:#0E2A1C; --warn:#FFC21A; --warn-soft:#332700; --bad:#FF4D4D; --bad-soft:#330F0F;
   --plan:#B9A6FF; --ev-bg:#141C26; --nt-bg:#2E1A00; --nt-line:#FF8A00; --scrim:#000000C0; --shadow:#00000099;
@@ -849,6 +849,9 @@ html{overscroll-behavior-x:none}
 .ru-inline .field{margin:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* Today's job list, compact (Matt + Marcin, 7 Dec): one row per job, newest at the top; Receipt and Edit sit small under the provider. */
+/* Today's sections (Matt + Marcin, 7 Dec): lighter grey cards so each section shows on every phone; section titles white like Add job. */
+.card h2.sech{font-size:20px!important;font-weight:700!important;color:var(--ink)!important;letter-spacing:0!important;text-transform:none!important;font-family:var(--font-body)!important;margin-bottom:10px}
+.cardhead h2.sech{margin:0}
 #d-jobs .jwrap{padding:0}
 #d-jobs .jrow{grid-template-columns:1fr 78px 78px;gap:6px;padding:6px 0;min-height:0;cursor:pointer}
 #d-jobs .jhead{grid-template-columns:1fr 78px 78px;gap:6px;padding:2px 0}
@@ -934,7 +937,7 @@ html{overscroll-behavior-x:none}
     </div>
     <div class="card" id="d-summary"></div>
     <div class="card" id="d-jobs"></div>
-    <div class="card"><h2>Expenses</h2>
+    <div class="card"><h2 class="sech">Expenses</h2>
       <p class="help" style="margin:0 0 4px">Card and bank payments come in from your bank import. Only add what the bank won't show.</p>
       <button class="btn ghost rp-snap" id="rp-snap" type="button" style="margin-top:8px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>Snap a receipt</button>
       <input type="file" id="rp-file" accept="image/*" capture="environment" hidden>
@@ -2884,7 +2887,7 @@ html{overscroll-behavior-x:none}
     var take=afterExp-tax;
     var hl=$('d-head'); if(hl){ hl.innerHTML=D.rows.length?'<b>'+D.rows.length+' job'+(D.rows.length===1?'':'s')+'</b> · <span class="num">'+gbp0.format(taken)+'</span> taken · <span class="num">'+gbp0.format(after)+'</span> after fees':'No jobs yet '+(S.day===todayISO()?'today':'this day'); }
     var tb=$('d-today'); if(tb){ var onT=(S.day===todayISO()); tb.hidden=onT; tb.parentNode.style.gridTemplateColumns=onT?'1fr':''; }
-    var h='<h2>'+(S.day===todayISO()?'Today':'This day')+'</h2><div class="sgrid3">'
+    var h='<h2 class="sech">'+(S.day===todayISO()?'Today\u2019s summary':'Summary for this day')+'</h2><div class="sgrid3">'
       +'<div class="s3"><div class="l">Taken</div><div class="n num">'+gbp2.format(taken)+'</div></div>'
       +'<div class="s3"><div class="l">After fees</div><div class="n num">'+gbp2.format(after)+'</div></div>'
       +'<div class="s3 hi"><div class="l">Take-home</div><div class="n num">'+gbp2.format(take)+'</div></div></div>'
@@ -2895,7 +2898,7 @@ html{overscroll-behavior-x:none}
     h+=cell('Tips (in Taken)',gbp2.format(D.tips))+cell('VAT turnover (no tips)',gbp2.format(D.gross))+cell(D.expEst>0?'Expenses (est.)':'Expenses',gbp2.format(D.expTotal))+cell('After expenses',gbp2.format(afterExp))+cell('Tax (est.)',gbp2.format(tax),'dim')+'</div>';
     h+='<p class="note">Taken includes tips. Take-home = taken − fees − expenses − estimated tax. Tips are not part of VAT turnover; that figure is shown separately. Tax is a rough share, using this tax year’s average rate on profit.</p></details>';
     sm.innerHTML=h;
-    var jh='<div class="cardhead"><h2>Jobs ('+D.rows.length+')</h2><button class="iconbtn" id="d-chart" type="button" aria-label="Jobs summary">&#9638;</button></div>';
+    var jh='<div class="cardhead"><h2 class="sech">Jobs ('+D.rows.length+')</h2><button class="iconbtn" id="d-chart" type="button" aria-label="Jobs summary">&#9638;</button></div>';
     if(!D.rows.length) jh+='<div class="empty" style="padding:14px 0">No jobs for this day. Add one above.</div>'; else jh+='<div class="jhead"><span>Fare type</span><span>Gross</span><span>Net</span></div>';
     D.rows.slice().reverse().forEach(function(r){ /* newest job at the top */
       var sub='<button class="rc" type="button" data-rcj="'+esc(r.e.id)+'">Receipt</button><button class="jedit" type="button" data-jedit="'+esc(r.e.id)+'" aria-label="Edit this job">\u270E Edit</button>'
