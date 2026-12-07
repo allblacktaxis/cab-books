@@ -312,10 +312,10 @@ tr.shbest td{color:var(--ok)}
 /* Ranks and Toilets: the map fills the screen between the logo row and the bottom bar (left of the side bar on a computer),
    with search, filters and the count floating on top, as in TaxiTracker (Matt, 7 Dec 2026).
    pmFit() sets top/left/bottom from where the bar actually is. Colours are fixed (not the theme) so they read on the map. */
-body:has(#tab-tools:not([hidden]) #pm-box){overflow:hidden}
+body:has(#tab-tools:not([hidden]) #pm-box),body:has(#tab-tools:not([hidden]) #fx-box){overflow:hidden}
 .pm-map{position:fixed;top:0;left:0;right:0;bottom:0;z-index:15;overflow:hidden;background:#d9dedf}
 /* Only the map itself fills the box. This used to be ".pm-map>div", which also stretched the search bar layer over the whole map, so it caught every pinch and drag and the map never moved (Matt, 24 Nov 2026). */
-#pm-map{position:absolute;inset:0}
+#pm-map,#fx-map{position:absolute;inset:0}
 .pm-ui{position:absolute;z-index:4;top:8px;left:8px;right:8px;display:grid;gap:6px;pointer-events:none}
 .pm-ui>*{width:min(680px,100%);margin:0 auto;pointer-events:auto}
 .pm-tools{background:rgba(11,15,20,.93);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:3px;box-shadow:0 4px 15px rgba(0,0,0,.24);overflow-x:auto;scrollbar-width:none}
@@ -811,21 +811,37 @@ input[type=text],input[type=number],input[type=date],select,textarea{background:
 .lookpick .sw2.l{background:#F2F1EE} .lookpick .sw2.l i{background:#FFFFFF;border:1px solid #E2E0DA} .lookpick .sw2.l i:first-child{background:#D97400;border:0;width:50%}
 .lookpick .sw2.a{background:linear-gradient(135deg,#000 0 50%,#F2F1EE 50% 100%)} .lookpick .sw2.a i{background:#8E8E93} .lookpick .sw2.a i:first-child{background:#FF8A00;width:50%}
 /* Fare calculator with map (28 Oct) */
-.fx-card{padding:14px}
-.fx-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;position:relative}
-.fx-row.on .fx-in input{border-color:var(--accent)}
-.fx-dot{width:12px;height:12px;border-radius:50%;flex:none;border:2px solid #fff}
+/* Fares: full-screen map like Ranks and Toilets, laid out as TaxiTracker's fare calculator (Matt, 7 Dec 2026):
+   address rows float at the top, the fare panel pulls up from the bottom. */
+.fx-rows{display:grid;gap:6px}
+.fx-row{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:6px;align-items:center}
+.fx-sq{display:grid;place-items:center;width:40px;height:40px;min-height:0;min-width:0;padding:0;color:#eef4fb;background:rgba(11,15,20,.93);border:1px solid rgba(255,255,255,.18);border-radius:11px;box-shadow:0 4px 15px rgba(0,0,0,.24);cursor:pointer}
+.fx-sq svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fx-sq.add{color:#17212d;background:#ffd447;border-color:#ffd447;font-size:24px;font-weight:700;line-height:1}
+.fx-sq.loading svg{animation:pm-pulse .85s ease-in-out infinite alternate}
+.fx-in{position:relative;display:flex;align-items:center;gap:8px;min-width:0;height:40px;padding:0 6px 0 10px;color:#17212d;background:rgba(255,255,255,.96);border:2px solid transparent;border-radius:12px;box-shadow:0 4px 15px rgba(0,0,0,.24)}
+.fx-row.on .fx-in{border-color:#17212d}
+.fx-in input[type=text]{flex:1;width:auto;min-width:0;height:100%;min-height:0;margin:0;padding:0;border:0;border-radius:0;outline:0;background:transparent;color:#17212d;font-size:16px}
+.fx-in input[type=text]::placeholder{color:#697581}
+.fx-in input[type=text]:focus-visible{outline:0}
+.fx-dot{width:13px;height:13px;border-radius:50%;flex:none;border:2px solid #fff;box-shadow:0 0 0 1.5px rgba(23,33,45,.45)}
 .fx-dot.a{background:#39d98a} .fx-dot.b{background:#ff5c6c}
-.fx-in{position:relative;flex:1;min-width:0}
-.fx-in input{width:100%}
-.fx-b{min-width:40px;min-height:40px;font-size:17px;flex:none}
-.fx-x{background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer;min-width:28px;min-height:40px;flex:none}
-.fx-sug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:15;background:var(--surface2);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px var(--shadow);max-height:300px;overflow:auto}
+.fx-x{flex:none;min-width:30px;min-height:30px;padding:0;background:none;border:0;color:#697581;font-size:20px;cursor:pointer}
+.fx-sug{position:absolute;left:-2px;right:-2px;top:calc(100% + 6px);z-index:15;background:var(--surface2);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px var(--shadow);max-height:min(300px,45dvh);overflow:auto}
 .fx-sug button{display:block;width:100%;text-align:left;background:none!important;border:0!important;box-shadow:none!important;border-bottom:1px solid var(--line)!important;padding:10px 12px;color:var(--ink);cursor:pointer;font:inherit;min-height:44px;transform:none!important}
 .fx-sug button span{display:block;font-size:14px} .fx-sug button small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
 .fx-none{padding:12px;font-size:13px;color:var(--muted)}
-.fx-map{position:relative;height:min(52vh,420px);min-height:260px;border-radius:14px;overflow:hidden;background:#1a1d22;margin-top:4px}
-.fx-msg{position:absolute;inset:auto 10px 10px 10px;z-index:5;background:var(--surface);color:var(--muted);border-radius:10px;padding:8px 10px;font-size:13px}
+#fx-box .fx-msg{position:absolute;z-index:5;top:auto;bottom:70px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:9px 12px;color:#fff;background:rgba(13,19,29,.94);border-radius:10px;box-shadow:0 5px 16px rgba(0,0,0,.32);text-align:center;font-size:13px}
+.fx-drawer{position:absolute;z-index:6;left:0;right:0;bottom:0;width:min(640px,100%);margin:0 auto;display:flex;flex-direction:column;max-height:min(60%,calc(100% - var(--fx-top,110px)));background:var(--bg);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.45)}
+.fx-handle{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-height:30px;padding:8px 12px 6px;background:none;border:0;color:var(--ink);cursor:pointer;flex:none}
+.fx-grip{width:44px;height:5px;border-radius:3px;background:var(--muted)}
+.fx-drawer.open .fx-grip{background:var(--accent)}
+.fx-sum{font-family:var(--font-num);font-weight:800;font-size:17px;color:var(--accent)} .fx-sum small{font-weight:600;font-size:12px;color:var(--muted);margin-left:6px}
+.fx-body{overflow-y:auto;overscroll-behavior:contain;padding:2px 12px 14px;display:flex;flex-direction:column;gap:12px}
+.fx-drawer:not(.open) .fx-body{display:none}
+.fx-body>*{flex-shrink:0} .fx-body .seg{margin:0}
+.fx-body .card{margin:0}
+@media (min-width:621px){ .fx-drawer{bottom:12px;width:min(640px,calc(100% - 24px));border-bottom:1px solid var(--line);border-radius:20px} }
 .fx-pin{width:22px;height:22px;border:4px solid #fff;border-radius:50% 50% 50% 0;box-shadow:0 2px 7px rgba(0,0,0,.45);transform:rotate(-45deg)}
 .fx-pin.a{background:#39d98a} .fx-pin.b{background:#ff5c6c}
 .fx-ex summary{cursor:pointer;font-weight:700;color:var(--accent);list-style:none;min-height:28px}
@@ -5243,54 +5259,62 @@ h2.tbh svg{color:#E5484D}
   /* Ranks and Toilets use the same London map as taxi-knowledge (Cloudflare, map-tiles-v4), Matt 7 Dec 2026.
      Cloudflare only answers the websites it has been told about, so if it does not answer here within
      6 seconds the maps fall back to the GB map above. Checked once per visit. */
-  var PM_MAPURL='https://maptiles.allblacktaxi.co.uk/map-tiles-v4.pmtiles', pmTiles=null;
-  function pmPickTiles(){
-    if(pmTiles) return pmTiles;
-    pmTiles=new Promise(function(res){
+  /* Fares uses the fresh Great Britain map built for Cab Books (Cloudflare, gb-map-tiles-v1), same fallback (Matt, 7 Dec 2026). */
+  var PM_MAPURL='https://maptiles.allblacktaxi.co.uk/map-tiles-v4.pmtiles', FX_GBURL='https://maptiles.allblacktaxi.co.uk/gb-map-tiles-v1.pmtiles', pmTilesP={};
+  function pmPickTiles(url){
+    url=url||PM_MAPURL;
+    if(pmTilesP[url]) return pmTilesP[url];
+    return pmTilesP[url]=new Promise(function(res){
       var done=false, t=setTimeout(function(){ if(!done){ done=true; res(FX_MAPURL); } },6000);
-      fetch(PM_MAPURL,{headers:{Range:'bytes=0-6'},cache:'no-store'}).then(function(r){ return r.ok?r.arrayBuffer():null; }).then(function(b){
+      fetch(url,{headers:{Range:'bytes=0-6'},cache:'no-store'}).then(function(r){ return r.ok?r.arrayBuffer():null; }).then(function(b){
         var ok=b&&String.fromCharCode.apply(null,new Uint8Array(b).slice(0,7))==='PMTiles';
-        if(!done){ done=true; clearTimeout(t); res(ok?PM_MAPURL:FX_MAPURL); }
+        if(!done){ done=true; clearTimeout(t); res(ok?url:FX_MAPURL); }
       }).catch(function(){ if(!done){ done=true; clearTimeout(t); res(FX_MAPURL); } });
     });
-    return pmTiles;
   }
   S.fx={pts:[null,null],txt:['',''],pref:'shortest',start:'',delay:'',booked:false,lhr:false,drop:false,hol:false,route:null,busy:false,err:'',map:null,marks:[],active:0,mmiles:'',mmins:'',req:0,sugg:{}};
   function fxOnline(){ return !!(FX_CFG&&fxKey()); }
   function fxDate(){ var v=S.fx.startSet&&S.fx.start; if(v){ var d=new Date(v); if(!isNaN(d)) return d; } return new Date(); }
   function fxLocalNow(){ var n=new Date(); n.setMinutes(n.getMinutes()-n.getTimezoneOffset()); return n.toISOString().slice(0,16); }
   function fxPointName(i){ return i===0?'From':(S.fx.pts.length>2?'Stop '+i:'To'); }
+  var FX_ICON_LOC='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
+  var FX_ICON_SWAP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v15M4 8l4-4 4 4M16 20V5M12 16l4 4 4-4"/></svg>';
   function fxRowsHTML(){
     var F=S.fx, n=F.pts.length;
     return F.pts.map(function(p,i){
       var last=i===n-1, nm=i===0?'From':last?'To':'Stop '+i;
-      return '<div class="fx-row'+(F.active===i?' on':'')+'"><span class="fx-dot '+(i===0?'a':'b')+'" aria-hidden="true"></span>'
-        +'<div class="fx-in"><input type="text" id="fx-in-'+i+'" data-fxi="'+i+'" autocomplete="off" placeholder="'+(i===0?'Pick-up: postcode, street or place':'Drop-off: postcode, street or place')+'" aria-label="'+nm+'" value="'+esc(F.txt[i]||'')+'">'
+      return '<div class="fx-row'+(F.active===i?' on':'')+'">'
+        +'<button type="button" class="fx-sq" data-fxloc="'+i+'" aria-label="Use my location for '+nm+'" title="Use my location">'+FX_ICON_LOC+'</button>'
+        +'<div class="fx-in"><span class="fx-dot '+(i===0?'a':'b')+'" aria-hidden="true"></span>'
+        +'<input type="text" id="fx-in-'+i+'" data-fxi="'+i+'" autocomplete="off" enterkeyhint="search" placeholder="'+(i===0?'Pick-up: search or tap the map':last?'Drop-off: search or tap the map':'Stop: search or tap the map')+'" aria-label="'+nm+'" value="'+esc(F.txt[i]||'')+'">'
+        +(n>2&&i>0?'<button type="button" class="fx-x" data-fxdel="'+i+'" aria-label="Remove '+nm+'">&times;</button>':'')
         +'<div class="fx-sug" id="fx-sug-'+i+'" hidden></div></div>'
-        +'<button type="button" class="iconbtn fx-b" data-fxloc="'+i+'" aria-label="Use my location for '+nm+'" title="Use my location">&#9678;</button>'
-        +(last?'<button type="button" class="iconbtn fx-b" data-fxadd aria-label="Add a stop" title="Add a stop">+</button>'
-          :'<button type="button" class="iconbtn fx-b" data-fxswap="'+i+'" aria-label="Swap with the next one" title="Swap">&#8645;</button>')
-        +(n>2&&i>0?'<button type="button" class="fx-x" data-fxdel="'+i+'" aria-label="Remove '+nm+'">&times;</button>':'')+'</div>';
+        +(last?'<button type="button" class="fx-sq add" data-fxadd aria-label="Add another drop-off" title="Add a stop">+</button>'
+          :'<button type="button" class="fx-sq" data-fxswap="'+i+'" aria-label="Swap '+nm+' with the next one" title="Swap">'+FX_ICON_SWAP+'</button>')
+        +'</div>';
     }).join('');
   }
   function renderFare(el){
     var F=S.fx, on=fxOnline();
     if(!F.startSet) F.start=fxLocalNow();
-    if($('fx-root')&&el.contains($('fx-root'))){ fxResult(); return; }
+    var fxKeyNow=(on?'map':'plain')+(S.toolSolo?':solo':'');
+    if($('fx-root')&&el.contains($('fx-root'))&&el.getAttribute('data-fx')===fxKeyNow){ pmFit(); fxResult(); return; }
+    el.setAttribute('data-fx',fxKeyNow);
     if(F.map){ try{ F.map.remove(); }catch(e){} F.map=null; F.marks=[]; }
+    if(on){ renderFareMap(el); return; }
     var h=toolHead()+'<div id="fx-root">';
-    if(on){
-      h+='<div class="card fx-card"><div id="fx-rows">'+fxRowsHTML()+'</div>'
-        +'<div class="fx-map" id="fx-map"><div class="fx-msg" id="fx-msg">Loading the map…</div></div>'
-        +'<p class="note" style="margin:6px 0 0">Type an address, or tap the map to drop the next point.</p>'
-        +'<div class="seg" style="margin:12px 0 0" role="group" aria-label="Route"><button type="button" data-fxpref="shortest" aria-pressed="'+(F.pref==='shortest')+'">Shortest</button><button type="button" data-fxpref="quickest" aria-pressed="'+(F.pref==='quickest')+'">Quickest</button></div></div>';
-    } else {
+    {
       h+='<div class="card"><h2>Fare calculator</h2><div class="banner" style="margin-bottom:12px">'+(FX_CFG?'The map and address search need the Geoapify key in cab-config.js. Until then, type the miles and minutes.':'The map, address search and route work on the Cab Books website. Here you can type the miles and minutes instead.')+'</div>'
         +'<div class="two"><div class="field"><label for="fx-mm">Miles</label><input type="text" id="fx-mm" inputmode="decimal" autocomplete="off" placeholder="e.g. 4.5" value="'+esc(F.mmiles)+'"></div>'
         +'<div class="field"><label for="fx-mt">Journey time (min)</label><input type="text" id="fx-mt" inputmode="numeric" autocomplete="off" placeholder="e.g. 20" value="'+esc(F.mmins)+'"></div></div></div>';
     }
-    h+='<div id="fx-out"></div>'
-      +'<details class="card fx-ex" id="fx-ex"><summary>Time and extras</summary><div style="margin-top:12px">'
+    h+='<div id="fx-out"></div>'+fxExtrasHTML(on)+fxTariffsHTML(on)+'</div>';
+    el.innerHTML=h;
+    fxBind(el);
+    fxResult();
+  }
+  function fxExtrasHTML(on){ var F=S.fx;
+    return '<details class="card fx-ex" id="fx-ex"><summary>Time and extras</summary><div style="margin-top:12px">'
       +'<div class="field"><label for="fx-start">Start time</label><input type="datetime-local" id="fx-start" value="'+esc(F.start)+'"></div>'
       +'<div class="chips tight" role="group" aria-label="Extras">'
       +'<button type="button" data-fxx="booked" aria-pressed="'+F.booked+'">Booked +£2.00</button>'
@@ -5299,20 +5323,37 @@ h2.tbh svg{color:#E5484D}
       +'<button type="button" data-fxx="hol" aria-pressed="'+F.hol+'">Public holiday</button></div>'
       +'<div class="field" style="margin:12px 0 0"><label for="fx-delay">Extra waiting (minutes)</label><input type="text" id="fx-delay" inputmode="numeric" autocomplete="off" placeholder="0" value="'+esc(F.delay)+'"></div>'
       +(on?'<details class="more"><summary>Type the miles instead</summary><div class="two" style="margin-top:10px"><div class="field"><label for="fx-mm">Miles</label><input type="text" id="fx-mm" inputmode="decimal" autocomplete="off" placeholder="from the route" value="'+esc(F.mmiles)+'"></div><div class="field"><label for="fx-mt">Minutes</label><input type="text" id="fx-mt" inputmode="numeric" autocomplete="off" placeholder="from the route" value="'+esc(F.mmins)+'"></div></div></details>':'')
-      +'</div></details>'
-      +'<div class="card"><h2>The tariffs</h2>'
+      +'</div></details>'; }
+  function fxTariffsHTML(on){
+    return '<details class="card fx-ex"><summary>The tariffs</summary><div style="margin-top:8px">'
       +'<div class="kv"><span class="k">Tariff 1 · Mon–Fri 5am–8pm</span><span class="v">£4.13 a mile · £42.86 an hour</span></div>'
       +'<div class="kv"><span class="k">Tariff 2 · Mon–Fri 8pm–10pm, weekends 5am–10pm</span><span class="v">£4.99 · £51.80</span></div>'
       +'<div class="kv"><span class="k">Tariff 3 · every night 10pm–5am, public holidays</span><span class="v">£5.29 · £54.96</span></div>'
       +'<div class="kv"><span class="k">Over 6 miles (Tariff 4)</span><span class="v">£4.99 · £51.80</span></div>'
       +'<div class="kv"><span class="k">Minimum fare</span><span class="v">£4.40</span></div>'
-      +'<p class="note">TfL rates from 25 April 2026. The meter charges by distance when moving and by time when slow or stopped, whichever is more. Christmas and New Year extra £4 is added automatically. Journeys ending outside London can be agreed before you set off. Your meter is always the fare.'+(on?' Address search: OS Open Names and OpenStreetMap. Routes by Geoapify. Map © OpenStreetMap contributors.':'')+'</p></div>'
-      +'</div>';
+      +'<p class="note">TfL rates from 25 April 2026. The meter charges by distance when moving and by time when slow or stopped, whichever is more. Christmas and New Year extra £4 is added automatically. Journeys ending outside London can be agreed before you set off. Your meter is always the fare.'+(on?' Address search: OS Open Names and OpenStreetMap. Routes by Geoapify. Map © OpenStreetMap contributors.':'')+'</p></div></details>';
+  }
+  function renderFareMap(el){
+    var F=S.fx;
+    var h='<div id="fx-root"><div class="pm-map'+(S.toolSolo?'':' withtools')+'" id="fx-box"><div id="fx-map"></div>'
+      +'<div class="pm-ui" id="fx-ui">'+(S.toolSolo?'':'<div class="pm-tools">'+toolNav()+'</div>')+'<div class="fx-rows" id="fx-rows">'+fxRowsHTML()+'</div></div>'
+      +'<div class="fx-msg" id="fx-msg" role="status">Loading the map…</div>'
+      +'<section class="fx-drawer'+(F.open?' open':'')+'" id="fx-drawer" aria-label="Fare details">'
+      +'<button type="button" class="fx-handle" id="fx-handle" aria-controls="fx-body" aria-expanded="'+!!F.open+'" aria-label="Show or hide the fare details"><span class="fx-grip" aria-hidden="true"></span><span class="fx-sum" id="fx-sum"></span></button>'
+      +'<div class="fx-body" id="fx-body">'
+      +'<div class="seg" role="group" aria-label="Route"><button type="button" data-fxpref="shortest" aria-pressed="'+(F.pref==='shortest')+'">Shortest</button><button type="button" data-fxpref="quickest" aria-pressed="'+(F.pref==='quickest')+'">Quickest</button></div>'
+      +'<div id="fx-out"></div>'+fxExtrasHTML(true)+fxTariffsHTML(true)
+      +'<p class="note" style="margin:0">Type an address, or tap the map to drop the next point.</p>'
+      +'</div></section></div></div>';
     el.innerHTML=h;
     fxBind(el);
-    if(on) fxMakeMap();
+    pmFit(); setTimeout(pmFit,300);
+    fxMakeMap();
     fxResult();
   }
+  /* Room the drawer must leave for the address rows, so it never covers them. */
+  function fxTop(){ var b=$('fx-box'), u=$('fx-ui'); if(b&&u) b.style.setProperty('--fx-top',(u.offsetTop+u.offsetHeight+16)+'px'); }
+  function fxOpen(v){ var F=S.fx; F.open=v; var d=$('fx-drawer'), hd=$('fx-handle'); if(d) d.classList.toggle('open',!!v); if(hd) hd.setAttribute('aria-expanded',String(!!v)); fxTop(); }
   function fxBind(el){
     var F=S.fx; if(el._fxBound) return; el._fxBound=true;
     el.addEventListener('input',function(ev){ var t=ev.target; if(!t) return;
@@ -5333,11 +5374,12 @@ h2.tbh svg{color:#E5484D}
       if(t.hasAttribute('data-fxdel')){ var d=+t.getAttribute('data-fxdel'); F.pts.splice(d,1); F.txt.splice(d,1); F.active=Math.min(F.active,F.pts.length-1); fxRows(); fxGo(); return; }
       if(t.hasAttribute('data-fxpref')){ F.pref=t.getAttribute('data-fxpref'); Array.prototype.forEach.call(el.querySelectorAll('[data-fxpref]'),function(b){ b.setAttribute('aria-pressed',String(b===t)); }); fxGo(); return; }
       if(t.hasAttribute('data-fxx')){ var k=t.getAttribute('data-fxx'); F[k]=!F[k]; t.setAttribute('aria-pressed',String(F[k])); fxResult(); return; }
+      if(t.id==='fx-handle'){ fxOpen(!S.fx.open); return; }
       if(t.id==='fx-copy'){ fxCopy(); return; }
       if(t.id==='fx-job'){ fxJob(); return; }
     });
   }
-  function fxRows(){ var r=$('fx-rows'); if(r) r.innerHTML=fxRowsHTML(); fxMarks(); }
+  function fxRows(){ var r=$('fx-rows'); if(r) r.innerHTML=fxRowsHTML(); fxMarks(); fxTop(); }
   function fxMarkActive(){ Array.prototype.forEach.call(document.querySelectorAll('.fx-row'),function(r,i){ r.classList.toggle('on',i===S.fx.active); }); }
   function fxBias(i){ var F=S.fx, n=F.pts[i-1]||F.pts[i+1]||F.pts.filter(Boolean)[0]; if(n) return n; if(F.map){ var c=F.map.getCenter(); return {lat:c.lat,lon:c.lng}; } return {lat:LONDON[1],lon:LONDON[0]}; }
   function fxSuggest(i,q){
@@ -5359,15 +5401,17 @@ h2.tbh svg{color:#E5484D}
     fxMarks(); if(F.pts.every(Boolean)) fxGo(); else if(F.map) F.map.flyTo({center:[p.lon,p.lat],zoom:15}); }
   function fxLocate(i){
     if(!navigator.geolocation){ toast('Location is not available on this device.'); return; }
-    toast('Finding where you are…');
-    navigator.geolocation.getCurrentPosition(function(pos){ fxSet(i,{lat:pos.coords.latitude,lon:pos.coords.longitude,label:'My location'}); },
-      function(e){ toast((e&&e.message)||'Location permission was not given.'); },{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
+    toast('Finding where you are…'); var lb=document.querySelector('[data-fxloc="'+i+'"]'); if(lb) lb.classList.add('loading');
+    function stop(){ Array.prototype.forEach.call(document.querySelectorAll('.fx-sq.loading'),function(x){ x.classList.remove('loading'); }); }
+    navigator.geolocation.getCurrentPosition(function(pos){ stop(); fxSet(i,{lat:pos.coords.latitude,lon:pos.coords.longitude,label:'My location'}); },
+      function(e){ stop(); toast((e&&e.message)||'Location permission was not given.'); },{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
   }
   function fxMakeMap(){
     var F=S.fx, msg=function(t){ var m=$('fx-msg'); if(m){ m.textContent=t; m.hidden=!t; } };
-    fxLoadLibs().then(function(style){
+    Promise.all([fxLoadLibs(),pmPickTiles(FX_GBURL)]).then(function(x){
       var box=$('fx-map'); if(!box||F.map) return;
-      F.map=new window.maplibregl.Map({container:'fx-map',style:style,center:LONDON,zoom:11.5,attributionControl:true});
+      var style=JSON.parse(JSON.stringify(x[0])); style.sources.openmaptiles.url='pmtiles://'+x[1];
+      F.map=new window.maplibregl.Map({container:'fx-map',style:style,center:LONDON,zoom:11.5,attributionControl:{compact:true}});
       F.map.on('load',function(){ msg(''); fxMarks(); if(F.route) fxDraw(false); });
       F.map.on('click',function(e){ var i=F.pts[F.active]?F.pts.findIndex(function(x){return !x}):F.active; if(i<0) i=F.active; fxSet(i,{lat:e.lngLat.lat,lon:e.lngLat.lng,label:'Dropped pin'}); });
       F.map.on('error',function(e){ if(!F.map.loaded()) msg('Map: '+((e&&e.error&&e.error.message)||'part of the map could not load')); });
@@ -5386,7 +5430,10 @@ h2.tbh svg{color:#E5484D}
     var data={type:'Feature',geometry:F.route.geometry,properties:{}};
     if(!m.getSource('fx-route')) m.addSource('fx-route',{type:'geojson',data:data}); else m.getSource('fx-route').setData(data);
     if(!m.getLayer('fx-route-line')) m.addLayer({id:'fx-route-line',type:'line',source:'fx-route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#e32636','line-width':6,'line-opacity':0.95}});
-    if(fit!==false){ var c=fxCoords(F.route.geometry); if(c.length>1){ var b=new window.maplibregl.LngLatBounds(); c.forEach(function(x){ b.extend(x); }); m.fitBounds(b,{padding:40,maxZoom:16,duration:500}); } }
+    if(fit!==false){ var c=fxCoords(F.route.geometry); if(c.length>1){ var b=new window.maplibregl.LngLatBounds(); c.forEach(function(x){ b.extend(x); });
+      var u=$('fx-ui'), d=$('fx-drawer'), bh=m.getContainer().clientHeight, top=u?u.offsetTop+u.offsetHeight+20:40, bot=d?d.offsetHeight+20:40;
+      if(top+bot>bh-80){ top=40; bot=40; }
+      m.fitBounds(b,{padding:{top:top,bottom:bot,left:40,right:40},maxZoom:16,duration:500}); } }
   }
   function fxClearLine(){ var m=S.fx.map; if(m&&m.getSource&&m.getSource('fx-route')) m.getSource('fx-route').setData({type:'FeatureCollection',features:[]}); }
   function fxGo(plain){
@@ -5396,7 +5443,7 @@ h2.tbh svg{color:#E5484D}
     if(!F.pts.every(Boolean)){ fxResult(); return; }
     var id=++F.req; F.busy=true; fxResult();
     var ctl=typeof AbortController==='function'?new AbortController():null; F.ctl=ctl;
-    fxRoute(F.pts,F.pref,ctl&&ctl.signal,plain===true).then(function(r){ if(id!==F.req) return; F.ctl=null; F.route=r; F.busy=false; fxDraw(true); fxResult(); })
+    fxRoute(F.pts,F.pref,ctl&&ctl.signal,plain===true).then(function(r){ if(id!==F.req) return; F.ctl=null; F.route=r; F.busy=false; fxResult(); fxDraw(true); })
       .catch(function(e){ if(id!==F.req||(e&&e.name==='AbortError')) return; F.ctl=null; F.busy=false; F.err=e.message||'Could not work out the route.'; F.errAlt=!!(e&&e.kr); fxResult(); });
   }
   function fxEstimate(){
@@ -5411,8 +5458,11 @@ h2.tbh svg{color:#E5484D}
     est.lowMin=Math.round(mins+est.normalStopStartDelayMinutes); est.highMin=Math.max(est.lowMin+1,Math.round(mins+est.normalStopStartDelayMinutes+est.modelledTrafficDelayMinutes));
     est.guessTime=!sc&&!(mt>0); return est;
   }
+  function fxSum(t){ var e=$('fx-sum'); if(e) e.innerHTML=t||''; }
   function fxResult(){
     var out=$('fx-out'); if(!out) return; var F=S.fx;
+    if($('fx-box')){ var E0=F.busy||F.err?null:fxEstimate(); fxSum(F.busy?'<small style="margin:0">Working out the route…</small>':F.err?'<small style="margin:0">No route</small>':E0?gbp2.format(E0.low)+'–'+gbp2.format(E0.high)+'<small>'+E0.distanceMiles.toFixed(1)+' mi</small>':'');
+      var has=!!(E0||F.err); if(has&&!F.wasRes) fxOpen(true); F.wasRes=has; }
     if(F.busy){ out.innerHTML='<div class="card empty">Working out the route…</div>'; return; }
     if(F.err){ out.innerHTML='<div class="card empty"><b>No route</b>'+esc(F.err)
       +(F.errAlt?'<p class="note" style="margin:8px 0">You can use the ordinary map route instead. It doesn’t follow Knowledge’s taxi rules, so it may be longer or use roads a cab can’t.</p><button class="btn ghost small" type="button" id="fx-plain">Use the ordinary route</button>':'')+'</div>';
@@ -6005,7 +6055,7 @@ h2.tbh svg{color:#E5484D}
   }
   /* Fit the full-screen map to the space the bottom bar (phone) or side bar (computer) leaves. */
   function pmFit(){
-    var b=$('pm-box'); if(!b) return;
+    var b=$('pm-box')||$('fx-box'); if(!b) return;
     var n=document.querySelector('nav.tabs'), r=n&&n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden'?n.getBoundingClientRect():null, W=window.innerWidth, H=window.innerHeight;
     var side=r&&r.height>H*0.6&&r.left<=1;
     b.style.left=side?Math.round(r.right)+'px':'0';
@@ -6014,9 +6064,9 @@ h2.tbh svg{color:#E5484D}
     var hd=document.querySelector('header.top'), hr=hd&&hd.getClientRects().length?hd.getBoundingClientRect():null;
     b.style.top=hr?Math.max(0,Math.round(hr.bottom+10))+'px':'0';
     b.style.bottom=r&&!side&&r.top>H/2?Math.max(0,Math.round(H-r.top))+'px':'0';
-    if(S.pm.map) S.pm.map.resize();
+    if(S.pm.map) S.pm.map.resize(); if(S.fx&&S.fx.map&&b.id==='fx-box'){ S.fx.map.resize(); fxTop(); }
   }
-  window.addEventListener('resize',function(){ if($('pm-box')) pmFit(); });
+  window.addEventListener('resize',function(){ if($('pm-box')||$('fx-box')) pmFit(); });
   function pmLayers(m,kind){
     m.addSource('pm-pts',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     m.addSource('pm-sel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
