@@ -25,7 +25,7 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [ ] Add Claude and Netlify costs as business expenses.
 
 ## Waiting on Matt (card providers, 7 Dec)
-- [ ] Fees for The Payment House, Biva Wallet, Cab Vision, Acceptacard, Cab Card Services and CMT (% and pence per payment) → add to DEFFEES.
+- [ ] Fees still unknown for The Payment House, Viva Wallet (varies, can drop to 0% with their debit card), Acceptacard and CMT (custom pricing). Built in from published rates: Cab Vision 1.99% + 10p, CabCard 1.5% + 5p (other sources say + 10p).
 - [ ] How each one's payouts show on the bank statement (payee name) – BK_INCOME has guesses.
 
 ## Waiting on Marcin
@@ -65,7 +65,7 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [x] (Went live 7 Dec 12:30, version 9ff9494: everything above.)
 - [x] Account settings → Appearance: "Grey of the sections" slider (Darker … Lighter, 5 steps), saved per driver. Marcin's Android looked nearly black.
 - [x] Train cancellations: count the next 30 min / 1 hour (new standard) / 2 hours, chosen on the Trains page or in Alerts; banner and phone alerts use the same window.
-- [x] New card providers for other drivers (7 Dec): The Payment House, Biva Wallet, Cab Vision, Acceptacard, Cab Card Services, CMT. Hidden until a driver picks them; fee typed by the driver.
+- [x] New card providers for other drivers (7 Dec): The Payment House, Viva Wallet, Cab Vision, Acceptacard, Cab Card Services, CMT. Hidden until a driver picks them; fee typed by the driver.
 
 ## Build next
 - [ ] How to download each provider's files, in the guide (help.html, section 9). Bank, FreeNow, Gett, Uber and Curb were already there.

@@ -1291,7 +1291,7 @@ h2.tbh svg{color:#E5484D}
   function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 
   /* ---------- calculation ---------- */
-  var PK={taxiworld:1,helix:1,hips:1,comcabcard:1,uber:1,comcab:1,curb:1,freenow:1,gett:1,sumup:1,othercard:1,paymenthouse:1,biva:1,cabvision:1,acceptacard:1,cabcard:1,cmt:1};
+  var PK={taxiworld:1,helix:1,hips:1,comcabcard:1,uber:1,comcab:1,curb:1,freenow:1,gett:1,sumup:1,othercard:1,paymenthouse:1,viva:1,cabvision:1,acceptacard:1,cabcard:1,cmt:1};
   function pkey(name){var k=String(name||'').toLowerCase().replace(/\s+/g,'');return PK[k]?k:null}
   function eAmt(e){return (+e.amount||0)+(+e.extras||0)}
   /* A month's figure = loaded statement total + imported rows + manual entries not yet covered by records.
@@ -1515,7 +1515,7 @@ h2.tbh svg{color:#E5484D}
     curb:['#00A86B','#FFFFFF'],curbflow:['#00A86B','#FFFFFF'],hips:['#1E2B5C','#FFFFFF'],comcabcard:['#1E2B5C','#FFFFFF'],comcab:['#1E2B5C','#FFFFFF'],helix:['#5A2D8C','#FFFFFF'],taxiworld:['#0B63B6','#FFFFFF'],blackcab:['#000000','#FF8A00']};
   function bkey(n){ return String(n||'').toLowerCase().replace(/\s+/g,''); }
   /* Names shown on screen where the saved name differs (saved names stay the same so old jobs still match). */
-  var PNAME={helix:'Helix Pay',curbflow:'Curb Flow',hips:'ComCab',comcabcard:'ComCab',freenow:'FreeNow',sumup:'SumUp',paymenthouse:'The Payment House',biva:'Biva Wallet',cabvision:'Cab Vision',acceptacard:'Acceptacard',cabcard:'Cab Card Services',cmt:'CMT',othercard:'Other card provider',hand:'Street'};
+  var PNAME={helix:'Helix Pay',curbflow:'Curb Flow',hips:'ComCab',comcabcard:'ComCab',freenow:'FreeNow',sumup:'SumUp',paymenthouse:'The Payment House',viva:'Viva Wallet',cabvision:'Cab Vision',acceptacard:'Acceptacard',cabcard:'Cab Card Services',cmt:'CMT',othercard:'Other card provider',hand:'Street'};
   /* An 'other' card provider named HIPS or ComCab is ComCab's card machine (Marcin's setup, Matt 15 Nov 2026) */
   /* Phones (Chrome on Samsung) offered saved passwords on money and text boxes (Matt, 15 Nov 2026): every box outside the
      sign-in form gets an autocomplete hint, money boxes 'transaction-amount', the rest 'off', including ones drawn later. */
@@ -2771,12 +2771,12 @@ h2.tbh svg{color:#E5484D}
   }
 
   /* ---------- fees ---------- */
-  var PROVS=['Freenow','Gett','CurbFlow','ComCab','Jump','Uber','Curb','Taxiworld','Helix','ComCabCard','SumUp','PaymentHouse','Biva','CabVision','Acceptacard','CabCard','CMT','OtherCard','Blackcab','Other','Hand','Private'];
-  var PROV_OFF=['Taxiworld','Helix','ComCabCard','CurbFlow','SumUp','PaymentHouse','Biva','CabVision','Acceptacard','CabCard','CMT','OtherCard']; /* card providers added 7 Dec 2026 for other drivers: fee typed by the driver until we know the rates */ /* hidden until a driver switches them on in 'Providers I use' */
+  var PROVS=['Freenow','Gett','CurbFlow','ComCab','Jump','Uber','Curb','Taxiworld','Helix','ComCabCard','SumUp','PaymentHouse','Viva','CabVision','Acceptacard','CabCard','CMT','OtherCard','Blackcab','Other','Hand','Private'];
+  var PROV_OFF=['Taxiworld','Helix','ComCabCard','CurbFlow','SumUp','PaymentHouse','Viva','CabVision','Acceptacard','CabCard','CMT','OtherCard']; /* card providers added 7 Dec 2026 for other drivers: fee typed by the driver until we know the rates */ /* hidden until a driver switches them on in 'Providers I use' */
   /* Card payments = the card machine/system in the cab (Curb, Taxiworld, Helix Pay, HIPS). Curb Flow = Curb's job app (like FreeNow). */
-  var PGROUPS=[['Job apps',['Freenow','Gett','CurbFlow','Uber','Jump','ComCab','Blackcab','Other']],['Card payment provider',['Curb','ComCabCard','Taxiworld','Helix','SumUp','PaymentHouse','Biva','CabVision','Acceptacard','CabCard','CMT','OtherCard']],['Other fares',['Hand','Private']]];
-  var CARDSYS=['Curb','ComCabCard','Helix','Taxiworld','SumUp','PaymentHouse','Biva','CabVision','Acceptacard','CabCard','CMT','OtherCard'], CARDK={curb:1,hips:1,comcabcard:1,helix:1,taxiworld:1,sumup:1,paymenthouse:1,biva:1,cabvision:1,acceptacard:1,cabcard:1,cmt:1,othercard:1};
-  var CARD_TYPEFEE=['SumUp','PaymentHouse','Biva','CabVision','Acceptacard','CabCard','CMT','OtherCard']; /* no built-in rate: the driver types what they pay */
+  var PGROUPS=[['Job apps',['Freenow','Gett','CurbFlow','Uber','Jump','ComCab','Blackcab','Other']],['Card payment provider',['Curb','ComCabCard','Taxiworld','Helix','SumUp','PaymentHouse','Viva','CabVision','Acceptacard','CabCard','CMT','OtherCard']],['Other fares',['Hand','Private']]];
+  var CARDSYS=['Curb','ComCabCard','Helix','Taxiworld','SumUp','PaymentHouse','Viva','CabVision','Acceptacard','CabCard','CMT','OtherCard'], CARDK={curb:1,hips:1,comcabcard:1,helix:1,taxiworld:1,sumup:1,paymenthouse:1,viva:1,cabvision:1,acceptacard:1,cabcard:1,cmt:1,othercard:1};
+  var CARD_TYPEFEE=['SumUp','PaymentHouse','Viva','Acceptacard','CMT','OtherCard']; /* no built-in rate: the driver types what they pay */
   /* 'None' in Set up my app: no card machine. Card fares then carry no card fee. */
   function noCardMachine(){ return !!(S.setup&&S.setup.a&&S.setup.a.card==='None') && !CARDSYS.some(provShown); }
   function isCardK(k){ return !!CARDK[k]; }
@@ -2806,7 +2806,7 @@ h2.tbh svg{color:#E5484D}
   }
   var PAYS=['Account','Card','Cash','Bank transfer'];
   /* Which payment types each provider allows (Matt, 27 Oct). Providers not listed allow all. */
-  var PAYRULE={freenow:['Account','Card','Cash'],gett:['Account','Card','Cash'],jump:['Card','Cash'],blackcab:['Card','Cash'],comcab:['Account','Card','Cash'],curb:['Card'],taxiworld:['Card'],helix:['Card'],hips:['Card'],comcabcard:['Card'],sumup:['Card'],paymenthouse:['Card'],biva:['Card'],cabvision:['Card'],acceptacard:['Card'],cabcard:['Card'],cmt:['Card'],othercard:['Card'],curbflow:['Account','Card','Cash'],uber:['Account'],hand:['Card','Cash'],private:['Card','Bank transfer'],other:['Account','Card','Cash','Bank transfer']};
+  var PAYRULE={freenow:['Account','Card','Cash'],gett:['Account','Card','Cash'],jump:['Card','Cash'],blackcab:['Card','Cash'],comcab:['Account','Card','Cash'],curb:['Card'],taxiworld:['Card'],helix:['Card'],hips:['Card'],comcabcard:['Card'],sumup:['Card'],paymenthouse:['Card'],viva:['Card'],cabvision:['Card'],acceptacard:['Card'],cabcard:['Card'],cmt:['Card'],othercard:['Card'],curbflow:['Account','Card','Cash'],uber:['Account'],hand:['Card','Cash'],private:['Card','Bank transfer'],other:['Account','Card','Cash','Bank transfer']};
   function paysFor(p){ return PAYRULE[bkey(p)]||PAYS; }
   /* The card machines this driver uses (Settings → Providers I use → Card machine in my cab); Curb if none. */
   function cardSysAll(){ var c=cardList(); return c.length?c:[noCardMachine()?'OtherCard':'Curb']; }
@@ -2833,7 +2833,7 @@ h2.tbh svg{color:#E5484D}
     if(d && ok.indexOf(d[0])>=0){ S.pay=d[0]; if(d[1]) S.card=cardSys(); }
     else S.pay=ok[0]; }
   function fixPay(){ var ok=paysFor(S.prov); if(ok.indexOf(S.pay)<0) S.pay=ok[0]; }
-  var DEFFEES={taxiworld:[4,0],helix:[1.75,0],hips:[3,0.20],comcabcard:[3,0.20],uber:[0,0],comcab:[18,0],curb:[2.75,0.25],freenow:[20,0],gett:[20,0]};
+  var DEFFEES={taxiworld:[4,0],helix:[1.75,0],hips:[3,0.20],comcabcard:[3,0.20],uber:[0,0],comcab:[18,0],curb:[2.75,0.25],freenow:[20,0],gett:[20,0],cabvision:[1.99,0.10],cabcard:[1.5,0.05]}; /* 7 Dec 2026, published rates: Cab Vision (CabPay) 1.99% + 10p; CabCard 1.5% + 5p (UK personal cards). Others: driver types their own. */
   /* Rate changes with a 'from' date: settings/main fees[k].hist = [{from:'YYYY-MM-DD',pct,add}] (rate from that date on).
      fees[k].pct/add = the rate before the first change (or the only rate). Built-in: FreeNow 18% to 14 Sep 2026, 20% from 15 Sep. */
   var DEFHIST={freenow:{base:[18,0],hist:[{from:'2026-09-15',pct:20,add:0}]}};
@@ -3820,7 +3820,7 @@ h2.tbh svg{color:#E5484D}
     return null;
   }
   /* Money in: which taxi app paid, and the fare it stands for (commission added back). */
-  var BK_INCOME=[['Freenow',/TRANSOPCO|FREE ?NOW|MYTAXI/],['Gett',/GETTAXI|\bGETT\b/],['Uber',/\bUBER\b/],['Curb',/CURB MOBILITY|\bCURB\b/],['ComCab',/COMCAB|COMPUTER CAB/],['Taxiworld',/TAXIWORLD|TAXI WORLD/],['Helix',/HELIX PAY|\bHELIX\b/],['ComCabCard',/\bHIPS\b/],['PaymentHouse',/PAYMENT HOUSE/],['Biva',/\bBIVA\b/],['CabVision',/CAB ?VISION/],['Acceptacard',/ACCEPTACARD|ACCEPT A CARD/],['CabCard',/CAB ?CARD SERVICES/],['CMT',/\bCMT\b/]]; /* 7 Dec: bank names for the new card providers are guesses until we see real statements */
+  var BK_INCOME=[['Freenow',/TRANSOPCO|FREE ?NOW|MYTAXI/],['Gett',/GETTAXI|\bGETT\b/],['Uber',/\bUBER\b/],['Curb',/CURB MOBILITY|\bCURB\b/],['ComCab',/COMCAB|COMPUTER CAB/],['Taxiworld',/TAXIWORLD|TAXI WORLD/],['Helix',/HELIX PAY|\bHELIX\b/],['ComCabCard',/\bHIPS\b/],['PaymentHouse',/PAYMENT HOUSE/],['Viva',/VIVA WALLET|VIVA\.COM|\bVIVA\b/],['CabVision',/CAB ?VISION/],['Acceptacard',/ACCEPTACARD|ACCEPT A CARD/],['CabCard',/CAB ?CARD SERVICES/],['CMT',/\bCMT\b/]]; /* 7 Dec: bank names for the new card providers are guesses until we see real statements */
   function bkIncomeProv(desc){ var u=String(desc||'').toUpperCase(); for(var i=0;i<BK_INCOME.length;i++) if(BK_INCOME[i][1].test(u)) return BK_INCOME[i][0]; return null; }
   function bkPct(prov,d){
     var k=String(prov).toLowerCase(), f=S.settings.fees&&S.settings.fees[k];
@@ -6424,7 +6424,7 @@ h2.tbh svg{color:#E5484D}
      Existing accounts open with their current settings ticked and are never sent through it. */
   S.setup=null; S.su=null;
   var SU_APPS=[['Freenow','FreeNow'],['Gett','Gett'],['CurbFlow','Curb Flow'],['Uber','Uber'],['Jump','Jump'],['ComCab','ComCab'],['Blackcab','Blackcab'],['Other','Other account work']];
-  var SU_CARDS=[['Curb','Curb'],['ComCabCard','ComCab'],['Taxiworld','Taxiworld'],['Helix','Helix Pay'],['SumUp','SumUp'],['PaymentHouse','The Payment House'],['Biva','Biva Wallet'],['CabVision','Cab Vision'],['Acceptacard','Acceptacard'],['CabCard','Cab Card Services'],['CMT','CMT'],['OtherCard','Other']];
+  var SU_CARDS=[['Curb','Curb'],['ComCabCard','ComCab'],['Taxiworld','Taxiworld'],['Helix','Helix Pay'],['SumUp','SumUp'],['PaymentHouse','The Payment House'],['Viva','Viva Wallet'],['CabVision','Cab Vision'],['Acceptacard','Acceptacard'],['CabCard','Cab Card Services'],['CMT','CMT'],['OtherCard','Other']];
   var SU_CARDK=SU_CARDS.map(function(x){return x[0]});
   var SU_BAR=[['Your books',['today','position','reports','receipts','months','log','import']],['Live updates',['trains','tube','tonight','flights']],['Finding places',['ranks','toilets']],['Tools',['fare']]];
   var SU_BARNAME={today:'Today',position:'Position',reports:'Reports',receipts:'Receipts',months:'Data',log:'Log',import:'Import',trains:'Trains',tube:'Tube',tonight:'Events tonight',flights:'Airport arrivals',ranks:'Taxi ranks',toilets:'Toilets',fare:'Fare calculator'};
