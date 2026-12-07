@@ -849,6 +849,11 @@ html{overscroll-behavior-x:none}
 .ru-inline .field{margin:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* Today's job list, compact (Matt + Marcin, 7 Dec): one row per job, newest at the top; Receipt and Edit sit small under the provider. */
+/* Expenses on Today (7 Dec): Add an expense first, as its own box with a white title; the day's expenses and total (rules included) below. */
+#e-addbox.eadd{margin-top:10px;background:var(--surface2);border-radius:14px;padding:4px 12px 10px;border:0}
+#e-addbox.eadd>summary span:first-child{color:var(--ink);font-weight:700;font-size:16px}
+#e-addbox .rview::after{content:'Show'}
+#e-addbox[open] .rview::after{content:'Hide'}
 /* Today's sections (Matt + Marcin, 7 Dec): lighter grey cards so each section shows on every phone; section titles white like Add job. */
 .card h2.sech{font-size:20px!important;font-weight:700!important;color:var(--ink)!important;letter-spacing:0!important;text-transform:none!important;font-family:var(--font-body)!important;margin-bottom:10px}
 .cardhead h2.sech{margin:0}
@@ -939,10 +944,9 @@ html{overscroll-behavior-x:none}
     <div class="card" id="d-jobs"></div>
     <div class="card"><h2 class="sech">Expenses</h2>
       <p class="help" style="margin:0 0 4px">Card and bank payments come in from your bank import. Only add what the bank won't show.</p>
-      <button class="btn ghost rp-snap" id="rp-snap" type="button" style="margin-top:8px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>Snap a receipt</button>
+      <!-- Snap a receipt button removed (Matt + Marcin, 7 Dec): Add an expense → Add receipt photo does the same job. -->
       <input type="file" id="rp-file" accept="image/*" capture="environment" hidden>
-      <div id="d-exp" style="margin-top:8px"></div>
-      <details class="rulex" id="e-addbox" style="margin-top:4px" open><summary><span>Add an expense</span><span class="rview">Add</span></summary>
+      <details class="rulex eadd" id="e-addbox" open><summary><span>Add an expense</span><span class="rview" aria-hidden="true"></span></summary>
       <div style="padding-bottom:4px">
       <div class="fgrid" style="grid-template-columns:1.4fr 1fr auto;align-items:end">
         <div class="field" style="margin:0"><label for="e-cat">Category</label><select id="e-cat"></select></div>
@@ -953,6 +957,7 @@ html{overscroll-behavior-x:none}
       <div class="rp-pick" style="margin-top:8px"><button class="btn ghost small" id="e-photo" type="button">Add receipt photo</button><span id="e-photo-st"></span></div>
       </div>
       </details>
+      <div id="d-exp" style="margin-top:12px"></div>
 
     </div>
     <div class="card" id="rx-check" hidden></div>
@@ -3279,7 +3284,10 @@ html{overscroll-behavior-x:none}
   /* A photo snapped at the till before the bank line arrives: match it to a bank expense of the same amount within 7 days. */
   function rpMatch(e){
     if(e.src!=='import') return null; var a=Math.round((+e.amount||0)*100), best=null;
-    rpList().forEach(function(r){ if(r.eid||!r.amount||Math.round(r.amount*100)!==a||!r.date||!e.date) return;
+    var EI=null;
+    rpList().forEach(function(r){ if(!r.amount||Math.round(r.amount*100)!==a||!r.date||!e.date) return;
+      /* a photo on a typed card/bank expense moves to the bank line once that line replaces it (7 Dec) */
+      if(r.eid){ var le=(S.entriesAll||[]).filter(function(x){return x.id===r.eid})[0]; if(!le||le.cash||le.src==='import') return; EI=EI||expImpMap(); if(!expSuperseded(le,EI,false)) return; }
       var d=(new Date(e.date)-new Date(r.date))/864e5; if(d<0||d>7) return; if(!best||r.date>best.date) best=r; });
     return best;
   }
