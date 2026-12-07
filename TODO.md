@@ -45,6 +45,7 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [x] Add job: tapping a provider picks Paid by and puts the cursor in Fare. FreeNow, Gett, Uber = Account; Street and Private = Card (the driver's own card machine); others = first option.
 - [x] Today's shift line: £ an hour now worked out after fees (net), not on takings.
 - [x] Schedule heading names notices in full: "Schedule · ⚠ Changing the Guard 11:00" instead of "nothing on · ⚠ Guard".
+- [x] Today's job list: newest job at the top, compact rows (Receipt and Edit small under the provider, tip and note on the same line).
 
 ## Build next
 - [ ] How to download each provider's files, in the guide (help.html, section 9). Bank, FreeNow, Gett, Uber and Curb were already there.

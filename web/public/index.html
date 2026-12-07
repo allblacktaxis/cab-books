@@ -881,6 +881,19 @@ html{overscroll-behavior-x:none}
 .ru-inline{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;align-items:end}
 .ru-inline .field{margin:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Today's job list, compact (Matt + Marcin, 7 Dec): one row per job, newest at the top; Receipt and Edit sit small under the provider. */
+#d-jobs .jwrap{padding:0}
+#d-jobs .jrow{grid-template-columns:1fr 78px 78px;gap:6px;padding:6px 0;min-height:0;cursor:pointer}
+#d-jobs .jhead{grid-template-columns:1fr 78px 78px;gap:6px;padding:2px 0}
+#d-jobs .jhead span+span{padding-right:6px}
+#d-jobs .jrow .b{width:78px;font-size:14px;padding:4px 6px}
+#d-jobs .ptag{font-size:12px;padding:4px 7px}
+#d-jobs .ppay{margin-left:5px;font-size:12px;white-space:nowrap}
+#d-jobs .jsub{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;margin-top:3px;font-size:12px;color:var(--muted);min-width:0}
+#d-jobs .jsub .jn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#d-jobs .jrow>span:first-child{min-width:0}
+#d-jobs .jsub .rc,#d-jobs .jsub .jedit{flex:0 0 auto}
+#d-jobs .jsub .rc,#d-jobs .jsub .jedit{font-size:12px;padding:2px 0;min-height:24px;margin:0;background:none!important;border:0!important;box-shadow:none!important;color:var(--accent);font-weight:700}
 </style>
 </head>
 <body>
@@ -2938,7 +2951,10 @@ html{overscroll-behavior-x:none}
     sm.innerHTML=h;
     var jh='<div class="cardhead"><h2>Jobs ('+D.rows.length+')</h2><button class="iconbtn" id="d-chart" type="button" aria-label="Jobs summary">&#9638;</button></div>';
     if(!D.rows.length) jh+='<div class="empty" style="padding:14px 0">No jobs for this day. Add one above.</div>'; else jh+='<div class="jhead"><span>Fare type</span><span>Gross</span><span>Net</span></div>';
-    D.rows.forEach(function(r){ jh+='<div class="jwrap"><button class="jrow" type="button" data-job="'+esc(r.e.id)+'"><span>'+ptag(r.e.provider||'Job')+'<span class="ppay">'+esc(r.e.pay||'')+'</span>'+(r.e.src==='import'?(r.e.est==='bank'?'<span class="badge ind">estimate from a bank payment</span>':'<span class="badge">imported</span>'):'')+(r.e.demo?'<span class="badge ind">practice</span>':'')+(r.t?'<div class="d" style="font-size:12px;color:var(--muted)">incl. '+gbp2.format(r.t)+' tip</div>':'')+(r.e.note?'<div class="d" style="font-size:12px;color:var(--muted)">'+esc(r.e.note)+'</div>':'')+'</span><span class="b">'+r.gt.toFixed(2)+'</span><span class="b">'+r.nt.toFixed(2)+'</span></button><div class="jfoot"><button class="rc" type="button" data-rcj="'+esc(r.e.id)+'">Receipt</button><button class="jedit" type="button" data-jedit="'+esc(r.e.id)+'" aria-label="Edit this job">\u270E Edit</button></div></div>'; });
+    D.rows.slice().reverse().forEach(function(r){ /* newest job at the top */
+      var sub='<button class="rc" type="button" data-rcj="'+esc(r.e.id)+'">Receipt</button><button class="jedit" type="button" data-jedit="'+esc(r.e.id)+'" aria-label="Edit this job">\u270E Edit</button>'
+        +(r.e.src==='import'?(r.e.est==='bank'?'<span class="badge ind">bank estimate</span>':'<span class="badge">imported</span>'):'')+(r.e.demo?'<span class="badge ind">practice</span>':'')+(r.t?'<span style="flex:0 0 auto">+'+(r.t%1?gbp2:gbp0).format(r.t)+' tip</span>':'')+(r.e.note?'<span class="jn">'+esc(r.e.note)+'</span>':'');
+      jh+='<div class="jwrap"><div class="jrow" role="button" tabindex="0" data-job="'+esc(r.e.id)+'"><span>'+ptag(r.e.provider||'Job')+'<span class="ppay">'+esc(r.e.pay||'')+'</span><div class="jsub">'+sub+'</div></span><span class="b">'+r.gt.toFixed(2)+'</span><span class="b">'+r.nt.toFixed(2)+'</span></div></div>'; });
     jb.innerHTML=jh;
     var eh='';
     if(!D.exp.length) eh='<p class="note" style="margin:0">No expenses for this day.</p>';
@@ -2953,7 +2969,7 @@ html{overscroll-behavior-x:none}
     ex.innerHTML=eh;
     var ch=$('d-chart'); if(ch) ch.addEventListener('click',function(){ openJobsSummary(D); });
     Array.prototype.forEach.call(jb.querySelectorAll('[data-rcj]'),function(b){ b.addEventListener('click',function(){ openReceipt(b.getAttribute('data-rcj')); }); });
-    Array.prototype.forEach.call(jb.querySelectorAll('[data-job]'),function(b){ b.addEventListener('click',function(){ editJob(b.getAttribute('data-job')); }); });
+    Array.prototype.forEach.call(jb.querySelectorAll('[data-job]'),function(b){ b.addEventListener('click',function(ev){ if(ev.target.closest&&ev.target.closest('.rc,.jedit')) return; editJob(b.getAttribute('data-job')); }); b.addEventListener('keydown',function(ev){ if((ev.key==='Enter'||ev.key===' ')&&ev.target===b){ ev.preventDefault(); editJob(b.getAttribute('data-job')); } }); });
     Array.prototype.forEach.call(jb.querySelectorAll('[data-jedit]'),function(b){ b.addEventListener('click',function(){ var id=b.getAttribute('data-jedit'); editJob(id); var f=$('d-form'); if(f && String(id).indexOf('bill:')!==0){ S.addOpen=true; f.hidden=false; $('d-toggle').textContent='Hide'; f.scrollIntoView({behavior:'smooth',block:'start'}); } }); });
     Array.prototype.forEach.call(ex.querySelectorAll('[data-xdel]'),function(b){ b.addEventListener('click',function(){ delEntry(b.getAttribute('data-xdel')); }); });
     S.addOpen=true; /* the job form is always open – no Hide button (Matt, 3 Nov 2026) */
