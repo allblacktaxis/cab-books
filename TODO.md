@@ -42,7 +42,7 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [ ] Long term: receipt photo storage (shrink photos, keep at least 6 years, full export, delete account), banks other than NatWest, warning when a statement doesn't read properly, April tax-year rollover.
 
 ## Matt and Marcin run-through (7 Dec) – on branch `claude/refine-7dec` until Matt says "deploy"
-- [x] Add job: tapping a provider picks Paid by and puts the cursor in Fare. FreeNow, Gett, Uber = Account; Street and Private = Curb card; others = first option.
+- [x] Add job: tapping a provider picks Paid by and puts the cursor in Fare. FreeNow, Gett, Uber = Account; Street and Private = Card (the driver's own card machine); others = first option.
 
 ## Build next
 - [ ] How to download each provider's files, in the guide (help.html, section 9). Bank, FreeNow, Gett, Uber and Curb were already there.

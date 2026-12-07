@@ -2773,10 +2773,10 @@ html{overscroll-behavior-x:none}
   }
   function feeTxt(p,f){ var parts=[]; if(p) parts.push(p+'%'); if(f) parts.push((p?'+ ':'')+(f<1?Math.round(f*100)+'p':gbp2.format(f))); return parts.join(' ')||'no fee'; }
   /* Provider tap on a new job (Matt + Marcin, 7 Dec): Paid by is picked for you and the cursor goes straight into Fare.
-     FreeNow, Gett, Uber = Account; Street (hand) and Private = Curb card. Any other provider = its first option. Tap another Paid by to change it. */
-  var PAYDEF={freenow:['Account'],gett:['Account'],uber:['Account'],hand:['Card','Curb'],private:['Card','Curb']};
+     FreeNow, Gett, Uber = Account; Street (hand) and Private = Card on the driver's own card machine (Curb, HIPS…). Any other provider = its first option. Tap another Paid by to change it. */
+  var PAYDEF={freenow:['Account'],gett:['Account'],uber:['Account'],hand:['Card',1],private:['Card',1]};
   function payDefault(){ var ok=paysFor(S.prov), d=PAYDEF[bkey(S.prov)];
-    if(d && ok.indexOf(d[0])>=0){ S.pay=d[0]; if(d[1]) S.card=cardSysAll().indexOf(d[1])>=0?d[1]:cardSys(); }
+    if(d && ok.indexOf(d[0])>=0){ S.pay=d[0]; if(d[1]) S.card=cardSys(); }
     else S.pay=ok[0]; }
   function fixPay(){ var ok=paysFor(S.prov); if(ok.indexOf(S.pay)<0) S.pay=ok[0]; }
   var DEFFEES={taxiworld:[4,0],helix:[1.75,0],hips:[3,0.20],comcabcard:[3,0.20],uber:[0,0],comcab:[18,0],curb:[2.75,0.25],freenow:[20,0],gett:[20,0]};
