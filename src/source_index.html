@@ -856,6 +856,11 @@ html{overscroll-behavior-x:none}
 #e-addbox.eadd>summary span:first-child{color:var(--ink);font-weight:700;font-size:16px}
 #e-addbox .rview::after{content:'Show'}
 #e-addbox[open] .rview::after{content:'Hide'}
+/* Flights: tap an hour to open its flights (7 Dec) */
+.flhr{cursor:pointer;border-radius:10px}
+.flhr.open{background:var(--surface2)}
+.flchev{color:var(--accent);font-size:12px}
+.flhrlist{padding:0 4px 8px;border-bottom:1px solid var(--line);margin-bottom:6px}
 /* Trains heading with a plain train icon (7 Dec) */
 h2.trh{display:flex;align-items:center;gap:8px}
 h2.trh svg{color:#5B8DEF;flex:none}
@@ -5986,7 +5991,7 @@ h2.tbh svg{color:#E5484D}
      Data comes from the website's own server function (/.netlify/functions/arrivals), which asks
      AeroDataBox and caches for 10 minutes for every driver. Inside Claude there is no server,
      so the tool explains that it works on the website. */
-  S.tool=lsGet('cb-tool')||'fare'; S.fl={ap:lsGet('cb-fl-ap')||'LHR',term:'',n:40,data:{},err:{},busy:{}};
+  S.tool=lsGet('cb-tool')||'fare'; S.fl={ap:lsGet('cb-fl-ap')||'LCY',term:'',n:40,data:{},err:{},busy:{},hr:null}; /* City Airport first: the one drivers use most (Matt + Marcin, 7 Dec) */
   var TOOL_TITLES={tonight:'Tonight',fare:'Fare calculator',flights:'Flight arrivals',ranks:'Taxi ranks',toilets:'Toilets',tube:'Tube status',trains:'Train status'};
   S.toolSolo=false;
   function toolHead(){ return S.toolSolo?'<h1 style="margin:2px 2px 0;font-size:22px;font-weight:700">'+esc(TOOL_TITLES[S.tool]||'Tools')+'</h1>':'<div class="card">'+toolNav()+'</div>'; }
@@ -6081,7 +6086,7 @@ h2.tbh svg{color:#E5484D}
   setInterval(function(){ if(S.tab==='tools'&&S.tool==='tonight'&&!document.hidden){ fetchTonight(); renderTools(); } },5*60000);
   function renderFlights(el){
     var F=S.fl, ap=F.ap, d=F.data[ap], err=F.err[ap];
-    var h='<div class="card">'+toolNav()+'<div class="seg" style="margin:12px 0 0" role="group" aria-label="Airport"><button type="button" data-flap="LHR" aria-pressed="'+(ap==='LHR')+'">Heathrow</button><button type="button" data-flap="LCY" aria-pressed="'+(ap==='LCY')+'">City Airport</button></div></div>';
+    var h='<div class="card">'+toolNav()+'<div class="seg" style="margin:12px 0 0" role="group" aria-label="Airport"><button type="button" data-flap="LCY" aria-pressed="'+(ap==='LCY')+'">City Airport</button><button type="button" data-flap="LHR" aria-pressed="'+(ap==='LHR')+'">Heathrow</button></div></div>';
     if(!d&&!err){ h+='<div class="card empty">Loading arrivals…</div>'; el.innerHTML=h; bindFlights(el); fetchFlights(ap); return; }
     if(!d){
       var msg=err==='claude'?'<b>Works on the Cab Books website</b>Flight arrivals need the website’s own server to fetch live data, so they don’t show inside Claude.'
@@ -6107,9 +6112,17 @@ h2.tbh svg{color:#E5484D}
       if(!fs.length&&i>0&&a>now+11*3600000) break;
       var bt={}; fs.forEach(function(f){ bt[f.term||'?']=(bt[f.term||'?']||0)+1; });
       rows.push({a:a,n:fs.length,big:fs.filter(function(f){return f.wide}).length,bt:bt}); if(fs.length>mx) mx=fs.length; }
-    h+='<div class="card"><h2>Hour by hour</h2>'+rows.map(function(r){
-      var parts=Object.keys(r.bt).sort().map(function(t){ return (t==='?'?'':'T'+t+' ')+r.bt[t]; }).join(' · ');
-      return barRow(esc(hm(new Date(r.a).toISOString()))+'–'+esc(hm(new Date(r.a+3600000).toISOString())),r.n,mx,r.n+' flight'+(r.n===1?'':'s'),(r.big?r.big+' big plane'+(r.big===1?'':'s')+(parts&&!F.term&&tk.length>1?' · ':''):'')+(!F.term&&tk.length>1?parts:''));
+    /* Tap an hour to see the flights landing in it, and which have landed (Matt + Marcin, 7 Dec). */
+    function flLine(f){ var s=flState(f), late=f.est&&f.sched&&Math.abs(Date.parse(f.est)-Date.parse(f.sched))>=5*60000, landed=/arrived|landed/i.test(f.status||'')||(Date.parse(flEta(f))<now&&!/cancel|divert/i.test(f.status||''));
+      return '<div class="lgr"><div class="lgl"><b class="num" style="font-size:16px">'+esc(hm(flEta(f)))+'</b>'+(late?' <s style="color:var(--muted);font-size:12px">'+esc(hm(f.sched))+'</s>':'')
+        +' <span style="margin-left:6px">'+esc(f.n)+'</span>'+(landed?'<span class="badge rec">Landed '+esc(hm(flEta(f)))+'</span>':(s.t?'<span class="badge '+s.c+'">'+esc(s.t)+'</span>':''))+(f.wide?'<span class="badge">big plane</span>':'')
+        +'<div class="d">'+esc([f.from+(f.fromCode?' ('+f.fromCode+')':''),f.airline,f.model].filter(Boolean).join(' · '))+'</div></div>'
+        +'<div class="amt">'+(f.term?'<span class="ptag">T'+esc(f.term)+'</span>':'')+'</div></div>'; }
+    h+='<div class="card"><h2>Hour by hour</h2><p class="help" style="margin:0 0 6px">Tap an hour to see its flights.</p>'+rows.map(function(r){
+      var parts=Object.keys(r.bt).sort().map(function(t){ return (t==='?'?'':'T'+t+' ')+r.bt[t]; }).join(' · '), open=F.hr===r.a;
+      var row=barRow(esc(hm(new Date(r.a).toISOString()))+'–'+esc(hm(new Date(r.a+3600000).toISOString()))+' <span class="flchev">'+(open?'\u25B4':'\u25BE')+'</span>',r.n,mx,r.n+' flight'+(r.n===1?'':'s'),(r.big?r.big+' big plane'+(r.big===1?'':'s')+(parts&&!F.term&&tk.length>1?' · ':''):'')+(!F.term&&tk.length>1?parts:''));
+      var fs=open?d.flights.filter(function(f){ var t=Date.parse(flEta(f)); return (!F.term||f.term===F.term)&&t>=r.a&&t<r.a+3600000; }).sort(function(x,y){ return Date.parse(flEta(x))-Date.parse(flEta(y)); }):[];
+      return '<div class="flhr'+(open?' open':'')+'" role="button" tabindex="0" aria-expanded="'+open+'" data-flhr="'+r.a+'">'+row+'</div>'+(open?'<div class="flhrlist">'+(fs.length?fs.map(flLine).join(''):'<p class="note" style="margin:6px 0">No flights in this hour.</p>')+'</div>':'');
     }).join('')+'</div>';
     /* the list */
     var list=d.flights.filter(function(f){ return (!F.term||f.term===F.term)&&Date.parse(flEta(f))>=now-30*60000; }).sort(function(x,y){ return Date.parse(flEta(x))-Date.parse(flEta(y)); });
@@ -6126,10 +6139,11 @@ h2.tbh svg{color:#E5484D}
     if(Date.now()-d._at>5*60000) fetchFlights(ap);
   }
   function bindFlights(el){
-    Array.prototype.forEach.call(el.querySelectorAll('[data-flap]'),function(b){ b.addEventListener('click',function(){ S.fl.ap=b.getAttribute('data-flap'); S.fl.term=''; S.fl.n=40; lsSet('cb-fl-ap',S.fl.ap); renderTools(); }); });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-flap]'),function(b){ b.addEventListener('click',function(){ S.fl.ap=b.getAttribute('data-flap'); S.fl.term=''; S.fl.n=40; S.fl.hr=null; lsSet('cb-fl-ap',S.fl.ap); renderTools(); }); });
     Array.prototype.forEach.call(el.querySelectorAll('[data-flt]'),function(b){ b.addEventListener('click',function(){ S.fl.term=b.getAttribute('data-flt'); renderTools(); }); });
     var r=$('fl-retry'); if(r) r.addEventListener('click',function(){ fetchFlights(S.fl.ap,true); renderTools(); });
     var m=$('fl-more'); if(m) m.addEventListener('click',function(){ S.fl.n+=40; renderTools(); });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-flhr]'),function(b){ function go(){ var a=+b.getAttribute('data-flhr'); S.fl.hr=S.fl.hr===a?null:a; renderTools(); } b.addEventListener('click',go); b.addEventListener('keydown',function(ev){ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); go(); } }); });
   }
   setInterval(function(){ if(S.tab==='tools'&&S.tool==='flights'&&!document.hidden){ fetchFlights(S.fl.ap); renderTools(); } },60000);
 

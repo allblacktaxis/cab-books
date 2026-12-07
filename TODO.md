@@ -56,6 +56,7 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [x] Section titles white and larger on every page (all cards), lighter grey cards everywhere.
 - [x] Shared receipts (Matt + Marcin): no codes. Receipts → "Share receipts": add the other driver's Cab Books sign-in email once. Then tick "Share with …" on a receipt; they see it straight away and can edit it. Shared receipts get S- numbers; each driver's books count only their own lines. Server function netlify/functions/shared.mjs (needs FIREBASE_SERVICE_ACCOUNT, already set).
 - [x] Trains heading "National Rail · London terminals" and Tube heading "Tube status · all lines", each with a plain train icon (not the official logos).
+- [x] Flights: City Airport first and the default; tap an hour in "Hour by hour" to open the flights landing in it (Landed hh:mm / On time / late). The full list underneath stays.
 
 ## Build next
 - [ ] How to download each provider's files, in the guide (help.html, section 9). Bank, FreeNow, Gett, Uber and Curb were already there.
