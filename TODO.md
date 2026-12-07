@@ -58,6 +58,8 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [x] Trains heading "National Rail · London terminals" and Tube heading "Tube status · all lines", each with a plain train icon (not the official logos).
 - [x] Flights: City Airport first and the default; tap an hour in "Hour by hour" to open the flights landing in it (Landed hh:mm / On time / late). The full list underneath stays.
 - [x] Reports: period buttons 4 to a row (Best fares next to Custom); 📅 by the arrows picks a date (a month picker in Month) and jumps to the day, week, month, quarter or tax year it falls in.
+- [x] (Went live 7 Dec 12:30, version 9ff9494: everything above.)
+- [x] Account settings → Appearance: "Grey of the sections" slider (Darker … Lighter, 5 steps), saved per driver. Marcin's Android looked nearly black.
 
 ## Build next
 - [ ] How to download each provider's files, in the guide (help.html, section 9). Bank, FreeNow, Gett, Uber and Curb were already there.
