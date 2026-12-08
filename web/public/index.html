@@ -861,6 +861,7 @@ input[type=text],input[type=number],input[type=date],select,textarea{background:
 .fx-fare{text-align:center;padding:6px 0 4px}
 .fx-fl{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .fx-fp{font-family:var(--font-num);font-weight:800;font-size:clamp(34px,10vw,48px);line-height:1.1;letter-spacing:-.02em;color:var(--accent);margin:4px 0 10px}
+.fx-credit{margin:0;text-align:center;font-size:12px;color:var(--muted)} .fx-credit a{color:var(--muted);text-decoration:underline}
 /* Keep the map's credits (ⓘ) just above the fare panel. */
 #fx-box .maplibregl-ctrl-bottom-right,#fx-box .maplibregl-ctrl-bottom-left{bottom:var(--fx-dh,0px)}
 .fx-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
@@ -5390,6 +5391,8 @@ h2.tbh svg{color:#E5484D}
       +'<div class="fx-body" id="fx-body">'
       +'<div class="seg" role="group" aria-label="Route"><button type="button" data-fxpref="shortest" aria-pressed="'+(F.pref==='shortest')+'">Shortest</button><button type="button" data-fxpref="quickest" aria-pressed="'+(F.pref==='quickest')+'">Quickest</button></div>'
       +'<div id="fx-out"></div>'
+      /* Credits the licences ask for: OS Open Names (Open Government Licence) for search, Geoapify for routes (Matt, 8 Dec 2026: in the panel is enough). */
+      +'<p class="fx-credit">Search data: <a href="https://www.ordnancesurvey.co.uk/products/os-open-names" target="_blank" rel="noopener">OS Open Names</a>, contains OS data © Crown copyright · Routing powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a></p>'
       +'</div></section></div></div>';
     el.innerHTML=h;
     fxBind(el);
@@ -5459,8 +5462,7 @@ h2.tbh svg{color:#E5484D}
     Promise.all([fxLoadLibs(),pmPickTiles(FX_GBURL)]).then(function(x){
       var box=$('fx-map'); if(!box||F.map) return;
       var style=JSON.parse(JSON.stringify(x[0])); style.sources.openmaptiles.url='pmtiles://'+x[1];
-      /* Credits the licences ask for, in the map's credits box (ⓘ): OS Open Names (Open Government Licence) for search, Geoapify for routes. */
-      F.map=new window.maplibregl.Map({container:'fx-map',style:style,center:LONDON,zoom:11.5,attributionControl:{compact:true,customAttribution:'Search data: <a href="https://www.ordnancesurvey.co.uk/products/os-open-names" target="_blank" rel="noopener">OS Open Names</a>, contains OS data © Crown copyright · Routing powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a>'}});
+      F.map=new window.maplibregl.Map({container:'fx-map',style:style,center:LONDON,zoom:11.5,attributionControl:{compact:true}});
       F.map.on('load',function(){ msg(''); fxMarks(); if(F.route) fxDraw(false); });
       F.map.on('click',function(e){ var i=F.pts[F.active]?F.pts.findIndex(function(x){return !x}):F.active; if(i<0) i=F.active; fxSet(i,{lat:e.lngLat.lat,lon:e.lngLat.lng,label:'Dropped pin',tapped:true}); }); /* tapping the map doesn't zoom (Matt, 7 Dec 2026) */
       F.map.on('error',function(e){ if(!F.map.loaded()) msg('Map: '+((e&&e.error&&e.error.message)||'part of the map could not load')); });
