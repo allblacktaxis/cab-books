@@ -6958,10 +6958,19 @@ h2.tbh svg{color:#E5484D}
     if(d>room) d=room;
     if(Math.abs(d)>6) window.scrollBy({top:d,behavior:'smooth'});
   }
+  /* One move only (Matt, 8 Dec 2026): on iPhone, Safari scrolls the page itself while the keyboard opens, and scrolling
+     before it had finished made the page go up and down. So wait until the keyboard has finished opening and the page has
+     stopped moving (no size or scroll change for 250 ms), then line up once. If the keyboard is already open (Fare to Tip),
+     line up straight away. */
+  var kbFull={}; (function(){ var vv=window.visualViewport; if(!vv) return; function note(){ var w=Math.round(vv.width); if(!(kbFull[w]>=vv.height)) kbFull[w]=vv.height; } note(); vv.addEventListener('resize',note); })();
+  function kbOpen(){ var vv=window.visualViewport; if(!vv) return false; var f=kbFull[Math.round(vv.width)]; return !!f&&vv.height<f-150; }
   ['j-amt','j-tips','j-ex'].forEach(function(id){ var el=$(id); if(!el) return; el.addEventListener('focus',function(){
-    setTimeout(saveAboveKeyboard,60);
-    var vv=window.visualViewport; if(!vv) return; var t=null, h=function(){ clearTimeout(t); t=setTimeout(saveAboveKeyboard,80); };
-    vv.addEventListener('resize',h); setTimeout(function(){ vv.removeEventListener('resize',h); },1200);
+    var vv=window.visualViewport; if(!vv){ setTimeout(saveAboveKeyboard,300); return; }
+    if(kbOpen()){ setTimeout(saveAboveKeyboard,60); return; }
+    var t=null, done=false, stop=setTimeout(fin,1200);
+    function fin(){ if(done) return; done=true; clearTimeout(t); clearTimeout(stop); vv.removeEventListener('resize',quiet); vv.removeEventListener('scroll',quiet); saveAboveKeyboard(); }
+    function quiet(){ clearTimeout(t); t=setTimeout(function(){ if(kbOpen()) fin(); },250); }
+    vv.addEventListener('resize',quiet); vv.addEventListener('scroll',quiet);
   }); });
   $('d-toggle').addEventListener('click',function(){ S.addOpen=!S.addOpen; renderDay(); });
   $('d-prev').addEventListener('click',function(){ S.day=dayAdd(S.day,-1); setEditing(null); renderDay(); renderEvents(); });
