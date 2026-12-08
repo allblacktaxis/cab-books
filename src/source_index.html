@@ -6943,6 +6943,19 @@ h2.tbh svg{color:#E5484D}
     function phone(){ return window.matchMedia('(max-width:959px)').matches&&window.matchMedia('(pointer:coarse)').matches; }
     document.addEventListener('focusin',function(ev){ if(typing(ev.target)&&phone()){ clearTimeout(t); document.documentElement.classList.add('kbd'); } });
     document.addEventListener('focusout',function(){ clearTimeout(t); t=setTimeout(function(){ if(!typing(document.activeElement)) document.documentElement.classList.remove('kbd'); },150); });
+    /* The keyboard can also be closed with the phone's own button while the box keeps focus (Matt, 8 Dec 2026).
+       Watch the visible height: once the keyboard has been seen open and the height comes back, show the menu again;
+       if the keyboard opens again on the same box, hide it again. */
+    var vv=window.visualViewport, base={}, seen=false;
+    function note(){ if(!vv) return; var w=Math.round(vv.width); if(!(base[w]>=vv.height)) base[w]=vv.height; }
+    note(); window.addEventListener('orientationchange',function(){ setTimeout(note,500); }); document.addEventListener('focusin',note,true);
+    if(vv) vv.addEventListener('resize',function(){
+      var w=Math.round(vv.width), h=vv.height; if(!(base[w]>=h)) base[w]=h;
+      if(!phone()||!typing(document.activeElement)){ seen=false; return; }
+      var root=document.documentElement;
+      if(h<base[w]-150){ seen=true; root.classList.add('kbd'); }
+      else if(seen&&h>base[w]-100){ seen=false; root.classList.remove('kbd'); }
+    });
   })();
   /* Tapping Fare (or Tip) brings that row to the top of the screen, so Save job shows above the keyboard (Matt, 3 Nov 2026). */
   function fareToTop(){
