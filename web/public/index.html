@@ -3145,8 +3145,8 @@ h2.tbh svg{color:#E5484D}
     fixPay();
     if(S.pay==='Card' && cardSysAll().indexOf(S.card)<0) S.card=cardSys();
     $('c-pay').innerHTML=payOpts(S.prov).map(function(o){ var on=o.v===S.pay&&(!o.c||o.c===S.card); return '<button type="button" data-pay="'+o.v+'"'+(o.c?' data-card="'+o.c+'"':'')+(String(o.l).length>8?' class="long"':'')+' aria-pressed="'+on+'">'+(on?'\u2713 ':'')+esc(o.l)+'</button>'}).join('');
-    Array.prototype.forEach.call($('c-prov').querySelectorAll('button'),function(b){ b.addEventListener('click',function(){ S.prov=b.getAttribute('data-prov'); if(!S.editId) payDefault(); applyFeeDefaults(); buildChips(); updatePreview(); if(!S.editId){ jobToTop(); fareFocus(); } }); });
-    Array.prototype.forEach.call($('c-pay').querySelectorAll('button'),function(b){ b.addEventListener('click',function(){ S.pay=b.getAttribute('data-pay'); if(b.getAttribute('data-card')) S.card=b.getAttribute('data-card'); applyFeeDefaults(); buildChips(); updatePreview(); if(!S.editId){ jobToTop(); fareFocus(); } }); });
+    Array.prototype.forEach.call($('c-prov').querySelectorAll('button'),function(b){ b.addEventListener('click',function(){ S.prov=b.getAttribute('data-prov'); if(!S.editId) payDefault(); applyFeeDefaults(); buildChips(); updatePreview(); if(!S.editId) fareFocus(); }); });
+    Array.prototype.forEach.call($('c-pay').querySelectorAll('button'),function(b){ b.addEventListener('click',function(){ S.pay=b.getAttribute('data-pay'); if(b.getAttribute('data-card')) S.card=b.getAttribute('data-card'); applyFeeDefaults(); buildChips(); updatePreview(); if(!S.editId) fareFocus(); }); });
   }
   /* ---------- Voice entry (Matt, 10 Nov 2026) ----------
      Say (or type) several jobs and costs in one go, e.g. "FreeNow account £50 no tip, Uber account £62.20, hand card £15 plus £5 tip, petrol £40".
@@ -3287,20 +3287,11 @@ h2.tbh svg{color:#E5484D}
   });
   document.addEventListener('change',function(ev){ var el=ev.target; if(!el||!el.closest||!el.closest('#vj .vjrow')) return; vjSync(); if(el.getAttribute('data-vf')==='prov'){ var it=S.vj.items[+el.closest('.vjrow').getAttribute('data-vi')]; var ok=paysFor(it.prov); if(ok.indexOf(it.pay)<0) it.pay=ok[0]; vjRender(); } });
   document.addEventListener('input',function(ev){ if(ev.target&&ev.target.id==='vj-text') S.vj.text=ev.target.value; });
-  /* Provider / Paid by tapped: put the "Add job" heading at the top of the screen so the whole form shows (Matt, 10 Nov 2026).
-     Not when editing a job, and not if it is already there (so a second tap doesn't jump). */
-  function jobToTop(){
-    if(S.editId) return; var c=$('j-card'); if(!c||!c.getBoundingClientRect) return;
-    var m=parseFloat(getComputedStyle(c).scrollMarginTop)||12, top=c.getBoundingClientRect().top;
-    if(Math.abs(top-m)<=20) return;
-    c.scrollIntoView({behavior:'smooth',block:'start'});
-  }
   /* After Paid by: cursor straight into Fare so the number keypad opens. Must run inside the tap or iPhone won't show the keypad.
-     preventScroll + S.jobFocus stop the Fare box's own scroll (fareToTop) from pulling the heading off the top. */
+     preventScroll: the Fare box's own rule (saveAboveKeyboard) does the scrolling. */
   function fareFocus(){
-    var a=$('j-amt'); if(!a||!a.focus) return; S.jobFocus=true;
+    var a=$('j-amt'); if(!a||!a.focus) return;
     try{ a.focus({preventScroll:true}); }catch(e){ a.focus(); }
-    setTimeout(function(){ S.jobFocus=false; },600);
   }
   /* Extras buttons on the job form: standard ones plus the driver's own (settings/extras {list:[{n,a}]}). */
   var EX_STD=[{n:'Airport drop-off',air:1},{n:'Parking',a:0}]; /* a:0 = type the amount; air = pick the airport */
@@ -7011,18 +7002,21 @@ h2.tbh svg{color:#E5484D}
       else if(seen&&h>base[w]-100){ seen=false; root.classList.remove('kbd'); }
     });
   })();
-  /* Tapping Fare (or Tip) brings that row to the top of the screen, so Save job shows above the keyboard (Matt, 3 Nov 2026). */
-  function fareToTop(){
-    var row=$('j-amt').closest('.field'); row=row&&row.parentElement||row; if(!row) return;
-    if(S.jobFocus){ /* focused from a Paid by tap: keep Add job at the top, also once the keyboard has opened */
-      var vk=window.visualViewport; if(vk){ var once=function(){ vk.removeEventListener('resize',once); setTimeout(jobToTop,30); }; vk.addEventListener('resize',once); setTimeout(function(){ vk.removeEventListener('resize',once); },800); }
-      return; }
-    function go(){ var y=row.getBoundingClientRect().top+(window.pageYOffset||document.documentElement.scrollTop)-8; window.scrollTo({top:Math.max(0,y),behavior:'smooth'}); }
-    setTimeout(go,60);
-    /* Again once the phone keyboard has finished opening (it moves the page). */
-    var vv=window.visualViewport, done=false; if(vv){ var h=function(){ if(done) return; done=true; vv.removeEventListener('resize',h); setTimeout(go,30); }; vv.addEventListener('resize',h); setTimeout(function(){ if(!done){ done=true; vv.removeEventListener('resize',h); go(); } },450); }
+  /* One rule (Matt, 8 Dec 2026): whenever Fare, Tip or the Extras amount has the cursor, however it got there, the job card
+     sits right on top of the keyboard so Save job is always in view. Runs straight away and again as the keyboard opens.
+     If the card is too tall for the space, the box being typed in stays in view first. */
+  function saveAboveKeyboard(){
+    var sv=$('j-save'), a=document.activeElement; if(!sv||!a||['j-amt','j-tips','j-ex'].indexOf(a.id)<0) return;
+    var vv=window.visualViewport, top=vv?vv.offsetTop:0, bottom=vv?vv.offsetTop+vv.height:window.innerHeight;
+    var d=sv.getBoundingClientRect().bottom+12-bottom, room=a.getBoundingClientRect().top-top-8;
+    if(d>room) d=room;
+    if(Math.abs(d)>6) window.scrollBy({top:d,behavior:'smooth'});
   }
-  ['j-amt','j-tips'].forEach(function(id){ var el=$(id); if(el) el.addEventListener('focus',fareToTop); });
+  ['j-amt','j-tips','j-ex'].forEach(function(id){ var el=$(id); if(!el) return; el.addEventListener('focus',function(){
+    setTimeout(saveAboveKeyboard,60);
+    var vv=window.visualViewport; if(!vv) return; var t=null, h=function(){ clearTimeout(t); t=setTimeout(saveAboveKeyboard,80); };
+    vv.addEventListener('resize',h); setTimeout(function(){ vv.removeEventListener('resize',h); },1200);
+  }); });
   $('d-toggle').addEventListener('click',function(){ S.addOpen=!S.addOpen; renderDay(); });
   $('d-prev').addEventListener('click',function(){ S.day=dayAdd(S.day,-1); setEditing(null); renderDay(); renderEvents(); });
   $('d-next').addEventListener('click',function(){ S.day=dayAdd(S.day,1); setEditing(null); renderDay(); renderEvents(); });
