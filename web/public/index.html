@@ -354,36 +354,22 @@ body:has(#tab-tools:not([hidden]) #pm-box),body:has(#tab-tools:not([hidden]) #fx
 .pm-tools{background:rgba(11,15,20,.93);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:3px;box-shadow:0 4px 15px rgba(0,0,0,.24);overflow-x:auto;scrollbar-width:none}
 .pm-tools::-webkit-scrollbar{display:none}
 .pm-tools .seg{display:flex!important;flex-wrap:nowrap;gap:2px;background:none;border:0;padding:0} .pm-tools .seg button{flex:1 0 auto;min-height:34px;height:34px;padding:5px 10px;font-size:13px;white-space:nowrap;box-shadow:none}
-.pm-search{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;height:44px}
-.pm-field{display:flex;align-items:center;gap:9px;min-width:0;padding:0 13px;color:#17212d;background:rgba(255,255,255,.94);border:1px solid rgba(23,33,45,.2);border-radius:14px;box-shadow:0 5px 18px rgba(0,0,0,.25)}
-.pm-field svg{width:21px;height:21px;flex:0 0 21px;fill:none;stroke:#4b5968;stroke-width:2;stroke-linecap:round}
-.pm-field input{flex:1;min-width:0;height:100%;margin:0;padding:0;border:0;outline:0;background:transparent;color:#17212d;font:inherit;font-size:16px}
-.pm-field input::placeholder{color:#697581}
-.pm-locbtn{display:grid;place-items:center;width:44px;height:44px;padding:0;color:#17212d;background:#ffd447;border:2px solid #17212d;border-radius:14px;box-shadow:0 5px 18px rgba(0,0,0,.25);cursor:pointer}
+.pm-locbtn{display:grid;place-items:center;width:44px;height:44px;min-height:0;min-width:0;flex:none;padding:0;color:var(--accent-ink);background:var(--accent);border:2px solid #17212d;border-radius:14px;box-shadow:0 5px 18px rgba(0,0,0,.25);cursor:pointer}
 .pm-locbtn svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .pm-locbtn.loading svg{animation:pm-pulse .85s ease-in-out infinite alternate}
 @keyframes pm-pulse{to{opacity:.3;transform:scale(.8)}}
 @media (prefers-reduced-motion:reduce){.pm-locbtn.loading svg{animation:none}}
-.pm-filters{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;grid-auto-rows:38px;gap:4px}
-.pm-filters.t{grid-template-columns:minmax(0,1fr) max-content}
+.pm-filters{display:flex;align-items:stretch;height:38px;gap:4px}
+.pm-filters .pm-count{margin-left:auto} .pm-filters.t select{flex:1 1 auto} .pm-filters.t .pm-count{margin-left:0}
+.pm-filters .pm-locbtn{width:38px;height:38px;border-radius:11px}
+.pm-filters .pm-locbtn svg{width:21px;height:21px}
 .pm-cats{display:flex;padding:3px;background:rgba(11,15,20,.93);border:1px solid rgba(255,255,255,.18);border-radius:12px;box-shadow:0 4px 15px rgba(0,0,0,.24)}
 .pm-cats button{min-height:0;height:100%;padding:5px 8px;color:#dfe8f4;background:transparent;border:0;border-radius:9px;font-size:12px;white-space:nowrap;cursor:pointer}
-.pm-cats button[aria-pressed=true]{color:#17212d;background:#ffd447;font-weight:750}
+.pm-cats button[aria-pressed=true]{color:var(--accent-ink);background:var(--accent);font-weight:750}
 .pm-filters select{width:100%;height:100%;min-width:0;min-height:0;margin:0;padding:6px 24px 6px 8px;color:#eef4fb;background-color:rgba(11,15,20,.93);border:1px solid rgba(255,255,255,.18);border-radius:12px;box-shadow:0 4px 15px rgba(0,0,0,.24);font-size:12px;text-overflow:ellipsis}
 .pm-count{display:inline-flex;align-items:center;justify-content:center;min-width:38px;padding:0 8px;color:#eef4fb;background:rgba(11,15,20,.93);border:1px solid rgba(255,255,255,.18);border-radius:11px;box-shadow:0 4px 15px rgba(0,0,0,.24);font-family:var(--font-num);font-size:12px;font-weight:700;white-space:nowrap}
-.pm-res{max-height:min(54dvh,470px);overflow:hidden;display:flex;flex-direction:column;color:#e8eef7;background:rgba(13,19,29,.98);border:1px solid rgba(120,160,220,.32);border-radius:15px;box-shadow:0 13px 30px rgba(0,0,0,.46)}
-.pm-res-h{display:flex;align-items:center;justify-content:space-between;min-height:42px;padding:6px 8px 6px 14px;border-bottom:1px solid rgba(120,160,220,.2);font-weight:700}
-.pm-x{width:34px;height:34px;min-height:0;padding:0;color:#b8c8da;background:transparent;border:0;border-radius:9px;font-size:16px;cursor:pointer}
-.pm-res-l{overflow-y:auto;overscroll-behavior:contain}
-.pm-res-l button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:58px;padding:9px 13px;color:#e8eef7;background:transparent;border:0;border-bottom:1px solid rgba(120,160,220,.14);text-align:left;cursor:pointer}
-.pm-res-l button:hover,.pm-res-l button:focus-visible{background:rgba(255,212,71,.1);outline:none}
-.pm-res-l button>span{display:grid;gap:3px;min-width:0}
-.pm-res-l b,.pm-res-l span small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pm-res-l span small{color:#a9b8ca;font-size:12px}
-.pm-res-l button>small{flex:0 0 auto;color:#ffd447;font-weight:700}
-.pm-res-none{margin:0;padding:15px;color:#b9c7d8}
-.pm-msg{position:absolute;z-index:5;top:110px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);padding:9px 12px;color:#fff;background:rgba(13,19,29,.94);border-radius:10px;box-shadow:0 5px 16px rgba(0,0,0,.32);text-align:center;font-size:13px}
-.pm-map.withtools .pm-msg{top:160px}
+.pm-msg{position:absolute;z-index:5;top:64px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);padding:9px 12px;color:#fff;background:rgba(13,19,29,.94);border-radius:10px;box-shadow:0 5px 16px rgba(0,0,0,.32);text-align:center;font-size:13px}
+.pm-map.withtools .pm-msg{top:112px}
 .pm-sheet{position:absolute;z-index:6;left:0;right:0;bottom:0;width:min(580px,100%);max-height:min(69dvh,620px);margin:0 auto;padding:15px 14px 14px;overflow-y:auto;overscroll-behavior:contain;color:#e8eef7;background:linear-gradient(rgba(20,28,43,.99),rgba(11,16,26,.99));border:1px solid rgba(120,160,220,.34);border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -8px 34px rgba(0,0,0,.52)}
 .pm-sheet-h{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:10px}
 .pm-sheet-h h2{margin:7px 0 2px;font-size:clamp(18px,4vw,23px);line-height:1.18;text-transform:none;letter-spacing:0;color:#fff}
@@ -391,14 +377,14 @@ body:has(#tab-tools:not([hidden]) #pm-box),body:has(#tab-tools:not([hidden]) #fx
 .pm-sheet dl{margin:14px 0 0}
 .pm-dr{display:grid;grid-template-columns:minmax(105px,.7fr) minmax(0,1fr);gap:9px;padding:9px 0;border-top:1px solid rgba(120,160,220,.16)}
 .pm-dr dt{color:#9fb0c7} .pm-dr dd{margin:0;text-align:right;white-space:pre-line;overflow-wrap:anywhere}
-.pm-sheet .pm-note{margin:12px 0 0;padding:9px 11px;color:#ffe79a;background:rgba(255,212,71,.1);border:1px solid rgba(255,212,71,.24);border-radius:10px;font-size:12px;white-space:pre-line}
+.pm-sheet .pm-note{margin:12px 0 0;padding:9px 11px;color:#ffc080;background:rgba(255,138,0,.1);border:1px solid rgba(255,138,0,.28);border-radius:10px;font-size:12px;white-space:pre-line}
 .pm-go{display:flex;justify-content:flex-end;margin-top:14px}
-.pm-go a{min-width:126px;padding:11px 16px;border-radius:10px;text-align:center;text-decoration:none;color:#17212d;background:#ffd447;font-weight:800}
+.pm-go a{min-width:126px;padding:11px 16px;border-radius:10px;text-align:center;text-decoration:none;color:var(--accent-ink);background:var(--accent);font-weight:800}
 .pm-attr{position:absolute;z-index:3;bottom:2px;left:5px;margin:0;padding:2px 5px;color:#33414e;background:rgba(255,255,255,.84);border-radius:4px;font-size:10px}
 @media (min-width:621px){
   .pm-ui{top:12px;left:12px;right:12px;gap:8px}
-  .pm-search{grid-template-columns:minmax(0,1fr) 46px;height:46px} .pm-locbtn{width:46px;height:46px}
-  .pm-filters{display:flex;grid-auto-rows:auto;height:42px;gap:7px} .pm-filters select{width:auto;flex:0 0 auto;font-size:14px} .pm-filters.t select{flex:1 1 auto}
+  .pm-filters .pm-locbtn{width:42px;height:42px}
+  .pm-filters{height:42px;gap:7px} .pm-filters select{font-size:14px}
   .pm-cats button{padding:6px 10px;font-size:14px} .pm-count{font-size:13px}
   .pm-sheet{left:12px;right:12px;bottom:12px;width:min(580px,calc(100% - 24px));max-height:min(65dvh,650px);padding:16px;border-bottom:1px solid rgba(120,160,220,.34);border-radius:20px}
   .pm-sheet dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
@@ -850,7 +836,7 @@ input[type=text],input[type=number],input[type=date],select,textarea{background:
 .fx-row{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:6px;align-items:center}
 .fx-sq{display:grid;place-items:center;width:40px;height:40px;min-height:0;min-width:0;padding:0;color:#eef4fb;background:rgba(11,15,20,.93);border:1px solid rgba(255,255,255,.18);border-radius:11px;box-shadow:0 4px 15px rgba(0,0,0,.24);cursor:pointer}
 .fx-sq svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.fx-sq.add{color:#17212d;background:#ffd447;border-color:#ffd447;font-size:24px;font-weight:700;line-height:1}
+.fx-sq.add{color:var(--accent-ink);background:var(--accent);border-color:var(--accent);font-size:24px;font-weight:700;line-height:1}
 .fx-sq.loading svg{animation:pm-pulse .85s ease-in-out infinite alternate}
 .fx-in{position:relative;display:flex;align-items:center;gap:8px;min-width:0;height:40px;padding:0 6px 0 10px;color:#17212d;background:rgba(255,255,255,.96);border:2px solid transparent;border-radius:12px;box-shadow:0 4px 15px rgba(0,0,0,.24)}
 .fx-row.on .fx-in{border-color:#17212d}
@@ -6082,7 +6068,7 @@ h2.tbh svg{color:#E5484D}
   function pmMsg(t){ var m=$('pm-msg'); if(m){ m.textContent=t||''; m.hidden=!t; } }
   function renderPM(el,kind){
     var P=S.pm, web=!!FX_CFG;
-    if(P.kind!==kind){ pmDrop(); P.kind=kind; P.q=''; }
+    if(P.kind!==kind){ pmDrop(); P.kind=kind; } P.q=''; P.rst='all'; /* no search or status filter any more (Matt, 8 Dec 2026) */
     if(!web){
       el.innerHTML=toolHead()+'<div class="card empty"><b>'+(kind==='ranks'?'Taxi ranks':'Toilets')+' map</b>The map works on the Cab Books website. Inside Claude it cannot reach the map or the '+(kind==='ranks'?'TfL rank':'toilets')+' data.</div>';
       return;
@@ -6092,19 +6078,16 @@ h2.tbh svg{color:#E5484D}
     pmDrop(); el.setAttribute('data-pm',pmKey);
     var R=kind==='ranks';
     var h='<div class="pm-map'+(S.toolSolo?'':' withtools')+'" id="pm-box"><div id="pm-map"></div><div class="pm-ui">'
-      +(S.toolSolo?'':'<div class="pm-tools">'+toolNav()+'</div>')
-      +'<div class="pm-search"><label class="pm-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>'
-      +'<input type="search" id="pm-q" autocomplete="off" enterkeyhint="search" placeholder="'+(R?'Rank, street, station or reference':'Toilet, venue, street or borough')+'" aria-label="'+(R?'Search taxi ranks':'Search toilets')+'" value="'+esc(P.q)+'"></label>'
-      +'<button type="button" class="pm-locbtn" id="pm-loc" aria-label="'+(R?'Find nearest taxi ranks':'Find nearest toilets')+'" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>';
+      +(S.toolSolo?'':'<div class="pm-tools">'+toolNav()+'</div>');
+    var LOC='<button type="button" class="pm-locbtn" id="pm-loc" aria-label="'+(R?'Find nearest taxi ranks':'Find nearest toilets')+'" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>';
     if(R){
       h+='<div class="pm-filters"><div class="pm-cats" role="group" aria-label="Rank type">'+[['all','All'],['rest','Rest ranks'],['refreshment','Refreshment']].map(function(c){ return '<button type="button" data-pmcat="'+c[0]+'" aria-pressed="'+(P.rcat===c[0])+'">'+c[1]+'</button>'; }).join('')+'</div>'
-        +'<select id="pm-st" aria-label="Rank status">'+[['all','All'],['active','Active'],['suspended','Suspended']].map(function(o){ return '<option value="'+o[0]+'"'+(P.rst===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select>'
-        +'<output class="pm-count" id="pm-count" aria-live="polite"></output></div>';
+        +'<output class="pm-count" id="pm-count" aria-live="polite"></output>'+LOC+'</div>';
     } else {
       h+='<div class="pm-filters t"><select id="pm-tf" aria-label="Filter toilets">'+PM_T_FILTERS.map(function(o){ return '<option value="'+o[0]+'"'+(P.tf===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select>'
-        +'<output class="pm-count" id="pm-count" aria-live="polite"></output></div>';
+        +'<output class="pm-count" id="pm-count" aria-live="polite"></output>'+LOC+'</div>';
     }
-    h+='<section id="pm-res" class="pm-res" aria-label="Search results" hidden></section></div>'
+    h+='</div>'
       +'<div class="pm-msg" id="pm-msg" role="status">Loading the map…</div>'
       +'<section id="pm-detail" class="pm-sheet" aria-label="'+(R?'Taxi rank details':'Toilet details')+'" hidden></section>'
       +'<p class="pm-attr">'+(R?'Taxi rank data: <a href="https://gis-tfl.opendata.arcgis.com/datasets/taxi-ranks/" target="_blank" rel="noopener">Transport for London</a>':'Toilets: Toilet Map, © OpenStreetMap, London councils, TfL')+'</p></div>';
@@ -6136,7 +6119,7 @@ h2.tbh svg{color:#E5484D}
   function pmLayers(m,kind){
     m.addSource('pm-pts',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     m.addSource('pm-sel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-    m.addLayer({id:'pm-sel',type:'circle',source:'pm-sel',paint:{'circle-color':'rgba(255,212,71,0.22)','circle-radius':18,'circle-stroke-color':'#17212d','circle-stroke-width':3}});
+    m.addLayer({id:'pm-sel',type:'circle',source:'pm-sel',paint:{'circle-color':'rgba(255,138,0,0.25)','circle-radius':18,'circle-stroke-color':'#17212d','circle-stroke-width':3}});
     var colour=kind==='ranks'
       ?['case',['==',['get','status'],'suspended'],'#ff6b6b',['in',['get','category'],['literal',['rest','refreshment']]],'#48cf7b','#ffd447']
       :['case',['==',['get','status'],'reported_closed'],'#ff6b6b',['in',['get','access'],['literal',['customers','ticket','permission']]],'#c2a1ff',['==',['get','category'],'community'],'#48cf7b','#ffd447'];

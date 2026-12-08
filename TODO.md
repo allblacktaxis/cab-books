@@ -34,6 +34,7 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [x] Ranks and Toilets: map fills the screen above the bottom bar, search, filters and count float on top, details slide up from the bottom. Uses the taxi-knowledge London map (Cloudflare map-tiles-v4) and falls back to the GB map if Cloudflare says no. Live 7 Dec.
 - [x] Fares: same full-screen map, laid out like TaxiTracker's fare calculator (address rows on the map, fare panel pulls up from the bottom), on a fresh Great Britain map (7 Dec). Live 7 Dec.
 - [x] Fresh GB map: built 7 Dec from OpenStreetMap (UK extract via the OpenStreetMap France mirror, as Geofabrik refuses cloud computers) with Planetiler 0.10.2, uploaded to Cloudflare R2 `allblacktaxis-map-tiles` as `gb-map-tiles-v1.pmtiles` (1.7 GB, zoom 0–14). For a rebuild, use a new name (v2) so phones don't keep old tiles.
+- [x] Ranks, Toilets and Fares (8 Dec): yellow buttons now Cab Books orange; search box gone from Ranks and Toilets; Ranks has no Active/Suspended filter; find-me button sits at the right of the filter row. On branch `claude/sharp-mayer-mkg73h` until Matt says "deploy".
 
 ## Waiting on Marcin
 - [x] Cloudflare: add `https://cabbooks.allblacktaxis.co.uk` to the CORS allowed websites on the R2 bucket `allblacktaxis-map-tiles` (map-tiles-v4). Done by Matt 7 Dec.
