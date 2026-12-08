@@ -555,6 +555,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)}
 .tnrow .tnt .l{font-size:11px;color:var(--muted)}
 .tnrow.soon .tnt .n{color:var(--accent)}
 .tnrow .tnb{flex:1;min-width:0;font-size:14px} .tnrow .tnb b{font-size:15px}
+html.kbd nav.tabs{display:none!important}
 .tabs button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tabs button.barlift{transform-origin:center;z-index:3;position:relative;box-shadow:0 6px 16px #000a!important;outline:2px solid var(--accent);outline-offset:-2px;transition:none}
 .tabs.barediting button:not(.barlift){transition:transform .12s}
@@ -6934,6 +6935,15 @@ h2.tbh svg{color:#E5484D}
   $('ru-cat').innerHTML=EXPCATS.map(function(x){return '<option>'+x+'</option>'}).join(''); resetRuleForm();
   $('ru-save').addEventListener('click',saveRule); $('ru-cancel').addEventListener('click',function(){ resetRuleForm(); $('ru-form').open=false; });
   $('j-save').addEventListener('click',saveJob); $('e-add').addEventListener('click',saveExpense);
+  /* Android phones shrink the page when the keyboard opens, so the bottom menu rode up on top of the keyboard.
+     Hide the menu while a typing field has focus on a phone, and bring it back when typing ends (Matt, 8 Dec 2026). */
+  (function(){
+    var TYPED=/^(text|search|email|number|tel|url|password)$/i, t=null;
+    function typing(el){ return el&&((el.tagName==='INPUT'&&TYPED.test(el.type||'text'))||el.tagName==='TEXTAREA'||el.isContentEditable); }
+    function phone(){ return window.matchMedia('(max-width:959px)').matches&&window.matchMedia('(pointer:coarse)').matches; }
+    document.addEventListener('focusin',function(ev){ if(typing(ev.target)&&phone()){ clearTimeout(t); document.documentElement.classList.add('kbd'); } });
+    document.addEventListener('focusout',function(){ clearTimeout(t); t=setTimeout(function(){ if(!typing(document.activeElement)) document.documentElement.classList.remove('kbd'); },150); });
+  })();
   /* Tapping Fare (or Tip) brings that row to the top of the screen, so Save job shows above the keyboard (Matt, 3 Nov 2026). */
   function fareToTop(){
     var row=$('j-amt').closest('.field'); row=row&&row.parentElement||row; if(!row) return;
