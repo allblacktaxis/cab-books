@@ -5266,12 +5266,18 @@ h2.tbh svg{color:#E5484D}
     if(pref==='shortest') return fxCandidate(wps,'short');
     return Promise.all([fxCandidate(wps,'short'),fxCandidate(wps,'balanced')]).then(function(r){ return r[1].durationSeconds<r[0].durationSeconds?r[1]:r[0]; });
   }
-  /* Address search: TaxiTracker's GB search (postcodes, streets, places, landmarks). */
-  function fxSearch(q,bias,signal){
-    var url='https://taxitrackermap.allblacktaxis.co.uk/search/v1/?q='+encodeURIComponent(q)+'&limit=8'+(bias?'&lat='+bias.lat+'&lon='+bias.lon:'');
+  /* Address search: our own GB search at search.allblacktaxis.co.uk (postcodes, streets, places,
+     landmarks and house numbers), shared with the satnav (Marcin, 9 Dec 2026). If it doesn't answer,
+     or answers with an error, TaxiTracker's search (the same kind of search) is asked instead. */
+  var FX_SEARCH=['https://search.allblacktaxis.co.uk/v1/','https://taxitrackermap.allblacktaxis.co.uk/search/v1/'];
+  function fxSearchAt(base,q,bias,signal){
+    var url=base+'?q='+encodeURIComponent(q)+'&limit=8'+(bias?'&lat='+(+bias.lat).toFixed(5)+'&lon='+(+bias.lon).toFixed(5):'');
     return fetch(url,{headers:{Accept:'application/json'},signal:signal}).then(function(r){ return r.json().catch(function(){return {}}).then(function(d){
       if(!r.ok||d.ok!==true||!Array.isArray(d.results)) throw new Error(d.error||'Search failed');
       return d.results.filter(function(x){ return isFinite(Number(x.lat))&&isFinite(Number(x.lon)); }); }); });
+  }
+  function fxSearch(q,bias,signal){
+    return fxSearchAt(FX_SEARCH[0],q,bias,signal).catch(function(e){ if(signal&&signal.aborted) throw e; return fxSearchAt(FX_SEARCH[1],q,bias,signal); });
   }
 
   /* Map: MapLibre with TaxiTracker's hosted GB map and its Knowledge-style look. */
@@ -5384,7 +5390,7 @@ h2.tbh svg{color:#E5484D}
       +'<div class="seg" role="group" aria-label="Route"><button type="button" data-fxpref="shortest" aria-pressed="'+(F.pref==='shortest')+'">Shortest</button><button type="button" data-fxpref="quickest" aria-pressed="'+(F.pref==='quickest')+'">Quickest</button></div>'
       +'<div id="fx-out"></div>'
       /* Credits the licences ask for: OS Open Names (Open Government Licence) for search, Geoapify for routes (Matt, 8 Dec 2026: in the panel is enough). */
-      +'<p class="fx-credit">Search data: <a href="https://www.ordnancesurvey.co.uk/products/os-open-names" target="_blank" rel="noopener">OS Open Names</a>, contains OS data © Crown copyright · Routing powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a></p>'
+      +'<p class="fx-credit">Search data: <a href="https://www.ordnancesurvey.co.uk/products/os-open-names" target="_blank" rel="noopener">OS Open Names</a>, contains OS data © Crown copyright; places and house numbers © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · Routing powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a></p>'
       +'</div></section></div></div>';
     el.innerHTML=h;
     fxBind(el);
@@ -5434,7 +5440,7 @@ h2.tbh svg{color:#E5484D}
       fxSearch(q,fxBias(i),ctl.signal).then(function(res){
         if(ctl.signal.aborted) return; var b=$('fx-sug-'+i); if(!b) return;
         b._res=res; b.setAttribute('data-for',i);
-        b.innerHTML=res.length?res.map(function(r,k){ return '<button type="button" data-fxpick="'+k+'"><span>'+esc(r.displayName||r.name)+'</span><small>'+esc(r.type==='poi'?(r.category||'Place'):(r.type||'Location'))+'</small></button>'; }).join(''):'<div class="fx-none">No matches. Try a postcode, or tap the map.</div>';
+        b.innerHTML=res.length?res.map(function(r,k){ return '<button type="button" data-fxpick="'+k+'"><span>'+esc(r.displayName||r.name)+'</span><small>'+esc(r.type==='poi'?(r.category||'Place'):r.type==='address'?(r.estimated?'House number (approximate)':'House number'):(r.type||'Location'))+'</small></button>'; }).join(''):'<div class="fx-none">No matches. Try a postcode, or tap the map.</div>';
         b.hidden=false;
       }).catch(function(){ if(ctl.signal.aborted) return; var b=$('fx-sug-'+i); if(b){ b.innerHTML='<div class="fx-none">Search isn’t answering. Tap the map instead.</div>'; b.hidden=false; } });
     },320);
