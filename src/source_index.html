@@ -4232,11 +4232,7 @@ h2.tbh svg{color:#E5484D}
   }
   function shStop(){
     var x=shOpen(); if(!x) return;
-    var now=Date.now(), e=now;
-    if(now-x.s>14*3600000){
-      var jt=shJobsToday(shDay(x.s)).filter(function(t){return t>x.s&&t<now}), last=jt.length?jt[jt.length-1]:null;
-      if(last&&confirm('This shift has been running '+shHM(now-x.s)+'. Did you forget to stop it?\n\nOK = stop at your last job ('+shClock(last)+')   Cancel = stop now')) e=last;
-    }
+    var e=Date.now(); /* No 14-hour question any more: a forgotten shift stops itself after 4 hours with no job (Matt, 10 Dec). */
     x.e=e; shSave('Shift stopped · '+shHM(e-x.s));
   }
   /* Forgot to press Stop (Matt, 10 Dec): after 4 hours with no job the shift stops at the last job (or at its start if
