@@ -4304,7 +4304,7 @@ h2.tbh svg{color:#E5484D}
     if(x&&onT) info='<b>Working since '+shClock(x.s)+'</b> · <span id="sh-live" class="num">'+shHM(ms)+'</span>';
     else if(ms) info='<b class="num">'+shHM(ms)+'</b> worked';
     else info=onT?'Tap Start when you start work':'No hours recorded';
-    if(ms>=30*60000){ var g=shTaken(d,true); if(g>0) info+=' · <b class="num">'+gbp0.format(g/(ms/3600000))+'</b> an hour after fees'; }
+    if(ms>=30*60000){ var g=shTaken(d,true); if(g>0) info+=' · <b id="sh-rate" class="num" data-g="'+g+'">'+gbp0.format(g/(ms/3600000))+'</b> an hour after fees'; }
     h+='<div class="shinfo">'+info+'</div><button class="linkbtn" type="button" data-sh="edit">'+(S.shEdit?'Done':'Edit times')+'</button></div>';
     if(S.shEdit){
       h+='<div class="shedit">';
@@ -4334,7 +4334,7 @@ h2.tbh svg{color:#E5484D}
       if(b.getAttribute('data-arm')!=='1'){ b.setAttribute('data-arm','1'); b.textContent='Tap again to remove'; return; }
       S.shifts.splice(+b.getAttribute('data-shdel'),1); shSave('Removed'); }); });
   }
-  setInterval(function(){ var l=$('sh-live'), x=shOpen(); if(l&&x){ var ms=shOn(shDay(x.s)).reduce(function(a,y){return a+shLen(y)},0); l.textContent=shHM(ms); } },30000);
+  setInterval(function(){ var l=$('sh-live'), x=shOpen(); if(l&&x){ var ms=shOn(shDay(x.s)).reduce(function(a,y){return a+shLen(y)},0); l.textContent=shHM(ms); var r=$('sh-rate'), g=r&&+r.getAttribute('data-g'); if(g&&ms>0) r.textContent=gbp0.format(g/(ms/3600000)); } },30000); /* £ an hour falls as the clock runs, not only when a job is added (Matt, 10 Dec). */
 
   /* Reports card: hours and £ per hour. Only days with recorded hours count. */
   var SH_SLOTS=[[5,'5–8am'],[8,'8–11am'],[11,'11am–2pm'],[14,'2–5pm'],[17,'5–8pm'],[20,'8–11pm'],[23,'11pm–2am'],[26,'2–5am']];

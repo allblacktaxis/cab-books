@@ -4,6 +4,7 @@ Read this at the start. Tick off (`[x]`) what you finish, and add anything new M
 Before adding an item, check the code and git log so nothing already done is listed.
 
 ## To check on the live app
+- [ ] £ an hour on Today (fixed 10 Dec, waiting for "deploy"): while a shift is running it now goes down as time passes, not only when a job is added. Before, it froze at the figure from the last job (e.g. £40 when it should be £31).
 - [ ] Fares address search (9 Dec): now uses only our own search (search.allblacktaxis.co.uk). Try a postcode, a street, a place and a house number such as "10 Downing Street": house numbers show "House number" under them.
 - [ ] Full-screen Fares (7 Dec): streets show (new GB map), type or tap two places, the fare panel pulls up, Shortest/Quickest, extras, Copy a quote and Add as a job all work; try a journey outside London.
 - [ ] Full-screen Ranks and Toilets maps (7 Dec): the London map shows streets, search finds a rank, tapping one slides details up, "find me" works, and on a computer the map sits beside the side bar.
