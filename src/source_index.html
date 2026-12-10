@@ -4250,7 +4250,7 @@ h2.tbh svg{color:#E5484D}
     if(x&&onT) info='<b>Working since '+shClock(x.s)+'</b> · <span id="sh-live" class="num">'+shHM(ms)+'</span>';
     else if(ms) info='<b class="num">'+shHM(ms)+'</b> worked';
     else info=onT?'Tap Start when you start work':'No hours recorded';
-    if(ms>=30*60000){ var g=shTaken(d,true); if(g>0) info+=' · <b id="sh-rate" class="num" data-g="'+g+'">'+gbp0.format(g/(ms/3600000))+'</b> an hour after fees'; }
+    if(ms>=30*60000){ var g=shTaken(d,true); if(g>0) info+=' · <b id="sh-rate" class="num" data-g="'+g+'">'+gbp0.format(g/(ms/3600000))+'</b>/h after fees'; }
     h+='<div class="shinfo">'+info+'</div><button class="linkbtn" type="button" data-sh="edit">'+(S.shEdit?'Done':'Edit times')+'</button></div>';
     if(S.shEdit){
       h+='<div class="shedit">';
