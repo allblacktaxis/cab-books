@@ -3029,7 +3029,7 @@ h2.tbh svg{color:#E5484D}
     if(!$('d-label')) return;
     $('d-label').textContent=dayLabel(S.day); $('d-date').value=S.day;
     var sm=$('d-summary'), jb=$('d-jobs'), ex=$('d-exp');
-    var shb=$('d-shift'); if(shb){ shb.innerHTML=shBox(); shWire(shb); }
+    shAuto(); var shb=$('d-shift'); if(shb){ shb.innerHTML=shBox(); shWire(shb); }
     var wb=$('d-wk'); if(wb){ wb.innerHTML=wkBox(); var wd=wb.querySelector('details'); if(wd) wd.addEventListener('toggle',function(){ S.wkOpen=wd.open; }); Array.prototype.forEach.call(wb.querySelectorAll('[data-wkplan]'),function(b){ b.addEventListener('click',openPlan); }); }
     if(!S.db){ sm.innerHTML='<div class="empty"><b>Sign in to see your figures</b>Sign in to Cab Books to see your figures.</div>'; jb.hidden=true; ex.innerHTML=''; return; }
     if(!S.loaded.entries||!S.loaded.months){ sm.innerHTML='<div class="empty">Loading…</div>'; return; }
@@ -3274,6 +3274,7 @@ h2.tbh svg{color:#E5484D}
     S.vj={open:false,text:'',items:[]}; vjRender();
     var nj=ws.filter(function(d){return d.kind==='fare'}).length, ne=ws.length-nj;
     toast('Saved '+[nj?nj+' job'+(nj===1?'':'s'):'',ne?ne+' cost'+(ne===1?'':'s'):''].filter(Boolean).join(' and ')+(gc?' (no Gett cash fee: edit those jobs to add it)':''));
+    if(nj&&!S.practice) shAfterJob();
     Promise.all(wr).catch(function(e){ S.vj=keep; S.vj.open=true; vjRender(); fail(e); });
   }
   document.addEventListener('click',function(ev){
@@ -3388,6 +3389,7 @@ h2.tbh svg{color:#E5484D}
     if(old?old.demo:S.practice) data.demo=true;
     if(old){ data.src=old.src||'manual'; data.ts=old.ts||data.ts; ref=S.db.collection('entries').doc(S.editId); } else ref=S.db.collection('entries').doc();
     $('j-save').disabled=true;
+    if(!old&&!data.demo) shAfterJob();
     /* Extras tapped on a new job (drop-off, parking) are also costs you paid: add each as an expense.
        Saved as not-cash, so once your bank import covers the day the bank's own line replaces it. */
     var exAuto=[]; if(!old){ Object.keys(S.exPick||{}).forEach(function(i){ var a=Math.round((+S.exPick[i]||0)*100)/100; if(a>0) exAuto.push({n:(S.exName&&S.exName[i])||'Extra',a:a}); }); }
@@ -4291,6 +4293,24 @@ h2.tbh svg{color:#E5484D}
     }
     x.e=e; shSave('Shift stopped · '+shHM(e-x.s));
   }
+  /* Forgot to press Stop (Matt, 10 Dec): after 4 hours with no job the shift stops at the last job (or at its start if
+     there were none). Works when the app is opened later too. Edit times can change it. */
+  var SH_IDLE=4*3600000;
+  function shAuto(){
+    var x=shOpen(); if(!x||!S.db||!S.loaded||!S.loaded.entries||!S.loaded.settings) return;
+    var now=Date.now(), last=x.s;
+    (S.entries||[]).forEach(function(e){ if(e.kind!=='fare') return; var t=jobMs(e); if(t!=null&&t>last&&t<=now) last=t; });
+    if(now-last<SH_IDLE) return;
+    x.e=last; x.auto=true; shSave('Shift stopped automatically at '+shClock(last)+': 4 hours with no job');
+  }
+  /* A job added after an automatic stop: carry on the same shift (the wait counts as work) or start a new one. */
+  function shAfterJob(){
+    var now=Date.now(); if(S.day!==shDay(now)||shOpen()) return;
+    var x=S.shifts[S.shifts.length-1]; if(!x||!x.auto||!x.e||now<=x.e||now-x.e>16*3600000) return;
+    delete x.auto;
+    if(confirm('Your shift stopped automatically at '+shClock(x.e)+' (4 hours with no job).\n\nOK = carry on the same shift, no break\nCancel = start a new shift from now')){ x.e=null; shSave('Shift carried on from '+shClock(x.s)); }
+    else { S.shifts.push({s:now,e:null}); shSave('New shift started at '+shClock(now)); }
+  }
   /* Takings for a work day: fares + extras + tips. net=true takes off commission and card fees – the £ an hour line on Today uses that (Matt + Marcin, 7 Dec). */
   function shTaken(iso,net){ var C=compute(S.entries), g=0; (S.entries||[]).forEach(function(e){ if(workDay(e)!==iso||e.est||e.bonus||e.adj) return; if(e.kind==='tip') g+=+e.amount||0; else if(e.kind==='fare'&&!C.byImp[e.id]) g+=eAmt(e)+(+e.tips||0)-(net?lineFee(e):0); }); return g; }
   function shBox(){
@@ -4304,6 +4324,7 @@ h2.tbh svg{color:#E5484D}
     if(x&&onT) info='<b>Working since '+shClock(x.s)+'</b> · <span id="sh-live" class="num">'+shHM(ms)+'</span>';
     else if(ms) info='<b class="num">'+shHM(ms)+'</b> worked';
     else info=onT?'Tap Start when you start work':'No hours recorded';
+    var la=list[list.length-1]; if(la&&la.auto&&la.e) info+='<br><span class="note">Stopped automatically at '+shClock(la.e)+' (your last job, then 4 hours with no job). Edit times if that’s wrong.</span>';
     if(ms>=30*60000){ var g=shTaken(d,true); if(g>0) info+=' · <b id="sh-rate" class="num" data-g="'+g+'">'+gbp0.format(g/(ms/3600000))+'</b>/h after fees'; }
     h+='<div class="shinfo">'+info+'</div><button class="linkbtn" type="button" data-sh="edit">'+(S.shEdit?'Done':'Edit times')+'</button></div>';
     if(S.shEdit){
@@ -4324,7 +4345,7 @@ h2.tbh svg{color:#E5484D}
         if(e==null&&s>Date.now()){ toast('That start time hasn’t come yet.'); return; }
         S.shifts.push({s:s,e:e}); shSave('Hours added'); }
     }); });
-    function upd(inp,key){ inp.addEventListener('change',function(){ var i=+inp.getAttribute(key==='s'?'data-shs':'data-she'), y=S.shifts[i]; if(!y) return; var iso=shDay(y.s);
+    function upd(inp,key){ inp.addEventListener('change',function(){ var i=+inp.getAttribute(key==='s'?'data-shs':'data-she'), y=S.shifts[i]; if(!y) return; var iso=shDay(y.s); delete y.auto;
       if(key==='s'){ var s=shAt(iso,inp.value); if(s==null){ toast('Put in a start time.'); return; } y.s=s; if(y.e&&y.e<=y.s) y.e+=864e5; }
       else { var e=shAt(iso,inp.value); if(e==null){ y.e=null; if(S.shifts.filter(function(z){return !z.e}).length>1){ toast('Only one shift can be running.'); y.e=Date.now(); } } else { if(e<=y.s) e+=864e5; y.e=e; } }
       shSave('Saved'); }); }
@@ -4334,7 +4355,7 @@ h2.tbh svg{color:#E5484D}
       if(b.getAttribute('data-arm')!=='1'){ b.setAttribute('data-arm','1'); b.textContent='Tap again to remove'; return; }
       S.shifts.splice(+b.getAttribute('data-shdel'),1); shSave('Removed'); }); });
   }
-  setInterval(function(){ var l=$('sh-live'), x=shOpen(); if(l&&x){ var ms=shOn(shDay(x.s)).reduce(function(a,y){return a+shLen(y)},0); l.textContent=shHM(ms); var r=$('sh-rate'), g=r&&+r.getAttribute('data-g'); if(g&&ms>0) r.textContent=gbp0.format(g/(ms/3600000)); } },60000); /* £ an hour falls as the clock runs, not only when a job is added (Matt, 10 Dec). */
+  setInterval(function(){ shAuto(); var l=$('sh-live'), x=shOpen(); if(l&&x){ var ms=shOn(shDay(x.s)).reduce(function(a,y){return a+shLen(y)},0); l.textContent=shHM(ms); var r=$('sh-rate'), g=r&&+r.getAttribute('data-g'); if(g&&ms>0) r.textContent=gbp0.format(g/(ms/3600000)); } },60000); /* £ an hour falls as the clock runs, not only when a job is added (Matt, 10 Dec). */
 
   /* Reports card: hours and £ per hour. Only days with recorded hours count. */
   var SH_SLOTS=[[5,'5–8am'],[8,'8–11am'],[11,'11am–2pm'],[14,'2–5pm'],[17,'5–8pm'],[20,'8–11pm'],[23,'11pm–2am'],[26,'2–5am']];
