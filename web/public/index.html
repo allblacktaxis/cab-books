@@ -1303,7 +1303,6 @@ h2.tbh svg{color:#E5484D}
   <button type="button" data-tab="tools" data-sub="toilets" data-bar="toilets" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21zM8.5 8l1 4 1-3 1 3 1-4M14 8h2v4"/></svg><span>Toilets</span></button>
   <button type="button" data-tab="tools" data-sub="tube" data-bar="tube" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM3 12h18"/></svg><span>Tube</span></button>
   <button type="button" data-tab="tools" data-sub="trains" data-bar="trains" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V6c0-2 2.5-3 7-3s7 1 7 3v10c0 1.1-.9 2-2 2H7c-1.1 0-2-.9-2-2zM5 11h14M8 21l2-3M16 21l-2-3"/></svg><span>Trains</span></button>
-  <button type="button" data-tab="tools" data-sub="eurostar" data-bar="eurostar" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15c0-4 4-8 11-8h3a4 4 0 0 1 4 4v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 13h18M7 21l2-4M17 21l-2-4"/></svg><span>Eurostar</span></button>
   <button type="button" data-tab="import"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Import</span></button>
 </nav>
 <div id="signin" hidden role="dialog" aria-modal="true" aria-labelledby="si-t">
@@ -5574,6 +5573,9 @@ h2.tbh svg{color:#E5484D}
      live departure boards via /.netlify/functions/opendata?d=rail, which needs RAIL_API_KEY set in
      Netlify (Marcin's TaxiTracker key or our own). Refreshes every minute. Website only for counts. */
   S.tr={data:null,err:'',busy:false,at:0,open:null};
+  S.trView=lsGet('cb-tr-view')==='es'?'es':'term'; /* Trains has two views: London terminals and Eurostar (Matt, 12 Dec) */
+  function trBack(){ return '<button type="button" class="btn ghost" data-trview="term" style="margin:0">‹ All London terminals</button>'; }
+  function trViewSeg(){ return '<div class="seg" role="group" aria-label="Which trains" style="margin:0">'+[['term','London terminals'],['es','Eurostar']].map(function(v){ return '<button type="button" data-trview="'+v[0]+'" aria-pressed="'+(S.trView===v[0])+'">'+v[1]+'</button>'; }).join('')+'</div>'; }
   var TR_ST=[['Charing Cross','CHX','london-charing-cross'],['Euston','EUS','london-euston'],['Fenchurch Street','FST','london-fenchurch-street'],["King's Cross",'KGX','london-kings-cross'],['Liverpool Street','LST','london-liverpool-street'],['London Bridge','LBG','london-bridge'],['Marylebone','MYB','london-marylebone'],['Paddington','PAD','london-paddington'],['St Pancras','STP','london-st-pancras-international'],['Victoria','VIC','london-victoria'],['Waterloo','WAT','london-waterloo']];
   /* Cancellations window: 30 min, 1 hour (standard) or 2 hours, chosen by the driver on Trains or in Alerts (Matt + Marcin, 7 Dec).
      The server reads 2 hours of departures; we count the cancelled trains leaving within the chosen window. */
@@ -5592,7 +5594,8 @@ h2.tbh svg{color:#E5484D}
       .then(function(){ T.busy=false; T.at=Date.now(); if(S.tab==='tools'&&S.tool==='trains') renderTools(); alRender(); });
   }
   function renderTrains(el){
-    var T=S.tr; if(FX_CFG) trLoad(false);
+    if(S.trView==='es'){ renderEurostar(el); return; }
+    var T=S.tr; if(FX_CFG){ trLoad(false); esLoad(false); }
     var notSet=T.err==='not_set_up', h=toolHead()+'<div class="card">';
     h+='<div class="cardhead"><h2 class="trh"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 10h14M9 20l-2 2M15 20l2 2M8 16l-1.5 4h11L16 16"/><circle cx="9" cy="13" r=".6" fill="currentColor"/><circle cx="15" cy="13" r=".6" fill="currentColor"/></svg>National Rail \u00b7 London terminals</h2>'+(FX_CFG?'<button type="button" class="iconbtn" id="tr-ref" aria-label="Refresh" title="Refresh">↻</button>':'')+'</div>';
     h+='<p class="note" style="margin:0 0 6px">'+(!FX_CFG?'Tap a station for its live departures. Cancellation counts work on the Cab Books website.'
@@ -5607,6 +5610,7 @@ h2.tbh svg{color:#E5484D}
       var open=T.open===st[1]&&n>0;
       h+='<div class="tr-st"><a href="https://www.nationalrail.co.uk/live-trains/departures/'+st[2]+'/" target="_blank" rel="noopener noreferrer">'+esc(st[0])+'</a>'
         +'<button type="button" class="tr-n '+cls+'" data-trn="'+st[1]+'"'+(n>0?' aria-expanded="'+open+'"':' disabled')+'>'+lbl+(n>0?(open?' ▴':' ▾'):'')+'</button></div>';
+      if(st[1]==='STP'&&FX_CFG&&!notSet){ var es=esSum(); h+='<div class="tr-st"><a href="#" data-trview="es">St Pancras Eurostar</a><button type="button" class="tr-n '+es[1]+'" data-trview="es">'+esc(es[0])+'</button></div>'; }
       if(open) h+='<div class="tr-list">'+trSvc(x).map(function(sv){ return '<div><b>'+esc(sv.time)+'</b> '+esc(sv.destination)+' <span class="note" style="margin:0">· '+esc(sv.operator)+'</span></div>'; }).join('')+'</div>';
     });
     h+='</div><p class="note" style="margin:0">Live running data supplied by National Rail.</p>';
@@ -5615,6 +5619,7 @@ h2.tbh svg{color:#E5484D}
   document.addEventListener('click',function(ev){
     var t=ev.target; if(!t||!t.closest) return; var b;
     if((b=t.closest('[data-trn]'))&&!b.disabled){ var c=b.getAttribute('data-trn'); S.tr.open=S.tr.open===c?null:c; renderTools(); return; }
+    if((b=t.closest('[data-trview]'))){ ev.preventDefault(); S.trView=b.getAttribute('data-trview')==='es'?'es':'term'; lsSet('cb-tr-view',S.trView); renderTools(); return; }
     if(t.id==='tr-ref'||t.closest('#tr-ref')){ trLoad(true); var r=$('tr-ref'); if(r) r.disabled=true; }
   });
   setInterval(function(){ if(S.tab==='tools'&&S.tool==='trains'&&!document.hidden) trLoad(false); },60000);
@@ -5632,7 +5637,7 @@ h2.tbh svg{color:#E5484D}
     fetch('/.netlify/functions/opendata?d=eurostar',{cache:'no-store'}).then(function(r){ return r.json().catch(function(){return {}}).then(function(j){ if(!r.ok||!j||!Array.isArray(j.departures)) throw new Error(j&&j.error||('HTTP '+r.status)); return j; }); })
       .then(function(j){ E.data=j; E.err=''; })
       .catch(function(e){ E.err=e.message||'could not load'; })
-      .then(function(){ E.busy=false; E.at=Date.now(); if(S.tab==='tools'&&S.tool==='eurostar') renderTools(); });
+      .then(function(){ E.busy=false; E.at=Date.now(); if(S.tab==='tools'&&S.tool==='trains') renderTools(); });
   }
   function esState(x){ var e=String(x.expected||''), m=/^\d{1,2}:\d{2}$/.test(e);
     if(x.cancelled||/cancel/i.test(e)) return ['Cancelled','bad'];
@@ -5650,11 +5655,14 @@ h2.tbh svg{color:#E5484D}
     if(past.length) h+='<details style="margin:0 0 4px"><summary class="note" style="margin:0;cursor:pointer">Earlier: '+past.length+' train'+(past.length===1?'':'s')+'</summary>'+past.map(function(x){ return row(x,true); }).join('')+'</details>';
     h+=now.length?now.map(function(x){ return row(x,false); }).join(''):'<p class="note" style="margin:4px 0">No more Eurostar trains in the next three hours.</p>';
     return h; }
+  function esSum(){ var D=S.es.data; if(!D) return [S.es.err?'–':'Checking…','']; var all=(D.arrivals||[]).concat(D.departures||[]).filter(function(x){ return trAhead(x.time)>=-2; });
+    var c=all.filter(function(x){ return esState(x)[0]==='Cancelled'; }).length, l=all.filter(function(x){ return /^Expected/.test(esState(x)[0]); }).length;
+    return c?[c+' cancelled'+(l?', '+l+' late':''),c>=4?'bad':'warn']:l?[l+' running late','low']:[all.length?'All on time':'No trains due','']; }
   function renderEurostar(el){
     var E=S.es;
-    if(!FX_CFG){ el.innerHTML=toolHead()+'<div class="card empty"><b>Eurostar</b>Live Eurostar times work on the Cab Books website. Inside Claude they cannot be reached.</div>'; return; }
+    if(!FX_CFG){ el.innerHTML=toolHead()+'<div class="card">'+trBack()+'</div><div class="card empty"><b>Eurostar</b>Live Eurostar times work on the Cab Books website. Inside Claude they cannot be reached.</div>'; return; }
     esLoad(false);
-    var D=E.data, h=toolHead()+'<div class="card"><div class="cardhead"><h2 class="trh"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15c0-4 4-8 11-8h3a4 4 0 0 1 4 4v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 13h18M7 21l2-4M17 21l-2-4"/></svg>Eurostar · St Pancras</h2><button type="button" class="iconbtn" id="es-ref" aria-label="Refresh" title="Refresh">↻</button></div>';
+    var D=E.data, h=toolHead()+'<div class="card" style="padding:8px 12px">'+trBack()+'</div><div class="card"><div class="cardhead"><h2 class="trh"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15c0-4 4-8 11-8h3a4 4 0 0 1 4 4v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 13h18M7 21l2-4M17 21l-2-4"/></svg>St Pancras Eurostar</h2><button type="button" class="iconbtn" id="es-ref" aria-label="Refresh" title="Refresh">↻</button></div>';
     if(!D){ h+='<p class="note">'+(E.err==='not_set_up'?'Eurostar times start once the National Rail data key is added.':E.err?'Could not load Eurostar times ('+esc(E.err)+'). Tap refresh to try again.':'Loading Eurostar times…')+'</p></div>'; el.innerHTML=h; return; }
     var all=(D.arrivals||[]).concat(D.departures||[]), canc=all.filter(function(x){ return esState(x)[0]==='Cancelled'; }).length, late=all.filter(function(x){ return /^Expected/.test(esState(x)[0]); }).length;
     h+='<p class="note" style="margin:0 0 6px">'+(canc||late?'<b style="color:var(--warn)">'+[canc?canc+' cancelled':'',late?late+' running late':''].filter(Boolean).join(', ')+'.</b> ':'')+'An hour ago to three hours ahead, UK time. Updated '+esc(hm(D.checkedAt))+'.'+(E.err?' (Last refresh failed.)':'')+'</p></div>';
@@ -5664,7 +5672,7 @@ h2.tbh svg{color:#E5484D}
     el.innerHTML=h;
   }
   document.addEventListener('click',function(ev){ var t=ev.target; if(t&&(t.id==='es-ref'||(t.closest&&t.closest('#es-ref')))){ esLoad(true); var b=$('es-ref'); if(b) b.disabled=true; } });
-  setInterval(function(){ if(S.tab==='tools'&&S.tool==='eurostar'&&!document.hidden) esLoad(false); },60000);
+  setInterval(function(){ if(S.tab==='tools'&&S.tool==='trains'&&S.trView==='es'&&!document.hidden) esLoad(false); },60000);
 
   /* ---------- Admin panel (Matt and Marcin, 28 Oct) ----------
      Website only. Shows who has signed up and how they use Cab Books: email, name, sign-up date,
@@ -6277,7 +6285,6 @@ h2.tbh svg{color:#E5484D}
     if(S.tool==='flights'){ renderFlights(el); return; }
     if(S.tool==='tube'){ renderTube(el); return; }
     if(S.tool==='trains'){ renderTrains(el); return; }
-    if(S.tool==='eurostar'){ renderEurostar(el); return; }
     if(S.tool==='ranks'||S.tool==='toilets'){ renderPM(el,S.tool); return; }
     renderFare(el);
   }
@@ -6287,13 +6294,13 @@ h2.tbh svg{color:#E5484D}
      AeroDataBox and caches for 10 minutes for every driver. Inside Claude there is no server,
      so the tool explains that it works on the website. */
   S.tool=lsGet('cb-tool')||'fare'; S.fl={ap:lsGet('cb-fl-ap')||'LCY',term:'',n:40,data:{},err:{},busy:{},hr:null}; /* City Airport first: the one drivers use most (Matt + Marcin, 7 Dec) */
-  var TOOL_TITLES={tonight:'Tonight',fare:'Fare calculator',flights:'Flight arrivals',ranks:'Taxi ranks',toilets:'Toilets',tube:'Tube status',trains:'Train status',eurostar:'Eurostar'};
+  var TOOL_TITLES={tonight:'Tonight',fare:'Fare calculator',flights:'Flight arrivals',ranks:'Taxi ranks',toilets:'Toilets',tube:'Tube status',trains:'Train status'};
   S.toolSolo=false;
   function toolHead(){ return S.toolSolo?'<h1 style="margin:2px 2px 0;font-size:22px;font-weight:700">'+esc(TOOL_TITLES[S.tool]||'Tools')+'</h1>':'<div class="card">'+toolNav()+'</div>'; }
   function toolNav(){
     /* Opened from its own bottom-bar button: a page of its own, just the title (Matt, 28 Oct). */
     if(S.toolSolo) return '<h2 style="margin:0;font-size:19px;text-transform:none;letter-spacing:0;color:var(--ink)">'+esc(TOOL_TITLES[S.tool]||'Tools')+'</h2>';
-    return '<div class="seg toolseg" style="margin:0" role="group" aria-label="Tool">'+[['fare','Fares'],['tonight','Tonight'],['flights','Flights'],['ranks','Ranks'],['toilets','Toilets'],['tube','Tube'],['trains','Trains'],['eurostar','Eurostar']].map(function(t){ return '<button type="button" data-tool="'+t[0]+'" aria-pressed="'+(S.tool===t[0])+'">'+t[1]+'</button>'; }).join('')+'</div>';
+    return '<div class="seg toolseg" style="margin:0" role="group" aria-label="Tool">'+[['fare','Fares'],['tonight','Tonight'],['flights','Flights'],['ranks','Ranks'],['toilets','Toilets'],['tube','Tube'],['trains','Trains']].map(function(t){ return '<button type="button" data-tool="'+t[0]+'" aria-pressed="'+(S.tool===t[0])+'">'+t[1]+'</button>'; }).join('')+'</div>';
   }
   document.addEventListener('click',function(ev){ var b=ev.target.closest&&ev.target.closest('[data-tool]'); if(!b) return; S.tool=b.getAttribute('data-tool'); lsSet('cb-tool',S.tool); renderTools(); if(typeof markCurrentTab==='function') markCurrentTab(); });
   var LTZ={timeZone:'Europe/London',hour:'2-digit',minute:'2-digit',hour12:false};
@@ -6445,10 +6452,10 @@ h2.tbh svg{color:#E5484D}
   /* ---------- user mode: Full books vs Just tracking ---------- */
   var FULLTABS=['receipts','months','log','import','receipt'];
   /* ---------- bottom bar: each driver picks which buttons they see (Matt, 28 Oct) ---------- */
-  var BAR_ITEMS=[['today','Today'],['position','Position'],['receipts','Receipts'],['reports','Reports'],['months','Data'],['log','Log'],['import','Import'],['fare','Fare calculator'],['tonight','Tonight (events)'],['flights','Flight arrivals'],['ranks','Taxi ranks'],['toilets','Toilets'],['tube','Tube status'],['trains','Train status'],['eurostar','Eurostar']];
-  var BAR_GROUPS=[['Your books',['today','position','receipts','reports','months','log','import']],['On the road',['fare','tonight','flights','ranks','toilets','tube','trains','eurostar']]];
+  var BAR_ITEMS=[['today','Today'],['position','Position'],['receipts','Receipts'],['reports','Reports'],['months','Data'],['log','Log'],['import','Import'],['fare','Fare calculator'],['tonight','Tonight (events)'],['flights','Flight arrivals'],['ranks','Taxi ranks'],['toilets','Toilets'],['tube','Tube status'],['trains','Train status']];
+  var BAR_GROUPS=[['Your books',['today','position','receipts','reports','months','log','import']],['On the road',['fare','tonight','flights','ranks','toilets','tube','trains']]];
   /* No Tools button (Matt, 10 Nov 2026): Fares, Flights, Ranks, Toilets, Tube and Trains each have their own. */
-  var BAR_TOOLS=['fare','tonight','flights','ranks','toilets','tube','trains','eurostar'];
+  var BAR_TOOLS=['fare','tonight','flights','ranks','toilets','tube','trains'];
   var BAR_DEFAULT=['today','position','receipts','reports','months','log','import'].concat(BAR_TOOLS);
   /* A saved bar from before: drop Tools; if it had Tools but none of its tools, put the six tools in its place. */
   function barFix(v){ if(!Array.isArray(v)||!v.length) return null; var had=v.indexOf('tools')>=0, out=v.filter(function(k){return k!=='tools'});
@@ -6629,7 +6636,7 @@ h2.tbh svg{color:#E5484D}
   var SU_APPS=[['Freenow','FreeNow'],['Gett','Gett'],['CurbFlow','Curb Flow'],['Uber','Uber'],['Jump','Jump'],['ComCab','ComCab'],['Blackcab','Blackcab'],['Other','Other account work']];
   var SU_CARDS=[['Curb','Curb'],['ComCabCard','ComCab'],['Taxiworld','Taxiworld'],['Helix','Helix Pay'],['SumUp','SumUp'],['PaymentHouse','The Payment House'],['Viva','Viva Wallet'],['CabVision','Cab Vision'],['Acceptacard','Acceptacard'],['CabCard','Cab Card Services'],['CMT','CMT'],['OtherCard','Other']];
   var SU_CARDK=SU_CARDS.map(function(x){return x[0]});
-  var SU_BAR=[['Your books',['today','position','reports','receipts','months','log','import']],['Live updates',['trains','eurostar','tube','tonight','flights']],['Finding places',['ranks','toilets']],['Tools',['fare']]];
+  var SU_BAR=[['Your books',['today','position','reports','receipts','months','log','import']],['Live updates',['trains','tube','tonight','flights']],['Finding places',['ranks','toilets']],['Tools',['fare']]];
   var SU_BARNAME={today:'Today',position:'Position',reports:'Reports',receipts:'Receipts',months:'Data',log:'Log',import:'Import',trains:'Trains',tube:'Tube',tonight:'Events tonight',flights:'Airport arrivals',ranks:'Taxi ranks',toilets:'Toilets',fare:'Fare calculator'};
   var SU_ALERTS=[['trains','Train delays'],['events','Events finishing'],['tax','Tax payment dates']];
   var SU_EXP=[
@@ -7037,7 +7044,7 @@ h2.tbh svg{color:#E5484D}
     var sub=b.getAttribute('data-sub'); if(sub){ S.tool=sub; lsSet('cb-tool',sub); S.toolSolo=true; }
     else if(b.getAttribute('data-tab')==='tools'){ S.toolSolo=false;
       /* Tools opens a tool that has no button of its own (Fares first), not the last bar page again (Matt, 30 Oct). */
-      if(barVisible(S.tool)){ var free=['fare','flights','ranks','toilets','tube','trains','eurostar'].filter(function(k){ return !barVisible(k); }); S.tool=free[0]||'fare'; lsSet('cb-tool',S.tool); } }
+      if(barVisible(S.tool)){ var free=['fare','flights','ranks','toilets','tube','trains'].filter(function(k){ return !barVisible(k); }); S.tool=free[0]||'fare'; lsSet('cb-tool',S.tool); } }
     showTab(b.getAttribute('data-tab'));
   }); });
   Array.prototype.forEach.call(document.querySelectorAll('input.money'),moneyInput);
@@ -7123,7 +7130,7 @@ h2.tbh svg{color:#E5484D}
   ['m-date','m-amt','m-tips','m-desc','m-prov','m-cat','m-from','m-abs'].forEach(function(id){ $(id).addEventListener('change',buildImport); });
   $('ik-fare').addEventListener('click',function(){setIKind('fare')}); $('ik-expense').addEventListener('click',function(){setIKind('expense')});
   $('i-save').addEventListener('click',saveImport);
-  try{ var qtool=new URLSearchParams(location.search).get('tool'); if(qtool&&['fare','tonight','flights','ranks','toilets','tube','trains','eurostar'].indexOf(qtool)>=0){ S.tool=qtool; S.toolSolo=true; lsSet('cb-tool',qtool); lsSet('cb-tab','tools'); if(history.replaceState) history.replaceState(null,'',location.pathname); } }catch(e){}
+  try{ var qtool=new URLSearchParams(location.search).get('tool'); if(qtool&&['fare','tonight','flights','ranks','toilets','tube','trains','eurostar'].indexOf(qtool)>=0){ if(qtool==='eurostar'){ qtool='trains'; S.trView='es'; lsSet('cb-tr-view','es'); } S.tool=qtool; S.toolSolo=true; lsSet('cb-tool',qtool); lsSet('cb-tab','tools'); if(history.replaceState) history.replaceState(null,'',location.pathname); } }catch(e){}
   try{ var qtab=new URLSearchParams(location.search).get('tab'); if(qtab==='import'||qtab==='today'){ lsSet('cb-tab',qtab); if(history.replaceState) history.replaceState(null,'',location.pathname); } }catch(e){}
   var st0=lsGet('cb-tab'); if(st0==='tools') S.toolSolo=true; showTab(['today','position','receipts','reports','months','log','tools','import'].indexOf(st0)>=0?st0:'today');
   renderAll();
