@@ -5541,7 +5541,7 @@ h2.tbh svg{color:#E5484D}
   }
   function renderTrains(el){
     if(S.trView==='es'){ renderEurostar(el); return; }
-    var T=S.tr; if(FX_CFG){ trLoad(false); esLoad(false); }
+    var T=S.tr; if(FX_CFG) trLoad(false);
     var notSet=T.err==='not_set_up', h=toolHead()+'<div class="card">';
     h+='<div class="cardhead"><h2 class="trh"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 10h14M9 20l-2 2M15 20l2 2M8 16l-1.5 4h11L16 16"/><circle cx="9" cy="13" r=".6" fill="currentColor"/><circle cx="15" cy="13" r=".6" fill="currentColor"/></svg>National Rail \u00b7 London terminals</h2>'+(FX_CFG?'<button type="button" class="iconbtn" id="tr-ref" aria-label="Refresh" title="Refresh">↻</button>':'')+'</div>';
     h+='<p class="note" style="margin:0 0 6px">'+(!FX_CFG?'Tap a station for its live departures. Cancellation counts work on the Cab Books website.'
@@ -5556,7 +5556,8 @@ h2.tbh svg{color:#E5484D}
       var open=T.open===st[1]&&n>0;
       h+='<div class="tr-st"><a href="https://www.nationalrail.co.uk/live-trains/departures/'+st[2]+'/" target="_blank" rel="noopener noreferrer">'+esc(st[0])+'</a>'
         +'<button type="button" class="tr-n '+cls+'" data-trn="'+st[1]+'"'+(n>0?' aria-expanded="'+open+'"':' disabled')+'>'+lbl+(n>0?(open?' ▴':' ▾'):'')+'</button></div>';
-      if(st[1]==='STP'&&FX_CFG&&!notSet){ var es=esSum(); h+='<div class="tr-st"><a href="#" data-trview="es">St Pancras Eurostar</a><button type="button" class="tr-n '+es[1]+'" data-trview="es">'+esc(es[0])+'</button></div>'; }
+      /* St Pancras Eurostar opens railwaytrains.uk's Eurostar page: it has arrivals, which our National Rail key doesn't (Matt, 12 Dec). */
+      if(st[1]==='STP') h+='<div class="tr-st"><a href="https://railwaytrains.uk/eurostar/" target="_blank" rel="noopener noreferrer">St Pancras Eurostar</a><a class="tr-n" href="https://railwaytrains.uk/eurostar/" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Live times ↗</a></div>';
       if(open) h+='<div class="tr-list">'+trSvc(x).map(function(sv){ return '<div><b>'+esc(sv.time)+'</b> '+esc(sv.destination)+' <span class="note" style="margin:0">· '+esc(sv.operator)+'</span></div>'; }).join('')+'</div>';
     });
     h+='</div><p class="note" style="margin:0">Live running data supplied by National Rail.</p>';
