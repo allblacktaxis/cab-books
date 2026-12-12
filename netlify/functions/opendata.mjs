@@ -160,6 +160,55 @@ export async function getRail() {
   return { checkedAt: new Date().toISOString(), timeWindowMinutes: 120, stations };
 }
 
+/* Eurostar at St Pancras (Matt, 12 Dec): Eurostar trains on National Rail's live boards for St Pancras,
+   from an hour ago to three hours ahead. Arrivals come too when the data key also covers arrival boards
+   (GetArrivalDepartureBoard); otherwise departures only. Optional RAIL_ARRDEP_URL / RAIL_ARRDEP_KEY point
+   at a separate arrivals-and-departures product on the Rail Data Marketplace. */
+const ES_CRS = ['STP', 'SPX'];
+function esIs(s) { return txt(s && s.operatorCode).toUpperCase() === 'ES' || /eurostar/i.test(txt(s && s.operator)); }
+function esPlace(d) { return railNames(d).join(' / '); }
+export function summariseEurostar(boards) {
+  const dep = new Map(), arr = new Map();
+  for (const b of boards) {
+    for (const s of (b && Array.isArray(b.trainServices) ? b.trainServices : [])) {
+      if (!esIs(s)) continue;
+      const cancelled = railCancelled(s) || /cancel/i.test(txt(s.eta));
+      const base = { platform: txt(s.platform), cancelled, reason: txt(s.cancelReason || s.delayReason) };
+      if (s.std) {
+        const k = txt(s.serviceID) + '|d|' + txt(s.std) + esPlace(s.destination);
+        dep.set(k, Object.assign({ time: txt(s.std), expected: txt(s.etd), place: esPlace(s.destination) || 'Destination unavailable' }, base));
+      }
+      if (s.sta) {
+        const k = txt(s.serviceID) + '|a|' + txt(s.sta) + esPlace(s.origin);
+        arr.set(k, Object.assign({ time: txt(s.sta), expected: txt(s.eta), place: esPlace(s.origin) || 'Origin unavailable' }, base));
+      }
+    }
+  }
+  const dedupe = m => { const seen = new Map(); for (const v of m.values()) { const k = v.time + v.place; if (!seen.has(k)) seen.set(k, v); } return [...seen.values()]; };
+  return { departures: dedupe(dep), arrivals: dedupe(arr) };
+}
+async function esBoard(base, key, op, crs, offset) {
+  const r = await fetch(`${base}/${op}/${crs}?numRows=150&timeOffset=${offset}&timeWindow=120`, { headers: { Accept: 'application/json', 'x-apikey': key } });
+  if (!r.ok) { const e = new Error('source_' + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
+export async function getEurostar() {
+  const key = process.env.RAIL_API_KEY;
+  if (!key) { const e = new Error('not_set_up'); e.status = 503; throw e; }
+  const adBase = process.env.RAIL_ARRDEP_URL || RAIL_BASE, adKey = process.env.RAIL_ARRDEP_KEY || key;
+  const offsets = [-60, 60];
+  let boards = [], arrivals = true;
+  try {
+    boards = await Promise.all(ES_CRS.flatMap(c => offsets.map(o => esBoard(adBase, adKey, 'GetArrivalDepartureBoard', c, o))));
+  } catch (e) {
+    arrivals = false;
+    const got = await Promise.all(ES_CRS.flatMap(c => offsets.map(o => esBoard(RAIL_BASE, key, 'GetDepartureBoard', c, o).catch(() => null))));
+    boards = got.filter(Boolean);
+    if (!boards.length) { const er = new Error('source_unreachable'); er.status = 502; throw er; }
+  }
+  return Object.assign({ checkedAt: new Date().toISOString(), arrivalsAvailable: arrivals }, summariseEurostar(boards));
+}
+
 export default async (req) => {
   const d = new URL(req.url).searchParams.get('d');
   if (d === 'vapid') {
@@ -168,10 +217,11 @@ export default async (req) => {
     if (!sa) return json({ error: 'not_set_up' }, 503);
     return json({ key: b64u(vapidFromSeed(sa.private_key).pub) }, 200, true);
   }
-  if (!['ranks', 'toilets', 'tube', 'rail'].includes(d)) return json({ error: 'Use ?d=ranks, ?d=toilets, ?d=tube or ?d=rail' }, 400);
+  if (!['ranks', 'toilets', 'tube', 'rail', 'eurostar'].includes(d)) return json({ error: 'Use ?d=ranks, ?d=toilets, ?d=tube, ?d=rail or ?d=eurostar' }, 400);
   try {
     if (d === 'tube') return json(await getTube(), 200, true, true);
     if (d === 'rail') return json(await getRail(), 200, true, true);
+    if (d === 'eurostar') return json(await getEurostar(), 200, true, true);
     return json(d === 'ranks' ? await getRanks() : await getToilets(), 200, true);
   } catch (e) {
     return json({ error: String((e && e.message) || 'source_unreachable') }, (e && e.status) || 502);
