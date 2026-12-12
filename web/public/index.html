@@ -4357,7 +4357,19 @@ h2.tbh svg{color:#E5484D}
       if(b.getAttribute('data-arm')!=='1'){ b.setAttribute('data-arm','1'); b.textContent='Tap again to remove'; return; }
       S.shifts.splice(+b.getAttribute('data-shdel'),1); shSave('Removed'); }); });
   }
-  setInterval(function(){ shAuto(); var l=$('sh-live'), x=shOpen(); if(l&&x){ var ms=shOn(shDay(x.s)).reduce(function(a,y){return a+shLen(y)},0); l.textContent=shHM(ms); var r=$('sh-rate'), g=r&&+r.getAttribute('data-g'); if(g&&ms>0) r.textContent=gbp0.format(g/(ms/3600000)); } },60000); /* £ an hour falls as the clock runs, not only when a job is added (Matt, 10 Dec). */
+  /* Every minute, and straight away when the app comes back from a locked phone or another app (Matt, 12 Dec):
+     the shift clock and £/h are right the moment you look. The £/h appears by itself once 30 minutes pass. */
+  function shTick(){
+    if(document.hidden) return; shAuto();
+    var l=$('sh-live'), x=shOpen(); if(!l||!x) return;
+    var ms=shOn(shDay(x.s)).reduce(function(a,y){return a+shLen(y)},0); l.textContent=shHM(ms);
+    var r=$('sh-rate'), g=r&&+r.getAttribute('data-g');
+    if(g&&ms>0) r.textContent=gbp0.format(g/(ms/3600000));
+    else if(!r&&!S.shEdit&&ms>=30*60000){ var shb=$('d-shift'); if(shb){ shb.innerHTML=shBox(); shWire(shb); } }
+  }
+  setInterval(shTick,60000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) shTick(); });
+  window.addEventListener('pageshow',shTick);
 
   /* Reports card: hours and £ per hour. Only days with recorded hours count. */
   var SH_SLOTS=[[5,'5–8am'],[8,'8–11am'],[11,'11am–2pm'],[14,'2–5pm'],[17,'5–8pm'],[20,'8–11pm'],[23,'11pm–2am'],[26,'2–5am']];

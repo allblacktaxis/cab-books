@@ -4,6 +4,7 @@ Read this at the start. Tick off (`[x]`) what you finish, and add anything new M
 Before adding an item, check the code and git log so nothing already done is listed.
 
 ## To check on the live app
+- [ ] Shift clock and £/h (built 12 Dec, waiting for "deploy"): update the moment you unlock the phone or come back to the app, and the £/h appears by itself once 30 minutes pass.
 - [ ] St Pancras Eurostar (12 Dec): Tools → Trains, the line under St Pancras opens https://railwaytrains.uk/eurostar/ (Matt: arrivals are what matter). Our own Eurostar screen (opendata?d=eurostar, renderEurostar) is still in the code, unused. Bring it back if we get an arrivals feed: the National Rail key only covers departure boards, so it needs the arrivals board product on the Rail Data Marketplace (set RAIL_ARRDEP_URL / RAIL_ARRDEP_KEY in Netlify).
 - [ ] Shift auto-stop (live 10 Dec; the 14-hour question on Stop is gone): after 4 hours with no job the shift stops at the last job, and Today says so. Adding a job after that asks: carry on the same shift (no break) or start a new one.
 - [ ] £ an hour on Today (fixed 10 Dec, sent live 10 Dec as b44d870; updates once a minute): while a shift is running it now goes down as time passes, not only when a job is added. Before, it froze at the figure from the last job (e.g. £40 when it should be £31).
