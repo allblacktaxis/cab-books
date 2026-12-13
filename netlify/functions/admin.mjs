@@ -8,9 +8,7 @@
 import { serviceAccount, token, getDocs, collectionGroup, updateFields, encode } from '../lib/firestore.mjs';
 import { verifyIdToken } from '../lib/fbauth.mjs';
 import { deleteUserData } from './deletions.mjs';
-
-const DEFAULT_ADMINS = ['mpinnock@hotmail.co.uk', 'marcin.klich@yahoo.co.uk'];
-const admins = () => (process.env.ADMIN_EMAILS ? process.env.ADMIN_EMAILS.split(',') : DEFAULT_ADMINS).map(e => e.trim().toLowerCase()).filter(Boolean);
+import { admins, defaultBilling, adminState, originLabel, billingSource, combinedStatus, writeBilling, readBilling, subscriptionsOn, TRIAL_DAYS } from '../lib/billing.mjs';
 const json = (b, s) => new Response(JSON.stringify(b), { status: s || 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 // The Firebase sign-in check now lives in ../lib/fbauth.mjs (shared with routing-rules).
 export { verifyIdToken };
@@ -42,18 +40,27 @@ export function summarise(accounts, docs, phones, now) {
     const names = (docs[`users/${uid}/settings/drivers`] || {}).names;
     const added = docs[`adminAdded/${uid}`] || null;
     const lastSeen = Number(seen.at) || 0;
+    // Subscriptions (Matt, 13 Dec 2026): billing/<uid>, or what it will be when the driver next opens the app.
+    const isAdm = admins().includes(String(a.email || '').toLowerCase());
+    const b = docs[`billing/${uid}`] || defaultBilling({ createdAt: Number(a.createdAt), adminAdded: !!added, email: a.email }, t);
+    const state = isAdm ? 'active' : adminState(b, t), paid = !isAdm && b.policy === 'paid';
+    const access = isAdm ? 'Admin' : paid ? 'Paid' : 'Free';
+    const stLabel = state === 'trial' ? 'Trial' : state === 'active' ? 'Active' : 'Inactive';
     return {
+      access, state, billingFrom: isAdm ? '' : originLabel(b, t), paying: !isAdm && !!billingSource(b, t) && b.policy === 'paid',
+      trialEndsAt: Number(b.trialEndsAt) || 0,
       addedByAdmin: !!added, note: added ? String(added.note || '') : '',
       uid, verified: !!a.emailVerified, email: a.email || '', name: Array.isArray(names) && names.length ? names[0] : (a.displayName || ''),
       created: Number(a.createdAt) || 0, lastSignIn: a.lastRefreshAt ? Date.parse(a.lastRefreshAt) : Number(a.lastLoginAt) || 0,
       lastSeen, mode: mode === 'track' ? 'Lite' : mode === 'full' ? 'Pro' : 'Not set up yet',
-      phoneAlerts: phones[uid] || 0, device: seen.device || '', disabled: !!a.disabled, subscription: 'Free'
+      phoneAlerts: phones[uid] || 0, device: seen.device || '', disabled: !!a.disabled, subscription: access + ' · ' + stLabel
     };
   }).sort((x, y) => (y.lastSeen || y.lastSignIn) - (x.lastSeen || x.lastSignIn));
   const active = d => rows.filter(r => (r.lastSeen || r.lastSignIn) > t - d * day).length;
   const monthStart = new Date(new Date(t).getFullYear(), new Date(t).getMonth(), 1).getTime();
   return {
-    totals: { signedUp: rows.length, activeToday: active(1), activeWeek: active(7), activeMonth: active(30), newThisMonth: rows.filter(r => r.created >= monthStart).length, phoneAlerts: rows.filter(r => r.phoneAlerts > 0).length, paying: 0 },
+    totals: { signedUp: rows.length, activeToday: active(1), activeWeek: active(7), activeMonth: active(30), newThisMonth: rows.filter(r => r.created >= monthStart).length, phoneAlerts: rows.filter(r => r.phoneAlerts > 0).length, paying: rows.filter(r => r.paying).length,
+      onTrial: rows.filter(r => r.state === 'trial').length, lapsed: rows.filter(r => r.access === 'Paid' && r.state === 'inactive').length, subscriptionsOn: subscriptionsOn() },
     users: rows
   };
 }
@@ -91,6 +98,22 @@ export default async (req) => {
       if (!goodUid(b.uid)) return json({ error: 'bad_request' }, 400);
       const r = await idt('accounts:update', { localId: b.uid, emailVerified: true });
       if (!r.ok) return json({ error: 'verify_' + r.status }, 502);
+      return json({ ok: true });
+    }
+    // POST {action:'billing', uid, choice}: an admin changes an account's access, as in Taxi Knowledge's admin page (Matt, 13 Dec 2026).
+    //   choice 'free'     – free, no subscription needed
+    //   choice 'trial'    – paid, with a new 14-day free trial from now
+    //   choice 'paid'     – paid, no trial: must subscribe (or keep paying through Stripe/Apple)
+    //   choice 'blocked'  – free but switched off: can't use the app until an admin changes it
+    // A Stripe or Apple subscription already on record keeps a Paid account active whatever is chosen.
+    if (b.action === 'billing') {
+      if (!goodUid(b.uid) || !['free', 'trial', 'paid', 'blocked'].includes(b.choice)) return json({ error: 'bad_request' }, 400);
+      const cur = (await readBilling(sa, [b.uid]))[b.uid] || {};
+      const now = Date.now(), f = { policy: b.choice === 'free' || b.choice === 'blocked' ? 'free' : 'paid', setBy: String(claims.email || ''), setAt: now };
+      if (b.choice === 'trial') { f.trialStartedAt = now; f.trialEndsAt = now + TRIAL_DAYS * 864e5; }
+      else if (b.choice === 'paid') f.trialEndsAt = Math.min(Number(cur.trialEndsAt) || now, now);
+      f.status = b.choice === 'blocked' ? 'inactive' : b.choice === 'free' ? 'active' : combinedStatus(Object.assign({}, cur, f));
+      try { await writeBilling(sa, b.uid, f); } catch (e) { return json({ error: String(e.message || e) }, 502); }
       return json({ ok: true });
     }
     if (b.action === 'add') {
@@ -193,7 +216,7 @@ export default async (req) => {
   }
   try {
     const accounts = await listAccounts(sa);
-    const paths = accounts.flatMap(a => [`users/${a.localId}/meta/seen`, `users/${a.localId}/settings/mode`, `users/${a.localId}/settings/drivers`, `adminAdded/${a.localId}`]);
+    const paths = accounts.flatMap(a => [`users/${a.localId}/meta/seen`, `users/${a.localId}/settings/mode`, `users/${a.localId}/settings/drivers`, `adminAdded/${a.localId}`, `billing/${a.localId}`]);
     // The panel always opens (Matt, 6 Dec): the accounts come from Firebase sign-in, which is separate. If the database
     // won't give the extra details (last used, Lite/Pro, train alerts, added by admin), show the accounts anyway and say why.
     let docs = {}, phones = {}, warning = '';

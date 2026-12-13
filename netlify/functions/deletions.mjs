@@ -56,6 +56,14 @@ export async function deleteUserData(sa, uid, f = fetch) {
     }
   }
   await del(sa, pre + root, f);
+  // Their subscription record (Matt, 13 Dec 2026), and the link to their App Store subscription so it can be used again.
+  const br = await f(`${DOCS(sa)}/billing/${uid}`, { headers: { authorization: 'Bearer ' + await token(sa) } });
+  if (br.ok) {
+    const bj = await br.json().catch(() => ({}));
+    const orig = bj.fields && bj.fields.appleOriginalTransactionId && bj.fields.appleOriginalTransactionId.stringValue;
+    if (orig) await del(sa, `${pre}appleTxn/${orig}`, f);
+    await del(sa, `${pre}billing/${uid}`, f);
+  }
   return { count: n, last };
 }
 export async function deleteAccount(sa, uid, f = fetch) {

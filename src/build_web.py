@@ -45,6 +45,8 @@ new_head = (
     '<style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}'
     'html{scroll-padding-top:env(safe-area-inset-top,0px);background:#000}body{margin:0;padding:0}img{max-width:100%}'
     '[hidden]:not([hidden=until-found i]){display:none!important}</style>\n'
+    # Phone apps: iPhone pays through Apple, Android through Stripe. Must load before every other script (check-ios-subscription.js).
+    '<script src="/mobile-runtime.js"></script>\n'
     '<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>\n'
     f'<script src="{FB}firebase-app-compat.js"></script>\n'
     f'<script src="{FB}firebase-auth-compat.js"></script>\n'
@@ -72,6 +74,11 @@ LOGIN_CSS = """
 #signin .alt button{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;padding:8px 0;min-height:40px}
 #signin .fine{font-size:12px;color:var(--muted);margin:0}
 #signin .fine a{color:var(--muted)}
+#pw-box .price{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;line-height:1.5}
+#pw-box .price b{display:block;font-size:16px}
+#trial-banner{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0;border-radius:0;padding:8px 16px;font-size:14px}
+.billrow{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0}
+.billrow b{font-weight:600}
 .acct{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .acct .em{font-size:14px;word-break:break-all}
 """
@@ -97,6 +104,7 @@ LOGIN_HTML = """<div id="signin" hidden role="dialog" aria-modal="true" aria-lab
     <button class="btn" type="button" id="vf-done">I've tapped the link</button>
     <div class="alt"><button type="button" id="vf-again">Send the email again</button><button type="button" id="vf-out">Use a different email</button></div>
   </div>
+  <div class="box" id="pw-box" hidden role="alert"></div>
 </div>
 """
 rep('<div class="toast" id="toast" hidden></div>', LOGIN_HTML + '<div class="toast" id="toast" hidden></div>')
@@ -231,7 +239,7 @@ BOOT = r"""  /* ---------- website plumbing: Firebase sign-in + each driver's pr
       +'<div class="acct"><span class="em">'+esc(u.email||'')+' '+(ver?'<span class="badge rec">confirmed</span>':'<span class="badge ind">not confirmed yet</span>')+'</span>'
       +'<button class="btn ghost small" type="button" id="acct-out">Sign out</button></div>'
       +(ver?'':'<p class="help" style="margin:8px 0 0">We emailed you a link when you signed up. Tap it to confirm your email (check junk too). <button class="btn ghost small" type="button" id="acct-ver">Send the link again</button></p>')
-      +'<p class="help" style="margin:10px 0 4px"><b>Plan:</b> free while Cab Books launches.</p>'
+      +'<div id="bill-box" style="margin:12px 0 6px">'+billHTML()+'</div>'
       +acctSec('pw','Change password',
           acctField('acct-pw-cur','Current password','password','current-password')
          +acctField('acct-pw-new','New password (at least 8 characters)','password','new-password')
@@ -250,7 +258,7 @@ BOOT = r"""  /* ---------- website plumbing: Firebase sign-in + each driver's pr
          +'<label style="display:flex;gap:8px;align-items:center;margin:0 0 8px;font-weight:400"><input type="checkbox" id="acct-rep"> Start fresh: clear what is already here first (use this on switch-over day)</label>'
          +'<input type="file" id="acct-imp" accept=".json,application/json">')
       +acctSec('del','Delete my account',
-          '<p class="warnbox" style="margin:0 0 8px"><b>All of your data will be deleted 7 days after you confirm</b>: your account and all your books (jobs, expenses, receipts, photos and settings). Until then you can sign back in and keep your account. After 7 days it cannot be undone.</p><p class="help" style="margin:0 0 8px">Download a copy of your data first if you might need it (HMRC expects records to be kept for 5 years after the tax return deadline).</p>'
+          billDelNote()+'<p class="warnbox" style="margin:0 0 8px"><b>All of your data will be deleted 7 days after you confirm</b>: your account and all your books (jobs, expenses, receipts, photos and settings). Until then you can sign back in and keep your account. After 7 days it cannot be undone.</p><p class="help" style="margin:0 0 8px">Download a copy of your data first if you might need it (HMRC expects records to be kept for 5 years after the tax return deadline).</p>'
          +acctField('acct-del-word','Type DELETE to confirm','text','off')
          +acctField('acct-del-pw','Your password','password','current-password')
          +'<button class="btn ghost" type="button" id="acct-del-go" style="color:var(--bad,#E5484D);border-color:var(--bad,#E5484D)!important">Delete my account and data in 7 days</button>')
@@ -338,6 +346,135 @@ BOOT = r"""  /* ---------- website plumbing: Firebase sign-in + each driver's pr
 
   document.addEventListener('change',function(ev){ if(ev.target&&ev.target.id==='acct-imp'){ importBackup(ev.target.files&&ev.target.files[0]); ev.target.value=''; } });
 
+  /* ---------- Membership & billing (Matt, 13 Dec 2026; copied from Taxi Knowledge) ----------
+     The server (netlify/functions/billing.mjs) says whether this account is Free or Paid, on its 14-day free trial,
+     or needs to subscribe. Website and Android app: Stripe. iPhone app: Apple (App Store) only – never Stripe there.
+     When a trial ends without a subscription, the paywall covers the app; the books are kept and can still be downloaded. */
+  var BILL={data:null,busy:'',err:'',msg:'',product:null,banner:true,polls:0,appleChecked:false};
+  var BILL_MSG={checkout_success:'Thank you. Your subscription is starting; it can take a minute to show here.',checkout_cancelled:'Checkout was cancelled. Nothing was charged.',portal_return:'',apple_purchase_success:'Your App Store subscription is active.'};
+  var APPLE_EULA='https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+  function cbIOS(){ return !!(window.cbNative&&window.cbNative.ios); }
+  function cbAndroid(){ return !!(window.cbNative&&window.cbNative.android); }
+  function cbApple(){ return cbIOS()&&window.cbNative.apple&&window.cbNative.apple.available?window.cbNative.apple:null; }
+  (function(){ var m=/[?&]billing=([a-z_]+)/.exec(location.search); if(!m) return; BILL.msg=m[1];
+    try{ history.replaceState(null,'',location.pathname+location.search.replace(/([?&])billing=[a-z_]+&?/,'$1').replace(/[?&]$/,'')+location.hash); }catch(e){} })();
+  function billCall(method,body){ var u=S.auth&&S.auth.currentUser; if(!u) return Promise.reject(new Error('Sign in first.'));
+    return u.getIdToken().then(function(tk){ var h={Authorization:'Bearer '+tk}; if(body) h['content-type']='application/json';
+        return fetch('/.netlify/functions/billing',{method:method,headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store'}); })
+      .then(function(r){ return r.json().catch(function(){return {}}).then(function(j){ if(!r.ok||j.ok===false){ var e=new Error(j.error||('Could not reach Cab Books (HTTP '+r.status+').')); e.status=r.status; throw e; } return j; }); }); }
+  function billLoad(){ var uid=S.uid; if(!uid) return Promise.resolve();
+    return billCall('GET').then(function(j){ if(S.uid!==uid) return; BILL.data=j; lsSet('cb-bill-'+uid,j.requires_subscription?'1':''); billApply(); billAppleCheck(); billPoll(); })
+      .catch(function(){ if(S.uid!==uid) return; /* offline: keep the last answer */ if(!BILL.data&&lsGet('cb-bill-'+uid)==='1'){ BILL.data={requires_subscription:true,offline:true,billing_policy:'paid',subscription_status:'inactive'}; billApply(); } });
+  }
+  /* Stripe tells the server a moment after checkout: look again a few times */
+  function billPoll(){ var d=BILL.data; if(BILL.msg!=='checkout_success'||!d||d.subscription_status==='active'||BILL.polls>=6) return; BILL.polls++; setTimeout(billLoad,3000); }
+  function billPrice(){ var d=BILL.data||{}; if(cbIOS()) return BILL.product&&BILL.product.price?BILL.product.price+' a month':'price shown in the App Store'; return d.price||'price shown at checkout'; }
+  function billWhen(ms){ return ms?new Date(ms).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):''; }
+  function billActions(where){
+    var d=BILL.data||{}, ap=cbApple(), busy=BILL.busy, h='';
+    var btn=function(id,txt,ghost){ return '<button class="btn'+(ghost?' ghost':'')+(where==='acct'?' small':'')+'" type="button" id="'+where+'-'+id+'"'+(busy?' disabled':'')+'>'+(busy===id?'Working…':txt)+'</button>'; };
+    var active=d.subscription_status==='active';
+    if(d.is_admin||d.billing_policy!=='paid') return '';
+    if(cbIOS()){
+      if(active&&d.billing_source==='apple') return ap?btn('apple-manage','Manage App Store subscription',true):'';
+      if(active&&d.billing_source==='stripe') return '<p class="help" style="margin:0">This subscription was bought on the Cab Books website.</p>';
+      if(!ap) return '<p class="help" style="margin:0">App Store subscriptions are not available right now. Please try again later.</p>';
+      return btn('apple-buy','Subscribe with App Store')+' '+btn('apple-restore','Restore Purchases',true);
+    }
+    if(active&&d.billing_source==='apple') return '<p class="help" style="margin:0">Bought through the App Store. To change or cancel it, open Settings on your iPhone → your name → Subscriptions.</p>';
+    if(active&&d.billing_source==='stripe') return d.stripe_ready?btn('stripe-portal','Manage subscription',true):'';
+    if(!d.stripe_ready) return '<p class="help" style="margin:0">Subscriptions open soon. Questions: marcin@allblacktaxis.co.uk.</p>';
+    return btn('stripe-buy','Subscribe')+(d.has_stripe_customer?' '+btn('stripe-portal','Update card',true):'');
+  }
+  function billTerms(){ return '<span style="display:flex;gap:12px;flex-wrap:wrap;margin-top:4px">'+(cbIOS()?'<a href="'+APPLE_EULA+'" target="_blank" rel="noopener" style="color:var(--accent)">Terms of Use</a>':'')+'<a href="/privacy.html" style="color:var(--accent)">Privacy notice</a></span>'; }
+  function billHTML(){
+    var d=BILL.data;
+    if(!d) return '<p class="help" style="margin:0"><b>Membership:</b> checking…</p>';
+    var h='<b>Membership &amp; billing</b>';
+    if(BILL.msg&&BILL_MSG[BILL.msg]) h+='<p class="note" style="margin:6px 0;color:var(--ok)">'+esc(BILL_MSG[BILL.msg])+'</p>';
+    if(d.is_admin) return h+'<p class="help" style="margin:4px 0 0">Admin account: no subscription needed.</p>';
+    if(d.billing_policy!=='paid') return h+'<p class="help" style="margin:4px 0 0">'+(d.subscription_status==='inactive'?'This account is switched off. Please contact us.':d.subscriptions_on?'Free: no subscription needed.':'Free while Cab Books launches.')+'</p>';
+    var active=d.subscription_status==='active';
+    h+='<div class="billrow"><span>Access</span><b>Paid</b></div><div class="billrow"><span>Status</span><b>'+(active?'Active':d.trial_active?'Free trial':'Not subscribed')+'</b></div>';
+    if(d.trial_active) h+='<p class="help" style="margin:2px 0">Free trial: '+d.trial_days_remaining+' day'+(d.trial_days_remaining===1?'':'s')+' left (ends '+esc(billWhen(d.trial_ends_at))+').</p>';
+    if(active&&d.paid_until) h+='<p class="help" style="margin:2px 0">'+(d.billing_source==='apple'?'App Store':'Card')+' subscription, renews or ends '+esc(billWhen(d.paid_until))+'.</p>';
+    if(!active) h+='<p class="help" style="margin:2px 0"><b>Monthly subscription – '+esc(billPrice())+'.</b> Renews monthly until cancelled.'+billTerms()+'</p>';
+    if(BILL.err) h+='<p class="warnbox" style="margin:6px 0">'+esc(BILL.err)+'</p>';
+    var a=billActions('acct'); if(a) h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">'+a+'</div>';
+    return h;
+  }
+  function billDelNote(){ var d=BILL.data||{}; if(d.subscription_status!=='active'||!d.billing_source) return '';
+    return '<p class="warnbox" style="margin:0 0 8px"><b>Cancel your subscription first</b> ('+(d.billing_source==='apple'?'iPhone Settings → your name → Subscriptions':'Membership &amp; billing → Manage subscription')+'). Deleting your account doesn’t stop the payments.</p>'; }
+  function billPaywallHTML(){
+    var d=BILL.data||{}, lg=typeof LOGO160==='string'?LOGO160:'';
+    return '<div class="lg"><img src="'+lg+'" alt="" width="56" height="56"><div><b>Cab Books</b><span>Membership</span></div></div>'
+      +'<p style="margin:0">'+(d.trial_expired?'Your 14-day free trial has ended.':'This account needs a subscription.')+' Subscribe to carry on using Cab Books. <b>Your books are safe</b>: nothing has been deleted.</p>'
+      +(d.billing_policy==='paid'?'<div class="price"><b>Monthly subscription – '+esc(billPrice())+'</b>Renews monthly until cancelled. Cancel at any time.'+billTerms()+'</div>':'<p style="margin:0">This account is switched off. Please contact marcin@allblacktaxis.co.uk.</p>')
+      +'<div style="display:flex;flex-direction:column;gap:10px">'+billActions('pw')+'</div>'
+      +'<p class="err" role="alert" style="color:var(--bad);font-size:13px;margin:0">'+esc(BILL.err||'')+'</p>'
+      +'<div class="alt"><button type="button" id="pw-check">I’ve paid – check again</button><button type="button" id="pw-dl">Download my data</button><button type="button" id="pw-out">Sign out</button></div>';
+  }
+  function billApply(){
+    var d=BILL.data||{}, box=$('pw-box'); if(!box||!S.authUser) return;
+    if(d.requires_subscription){
+      box.innerHTML=billPaywallHTML(); box.hidden=false; $('si-form').hidden=true; $('vf-box').hidden=true; $('signin').hidden=false;
+      if(cbApple()&&!BILL.product) billLoadProduct();
+    } else if(!box.hidden){ box.hidden=true; $('si-form').hidden=false; $('signin').hidden=true; }
+    var bb=$('trial-banner'); if(bb) bb.remove();
+    if(d.trial_active&&BILL.banner&&!d.requires_subscription&&d.trial_days_remaining<=7)
+      document.body.insertAdjacentHTML('afterbegin','<div id="trial-banner" class="warnbox" role="status"><span style="flex:1">Free trial: <b>'+d.trial_days_remaining+' day'+(d.trial_days_remaining===1?'':'s')+' left</b>.</span><button class="btn small" type="button" id="trial-sub">Subscribe</button><button class="iconbtn" type="button" id="trial-x" aria-label="Hide">✕</button></div>');
+    var bx=$('bill-box'); if(bx) bx.innerHTML=billHTML();
+  }
+  function billLoadProduct(){ var ap=cbApple(); if(!ap) return; ap.product().then(function(p){ BILL.product=p; billApply(); }).catch(function(){}); }
+  function billBusy(id){ BILL.busy=id; BILL.err=''; billApply(); }
+  function billDone(err){ BILL.busy=''; if(err) BILL.err=err; billApply(); }
+  /* Stripe: the website goes to Stripe's page; the Android app opens it in the in-app browser and comes back by cabbooks:// */
+  function billStripe(kind){
+    if(cbIOS()){ BILL.err='On iPhone, subscribe with the App Store.'; billApply(); return; }
+    billBusy(kind==='checkout'?'stripe-buy':'stripe-portal');
+    billCall('POST',{action:kind,native:cbAndroid()}).then(function(j){
+      if(cbAndroid()) return window.cbNative.openExternal(j.url).then(function(){ billDone(); });
+      location.href=j.url;
+    }).catch(function(e){ billDone(e.message||'Stripe could not open. Please try again.'); });
+  }
+  /* Apple: purchase/restore/refresh, then the server checks Apple's signed transaction */
+  function billAppleSend(r){
+    if(!r||!r.active||!r.signedTransaction) return Promise.reject(new Error('No active App Store subscription was found.'));
+    return billCall('POST',{action:'apple',signed_transaction:r.signedTransaction,transaction_id:String(r.transactionId||'')}).then(function(j){
+      window.cbNative.apple.finish(r.transactionId); return j; });
+  }
+  function billApple(kind){
+    var ap=cbApple(); if(!ap) return;
+    billBusy('apple-'+kind);
+    var p=kind==='buy'?ap.purchase():kind==='restore'?ap.restore():ap.manage();
+    p.then(function(r){ if(kind==='manage') return billLoad();
+        return billAppleSend(r).then(function(){ BILL.msg='apple_purchase_success'; return billLoad(); }); })
+      .then(function(){ billDone(); })
+      .catch(function(e){ billDone(e&&e.code==='PURCHASE_CANCELLED'?'':(e&&e.message)||'The App Store request could not be completed.'); });
+  }
+  /* iPhone app: once per launch, re-send the App Store subscription so renewals are picked up (as Taxi Knowledge) */
+  function billAppleCheck(){
+    var ap=cbApple(), d=BILL.data||{}; if(!ap||BILL.appleChecked||d.billing_policy!=='paid'||d.billing_source==='stripe') return; BILL.appleChecked=true;
+    var queued=window.cbNative.takeAppleUpdates?window.cbNative.takeAppleUpdates():[];
+    ap.entitlement().then(function(r){ if(r&&r.active) return billAppleSend(r).then(billLoad); })
+      .catch(function(){}).then(function(){ queued.forEach(function(r){ billAppleSend(r).then(billLoad).catch(function(){}); }); });
+  }
+  window.addEventListener('cbAppleTransaction',function(ev){ if(S.uid) billAppleSend(ev.detail).then(billLoad).catch(function(){}); });
+  document.addEventListener('click',function(ev){
+    var t=ev.target&&ev.target.closest?ev.target.closest('button'):null, id=t&&t.id; if(!id) return;
+    var k=id.replace(/^(acct|pw)-/,'');
+    if(k==='stripe-buy') billStripe('checkout');
+    else if(k==='stripe-portal') billStripe('portal');
+    else if(k==='apple-buy') billApple('buy');
+    else if(k==='apple-restore') billApple('restore');
+    else if(k==='apple-manage') billApple('manage');
+    else if(id==='pw-check'){ BILL.err=''; billBusy('check'); billLoad().then(function(){ billDone(BILL.data&&BILL.data.requires_subscription?'No subscription found yet. If you’ve just paid, wait a minute and try again.':''); }); }
+    else if(id==='pw-dl') acctDownload();
+    else if(id==='pw-out'&&S.auth){ $('pw-box').hidden=true; S.auth.signOut(); }
+    else if(id==='trial-x'){ BILL.banner=false; billApply(); }
+    else if(id==='trial-sub') openAccount();
+  });
+
   if(typeof firebase!=='undefined' && window.CB_FIREBASE && window.CB_FIREBASE.apiKey && window.CB_FIREBASE.apiKey.indexOf('PASTE')<0){
     firebase.initializeApp(window.CB_FIREBASE);
     var auth=firebase.auth(), fs=firebase.firestore();
@@ -354,6 +491,7 @@ BOOT = r"""  /* ---------- website plumbing: Firebase sign-in + each driver's pr
     $('vf-out').addEventListener('click',function(){ auth.signOut(); });
     auth.onAuthStateChanged(function(u){
       resetState();
+      BILL.data=null; BILL.err=''; BILL.busy=''; BILL.appleChecked=false; $('pw-box').hidden=true; if($('trial-banner')) $('trial-banner').remove();
       if($('acctbtn')) $('acctbtn').hidden=!u;
       if(!u){ if(typeof delBanner==='function') delBanner(0); S.authUser=null; $('signin').hidden=false; siMode('in'); $('sync').textContent='Signed out'; renderAll(); return; }
       /* New accounts must confirm their email before the books open (Matt 2 Nov). Accounts made before this went live are not blocked. */
@@ -361,7 +499,7 @@ BOOT = r"""  /* ---------- website plumbing: Firebase sign-in + each driver's pr
       $('vf-box').hidden=true; $('si-form').hidden=false;
       S.authUser=u; S.uid=u.uid; $('signin').hidden=true;
       S.syncLabel='Private to you'; $('sync').textContent='Loading…';
-      S.db=driverDb(fs,u.uid); subscribe(S.db); delCheck(u.uid);
+      S.db=driverDb(fs,u.uid); subscribe(S.db); delCheck(u.uid); billLoad();
     });
   } else {
     $('sync').textContent='Not set up';

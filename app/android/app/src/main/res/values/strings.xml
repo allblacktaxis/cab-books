@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Cab Books</string>
+    <string name="title_activity_main">Cab Books</string>
+    <string name="package_name">uk.co.allblacktaxis.cabbooks</string>
+    <string name="custom_url_scheme">uk.co.allblacktaxis.cabbooks</string>
+</resources>

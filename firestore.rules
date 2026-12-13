@@ -37,6 +37,10 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Subscriptions (13 Dec 2026): billing/<uid> and appleTxn/<id> are kept by the server functions only
+    // (netlify/functions/billing.mjs, stripe-webhook.mjs, admin.mjs). Drivers can't read or change them,
+    // so they fall under "everything else is closed" below.
+
     // Everything else is closed.
     match /{document=**} {
       allow read, write: if false;

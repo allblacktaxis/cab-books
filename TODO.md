@@ -23,6 +23,20 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [ ] Toilets and Ranks maps: pinch to zoom and drag with one finger. The map should move (fixed 24 Nov).
 - [ ] Receipts: make one with "Discount in £" (e.g. £10 off) and one with "Discount as %". Check the totals, the PDF and "Copy as text" (added 24 Nov).
 
+## Subscriptions (Matt, 13 Dec 2026) – copied from Taxi Knowledge
+- [x] Server: Stripe checkout, Stripe "manage subscription" page, Stripe webhook, Apple purchase check (signed transactions, Apple Root CA - G3), one App Store subscription per account. netlify/lib/billing.mjs, functions billing.mjs and stripe-webhook.mjs. Tests in tests/.
+- [x] Rules: one price for Lite and Pro; drivers who signed up before subscriptions start stay Free; new drivers get a 14-day free trial, then the paywall (books kept, "Download my data" still works); admins and accounts added by an admin stay free.
+- [x] App: Account settings → Membership & billing (status, days left, Subscribe / Manage subscription); trial banner in the last 7 days; paywall when the trial ends; back from Stripe shows a thank-you.
+- [x] Admin: Paying and On free trial counts; each account shows Free/Paid, Trial/Active/Inactive and where it's paid from (Stripe/Apple, paid until); "Change access": Free, Paid with a new 14-day trial, Paid (must subscribe), Blocked.
+- [x] iPhone and Android apps in app/ (Capacitor, open the live website). iPhone: Apple's plugin from Taxi Knowledge, "Subscribe with App Store", "Restore Purchases", Stripe blocked. Android: Stripe in the in-app browser. app/MOBILE.md, "Update apps.command", check-ios-subscription.js.
+- [ ] Matt: Stripe account for Cab Books (the separate company?): a product "Cab Books" with a monthly price; switch on the Customer portal (Settings → Billing → Customer portal).
+- [ ] Matt: Stripe → Developers → Webhooks → add https://cabbooks.allblacktaxis.co.uk/.netlify/functions/stripe-webhook with checkout.session.completed, customer.subscription.created/updated/deleted, invoice.paid, invoice.payment_failed.
+- [ ] Matt: Netlify → Site configuration → Environment variables: STRIPE_SECRET_KEY, STRIPE_PRICE_ID, STRIPE_WEBHOOK_SECRET. Then, on switch-on day, SUBSCRIPTIONS_FROM (e.g. 2027-01-01). Until SUBSCRIPTIONS_FROM is set nobody is asked to pay. Netlify only picks variables up on the next build.
+- [ ] Marcin: App Store Connect: app uk.co.allblacktaxis.cabbooks, subscription uk.co.allblacktaxis.cabbooks.monthly, Sandbox tester; Google Play: app uk.co.allblacktaxis.cabbooks. Then "Update apps.command" and build (app/MOBILE.md).
+- [ ] Check after switch-on: a test account made after SUBSCRIPTIONS_FROM shows the trial; Admin → Change access → "Paid – must subscribe" shows the paywall; Subscribe on the website with a Stripe test card; Manage subscription → cancel; iPhone Sandbox purchase and Restore Purchases.
+- [ ] Not copied yet: Taxi Knowledge's trial welcome / trial ended emails (Cab Books has no email sender). The paywall is in the app only; the database rules don't block an unpaid account.
+- [ ] Google Play's rules on selling subscriptions with Stripe inside an Android app (Taxi Knowledge does the same): check before the Play listing.
+
 ## Waiting on Matt / accountant
 - [ ] Real cash fares (October onward).
 - [ ] Are Uber Quest, the £500 sign-up promotion and referral rewards VAT turnover?
@@ -127,7 +141,7 @@ Work is on branch `claude/zen-bohr-kkfepw` until Matt says "deploy".
 
 ## Later / parked
 - [ ] Bank statement PDFs (NatWest first).
-- [ ] Subscriptions (set up the separate company first).
+- [x] Subscriptions: built 13 Dec 2026 (see "Subscriptions" near the top).
 - [ ] Make the repo private again (install the Claude GitHub App at the same time).
 - [ ] Uber Driver API link.
 - [ ] Shared bookings calendar for Matt and Marcin.

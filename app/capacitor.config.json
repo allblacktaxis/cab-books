@@ -1,0 +1,19 @@
+{
+  "appId": "uk.co.allblacktaxis.cabbooks",
+  "appName": "Cab Books",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "server": {
+    "url": "https://cabbooks.allblacktaxis.co.uk",
+    "androidScheme": "https",
+    "iosScheme": "https",
+    "allowNavigation": [
+      "cabbooks.allblacktaxis.co.uk"
+    ]
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": false
+    }
+  }
+}
