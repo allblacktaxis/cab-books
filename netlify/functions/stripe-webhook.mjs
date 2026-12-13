@@ -6,7 +6,8 @@
 // Stripe account (metadata app other than "cabbooks", or another price) are ignored.
 import { serviceAccount } from '../lib/firestore.mjs';
 import {
-  APP_TAG, verifyStripeSignature, stripe, stripeLocalStatus, subscriptionPeriodEnd, writeBilling, readBilling, findBilling, combinedStatus
+  APP_TAG, verifyStripeSignature, stripe, stripeLocalStatus, subscriptionPeriodEnd, writeBilling, readBilling, findBilling, combinedStatus,
+  syncAccessClaim, isAdminEmail
 } from '../lib/billing.mjs';
 
 const text = (b, s) => new Response(b, { status: s || 200, headers: { 'content-type': 'text/plain' } });
@@ -25,6 +26,8 @@ async function setAndRefresh(sa, uid, fields) {
   // Free accounts keep the status an admin gave them; Paid ones follow Stripe and Apple.
   fields.status = combinedStatus(next);
   await writeBilling(sa, uid, fields);
+  // and the stamp the database checks before every save
+  await syncAccessClaim(sa, uid, Object.assign(next, fields), { isAdmin: isAdminEmail(next.email) });
 }
 
 async function updateFromSubscription(sa, sub, localStatus) {

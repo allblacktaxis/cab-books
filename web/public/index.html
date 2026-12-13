@@ -8741,9 +8741,13 @@ h2.tbh svg{color:#E5484D}
         return fetch('/.netlify/functions/billing',{method:method,headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store'}); })
       .then(function(r){ return r.json().catch(function(){return {}}).then(function(j){ if(!r.ok||j.ok===false){ var e=new Error(j.error||('Could not reach Cab Books (HTTP '+r.status+').')); e.status=r.status; throw e; } return j; }); }); }
   function billLoad(){ var uid=S.uid; if(!uid) return Promise.resolve();
-    return billCall('GET').then(function(j){ if(S.uid!==uid) return; BILL.data=j; lsSet('cb-bill-'+uid,j.requires_subscription?'1':''); billApply(); billAppleCheck(); billPoll(); })
+    return billCall('GET').then(function(j){ if(S.uid!==uid) return; BILL.data=j; billClaim(j); lsSet('cb-bill-'+uid,j.requires_subscription?'1':''); billApply(); billAppleCheck(); billPoll(); })
       .catch(function(){ if(S.uid!==uid) return; /* offline: keep the last answer */ if(!BILL.data&&lsGet('cb-bill-'+uid)==='1'){ BILL.data={requires_subscription:true,offline:true,billing_policy:'paid',subscription_status:'inactive'}; billApply(); } });
   }
+  /* The database checks a "paid until" stamp on the sign-in before every save (firestore.rules). When the server has
+     changed it (trial started, subscribed, renewed), get a fresh sign-in so saving works straight away. */
+  function billClaim(j){ var u=S.auth&&S.auth.currentUser; if(!u||!j||!('access_until' in j)) return;
+    try{ u.getIdTokenResult().then(function(r){ var have=r&&r.claims&&('cbUntil' in r.claims)?r.claims.cbUntil:null; if(have!==j.access_until) return u.getIdToken(true); }).catch(function(){}); }catch(e){} }
   /* Stripe tells the server a moment after checkout: look again a few times */
   function billPoll(){ var d=BILL.data; if(BILL.msg!=='checkout_success'||!d||d.subscription_status==='active'||BILL.polls>=6) return; BILL.polls++; setTimeout(billLoad,3000); }
   function billPrice(){ var d=BILL.data||{}; if(cbIOS()) return BILL.product&&BILL.product.price?BILL.product.price+' a month':'price shown in the App Store'; return d.price||'price shown at checkout'; }

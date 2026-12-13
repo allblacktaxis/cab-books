@@ -2,7 +2,7 @@ rules_version = '2';
 
 // Cab Books – who can see what.
 // Each driver's books live under users/<their sign-in id>/...
-// Only that driver can read or change them. Nobody else can – not other
+// Only that driver can read or change them (and only save while their subscription or free trial lasts). Nobody else can – not other
 // drivers, and not the people who run Cab Books through the app.
 // The only shared area is the suggestions box.
 service cloud.firestore {
@@ -15,9 +15,22 @@ service cloud.firestore {
       return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    // A driver's own books: every collection and record below users/<uid>
+    // Subscriptions (Matt, 13 Dec 2026): may this driver save? Cab Books' server stamps each sign-in with cbUntil,
+    // the time (ms) until which the account is paid for or on its free trial (netlify/lib/billing.mjs, accessUntil).
+    // No stamp = no limit: free accounts, admins, and everyone while subscriptions are off. 0 = blocked by an admin.
+    function canSave() {
+      return !('cbUntil' in request.auth.token) || request.auth.token.cbUntil > request.time.toMillis();
+    }
+
+    // A driver's own books: every collection and record below users/<uid>.
+    // They can always read them (and download a copy), but only save while paid up or on the free trial.
     match /users/{uid}/{document=**} {
-      allow read, write: if signedIn() && request.auth.uid == uid;
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if signedIn() && request.auth.uid == uid && canSave();
+    }
+    // Always allowed, paid up or not: "last used" (meta/seen), "Delete my account" and "Keep my account" (meta/deletion).
+    match /users/{uid}/meta/{doc} {
+      allow write: if signedIn() && request.auth.uid == uid;
     }
 
     // Suggestions box: any signed-in driver can read and add;

@@ -34,7 +34,9 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [ ] Matt: Netlify → Site configuration → Environment variables: STRIPE_SECRET_KEY, STRIPE_PRICE_ID, STRIPE_WEBHOOK_SECRET. Then, on switch-on day, SUBSCRIPTIONS_FROM (e.g. 2027-01-01). Until SUBSCRIPTIONS_FROM is set nobody is asked to pay. Netlify only picks variables up on the next build.
 - [ ] Marcin: App Store Connect: app uk.co.allblacktaxis.cabbooks, subscription uk.co.allblacktaxis.cabbooks.monthly, Sandbox tester; Google Play: app uk.co.allblacktaxis.cabbooks. Then "Update apps.command" and build (app/MOBILE.md).
 - [ ] Check after switch-on: a test account made after SUBSCRIPTIONS_FROM shows the trial; Admin → Change access → "Paid – must subscribe" shows the paywall; Subscribe on the website with a Stripe test card; Manage subscription → cancel; iPhone Sandbox purchase and Restore Purchases.
-- [ ] Not copied yet: Taxi Knowledge's trial welcome / trial ended emails (Cab Books has no email sender). The paywall is in the app only; the database rules don't block an unpaid account.
+- [ ] Not copied yet: Taxi Knowledge's trial welcome / trial ended emails (Cab Books has no email sender).
+- [x] Database check (13 Dec): the server stamps each sign-in with "paid until" (cbUntil); firestore.rules refuses saves after it, so the paywall can't be got round. Reading and downloading their own books, "Delete my account" and "last used" still work. Tested in Google's Firestore emulator (tests/firestore-rules.emulator.mjs, 14 checks).
+- [ ] Matt or Marcin: paste the new firestore.rules into Firebase → Firestore Database → Rules → Publish. Safe to do any time: nobody gets a stamp until subscriptions are switched on.
 - [ ] Google Play's rules on selling subscriptions with Stripe inside an Android app (Taxi Knowledge does the same): check before the Play listing.
 
 ## Waiting on Matt / accountant

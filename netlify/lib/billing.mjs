@@ -111,6 +111,37 @@ export function originLabel(b, now = Date.now()) {
   return b.trialEndsAt ? 'Never subscribed (free trial ended ' + ukDate(b.trialEndsAt) + ')' : 'Never subscribed';
 }
 
+// ---------------------------------------------------------------- The database's own check (Matt, 13 Dec 2026)
+// The paywall in the app is only a cover; this is what really stops an unpaid account adding to its books.
+// The server stamps each driver's sign-in with cbUntil (a Firebase "custom claim"): the time, in ms, until which
+// they may save. firestore.rules refuses saves after it (reading and downloading their own books still work).
+// No stamp = no limit (free accounts, admins, and everyone while subscriptions are off). 0 = blocked.
+export const STRIPE_GRACE = 3 * DAY; // a renewal can take a day or two to be confirmed
+export function accessUntil(b, { isAdmin = false, now = Date.now() } = {}) {
+  b = b || {};
+  if (isAdmin) return null;
+  if (b.policy !== 'paid') return b.status === 'inactive' ? 0 : null;
+  if (!subscriptionsOn()) return null;
+  let until = Number(b.trialEndsAt) || 0;
+  if (stripeActive(b.stripeState)) until = Math.max(until, (Number(b.stripePeriodEnd) || now) + STRIPE_GRACE);
+  until = Math.max(until, Number(b.appleExpiresAt) || 0);
+  return until;
+}
+// Put the stamp on the sign-in when it has changed (b.claimUntil remembers the last one). Returns the stamp.
+export async function syncAccessClaim(sa, uid, b, opts = {}) {
+  const until = accessUntil(b, opts);
+  const had = b && b.claimUntil !== undefined ? b.claimUntil : null;
+  if (until === had) return until;
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${sa.project_id}/accounts:update`, {
+    method: 'POST', headers: { authorization: 'Bearer ' + await token(sa, 'https://www.googleapis.com/auth/cloud-platform'), 'content-type': 'application/json' },
+    body: JSON.stringify({ localId: uid, customAttributes: JSON.stringify(until === null ? {} : { cbUntil: until }) })
+  });
+  if (!r.ok) throw new Error('claim_' + r.status);
+  await writeBilling(sa, uid, { claimUntil: until });
+  if (b) b.claimUntil = until;
+  return until;
+}
+
 // ---------------------------------------------------------------- Firestore
 export async function readBilling(sa, uids) {
   const d = await getDocs(sa, uids.map(u => `billing/${u}`));

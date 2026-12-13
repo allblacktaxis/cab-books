@@ -8,7 +8,7 @@
 import { serviceAccount, token, getDocs, collectionGroup, updateFields, encode } from '../lib/firestore.mjs';
 import { verifyIdToken } from '../lib/fbauth.mjs';
 import { deleteUserData } from './deletions.mjs';
-import { admins, defaultBilling, adminState, originLabel, billingSource, combinedStatus, writeBilling, readBilling, subscriptionsOn, TRIAL_DAYS } from '../lib/billing.mjs';
+import { admins, defaultBilling, adminState, originLabel, billingSource, combinedStatus, writeBilling, readBilling, subscriptionsOn, TRIAL_DAYS, syncAccessClaim, isAdminEmail } from '../lib/billing.mjs';
 const json = (b, s) => new Response(JSON.stringify(b), { status: s || 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 // The Firebase sign-in check now lives in ../lib/fbauth.mjs (shared with routing-rules).
 export { verifyIdToken };
@@ -113,7 +113,11 @@ export default async (req) => {
       if (b.choice === 'trial') { f.trialStartedAt = now; f.trialEndsAt = now + TRIAL_DAYS * 864e5; }
       else if (b.choice === 'paid') f.trialEndsAt = Math.min(Number(cur.trialEndsAt) || now, now);
       f.status = b.choice === 'blocked' ? 'inactive' : b.choice === 'free' ? 'active' : combinedStatus(Object.assign({}, cur, f));
-      try { await writeBilling(sa, b.uid, f); } catch (e) { return json({ error: String(e.message || e) }, 502); }
+      try {
+        await writeBilling(sa, b.uid, f);
+        const next = Object.assign({}, cur, f);
+        await syncAccessClaim(sa, b.uid, next, { isAdmin: isAdminEmail(next.email) }); // the database's own check
+      } catch (e) { return json({ error: String(e.message || e) }, 502); }
       return json({ ok: true });
     }
     if (b.action === 'add') {

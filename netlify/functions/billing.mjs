@@ -12,7 +12,8 @@ import { serviceAccount } from '../lib/firestore.mjs';
 import { verifyIdToken } from '../lib/fbauth.mjs';
 import {
   SITE, APP_TAG, isAdminEmail, ensureBilling, refreshStatus, writeBilling, readBilling, trialStatus, billingSource,
-  stripe, stripeReady, stripePriceLabel, subscriptionsOn, verifyAppleJWS, appleSubscriptionFromTransaction, combinedStatus
+  stripe, stripeReady, stripePriceLabel, subscriptionsOn, verifyAppleJWS, appleSubscriptionFromTransaction, combinedStatus,
+  syncAccessClaim, accessUntil
 } from '../lib/billing.mjs';
 import { getDocs, updateFields } from '../lib/firestore.mjs';
 
@@ -33,8 +34,11 @@ export default async (req) => {
 
   if (req.method !== 'POST') {
     try { if (subscriptionsOn() && b.policy) b = await refreshStatus(sa, uid, b); } catch {}
+    // The database's own check: keep the stamp on the sign-in up to date (the app refreshes its sign-in if it changed).
+    let until = accessUntil(b, { isAdmin });
+    try { until = await syncAccessClaim(sa, uid, b, { isAdmin }); } catch (e) { console.error('Cab Books access stamp failed for ' + uid + ': ' + (e.message || e)); }
     const t = trialStatus(b, { isAdmin });
-    return json(Object.assign(t, {
+    return json(Object.assign(t, { access_until: until,
       ok: true, subscriptions_on: subscriptionsOn(), is_admin: isAdmin,
       billing_source: billingSource(b), stripe_ready: stripeReady(), price: await stripePriceLabel(),
       paid_until: billingSource(b) === 'stripe' ? (b.stripePeriodEnd || null) : billingSource(b) === 'apple' ? (b.appleExpiresAt || null) : null,
@@ -105,6 +109,7 @@ export default async (req) => {
       Object.assign(b, fields); fields.status = combinedStatus(b);
       await writeBilling(sa, uid, fields);
       const fresh = (await readBilling(sa, [uid]))[uid] || b;
+      await syncAccessClaim(sa, uid, fresh, { isAdmin });
       return json({ ok: true, subscription_status: isAdmin ? 'active' : combinedStatus(fresh), billing_source: billingSource(fresh) || 'apple' });
     } catch (e) {
       console.error('Cab Books Apple check failed for ' + uid + ': ' + (e.message || e));

@@ -105,3 +105,16 @@ test('tampering, other roots, missing markers and other apps are refused', () =>
 test('iPhone App Store subscription check passes', () => {
   execFileSync(process.execPath, [new URL('../app/check-ios-subscription.js', import.meta.url).pathname], { stdio: 'pipe' });
 });
+
+test('the "paid until" stamp the database checks before every save', () => {
+  const now = FROM + 30 * DAY;
+  assert.equal(B.accessUntil({ policy: 'free', status: 'active' }, { now }), null);          // free: no limit
+  assert.equal(B.accessUntil({ policy: 'free', status: 'inactive' }, { now }), 0);           // blocked
+  assert.equal(B.accessUntil({ policy: 'paid', trialEndsAt: FROM }, { now, isAdmin: true }), null);
+  assert.equal(B.accessUntil({ policy: 'paid', trialEndsAt: FROM + 14 * DAY }, { now }), FROM + 14 * DAY);
+  assert.equal(B.accessUntil({ policy: 'paid', trialEndsAt: FROM, stripeState: 'active', stripePeriodEnd: now + 5 * DAY }, { now }), now + 5 * DAY + B.STRIPE_GRACE);
+  assert.equal(B.accessUntil({ policy: 'paid', trialEndsAt: FROM, stripeState: 'past_due', stripePeriodEnd: now }, { now }), FROM);
+  assert.equal(B.accessUntil({ policy: 'paid', trialEndsAt: FROM, appleExpiresAt: now + DAY }, { now }), now + DAY);
+  const was = process.env.SUBSCRIPTIONS_FROM; delete process.env.SUBSCRIPTIONS_FROM;
+  try { assert.equal(B.accessUntil({ policy: 'paid', trialEndsAt: 1 }), null); } finally { process.env.SUBSCRIPTIONS_FROM = was; }
+});
