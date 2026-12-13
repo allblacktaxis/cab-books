@@ -8,10 +8,22 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 process.env.SUBSCRIPTIONS_FROM = '2027-01-01';
+process.env.STRIPE_SECRET_KEY = 'sk_test_x'; process.env.STRIPE_PRICE_ID = 'price_x';
 const B = await import('../netlify/lib/billing.mjs');
 const { isOurSubscription } = await import('../netlify/functions/stripe-webhook.mjs');
 const DAY = 864e5, FROM = Date.parse('2027-01-01');
 
+test('drivers who signed up by 13 Dec 2026 stay free by default', () => {
+  const was = process.env.SUBSCRIPTIONS_FROM; delete process.env.SUBSCRIPTIONS_FROM;
+  try {
+    assert.equal(B.defaultBilling({ createdAt: Date.parse('2026-12-13T20:00:00Z') }).policy, 'free');
+    assert.equal(B.defaultBilling({ createdAt: Date.parse('2026-12-14T09:00:00Z') }, Date.parse('2026-12-14T10:00:00Z')).policy, 'paid');
+  } finally { process.env.SUBSCRIPTIONS_FROM = was; }
+});
+test('signed up before Stripe was ready: the 14 days start now', () => {
+  const b = B.defaultBilling({ createdAt: FROM + DAY }, FROM + 20 * DAY);
+  assert.equal(b.trialEndsAt, FROM + 34 * DAY);
+});
 test('accounts made before subscriptions start stay free', () => {
   const b = B.defaultBilling({ createdAt: FROM - DAY }, FROM + DAY);
   assert.equal(b.policy, 'free');
@@ -38,12 +50,12 @@ test('Stripe or Apple makes a paid account active; admins never pay', () => {
   assert.equal(B.trialStatus(b, { now, isAdmin: true }).requires_subscription, false);
   assert.equal(B.combinedStatus({ policy: 'free', status: 'inactive' }), 'inactive');
 });
-test('with SUBSCRIPTIONS_FROM unset nobody is asked to pay', () => {
-  const was = process.env.SUBSCRIPTIONS_FROM; delete process.env.SUBSCRIPTIONS_FROM;
+test('until the Stripe keys are in Netlify nobody is asked to pay', () => {
+  const was = process.env.STRIPE_SECRET_KEY; delete process.env.STRIPE_SECRET_KEY;
   try {
     assert.equal(B.defaultBilling({ createdAt: Date.now() }).policy, 'free');
     assert.equal(B.trialStatus({ policy: 'paid', trialEndsAt: 1 }).requires_subscription, false);
-  } finally { process.env.SUBSCRIPTIONS_FROM = was; }
+  } finally { process.env.STRIPE_SECRET_KEY = was; }
 });
 test('Stripe webhook signature', () => {
   const secret = 'whsec_test', payload = '{"id":"evt_1"}', t = Math.floor(Date.now() / 1000);
@@ -115,6 +127,6 @@ test('the "paid until" stamp the database checks before every save', () => {
   assert.equal(B.accessUntil({ policy: 'paid', trialEndsAt: FROM, stripeState: 'active', stripePeriodEnd: now + 5 * DAY }, { now }), now + 5 * DAY + B.STRIPE_GRACE);
   assert.equal(B.accessUntil({ policy: 'paid', trialEndsAt: FROM, stripeState: 'past_due', stripePeriodEnd: now }, { now }), FROM);
   assert.equal(B.accessUntil({ policy: 'paid', trialEndsAt: FROM, appleExpiresAt: now + DAY }, { now }), now + DAY);
-  const was = process.env.SUBSCRIPTIONS_FROM; delete process.env.SUBSCRIPTIONS_FROM;
-  try { assert.equal(B.accessUntil({ policy: 'paid', trialEndsAt: 1 }), null); } finally { process.env.SUBSCRIPTIONS_FROM = was; }
+  const was = process.env.STRIPE_SECRET_KEY; delete process.env.STRIPE_SECRET_KEY;
+  try { assert.equal(B.accessUntil({ policy: 'paid', trialEndsAt: 1 }), null); } finally { process.env.STRIPE_SECRET_KEY = was; }
 });

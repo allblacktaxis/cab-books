@@ -72,8 +72,9 @@ Then:
 ### Stripe and Netlify (see TODO.md for the step-by-step list)
 Netlify → Site configuration → Environment variables:
 - `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` (the monthly price), `STRIPE_WEBHOOK_SECRET`
-- `SUBSCRIPTIONS_FROM` (e.g. `2027-01-01`): accounts made from that day on get a 14-day trial and then must pay;
-  older accounts stay free. Until it is set, nobody is asked to pay.
+- Subscriptions start as soon as `STRIPE_SECRET_KEY` and `STRIPE_PRICE_ID` are set. Drivers who signed up by
+  13 Dec 2026 stay free; later ones get a 14-day trial, then must pay. Admins can make any account free.
+  (`SUBSCRIPTIONS_FROM` can move that date if ever needed.)
 - Optional: `APPLE_BUNDLE_ID`, `APPLE_PRODUCT_IDS` if they ever differ from the ones above.
 
 Stripe → Developers → Webhooks → add endpoint

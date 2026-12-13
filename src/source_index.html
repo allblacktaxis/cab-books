@@ -5698,7 +5698,7 @@ h2.tbh svg{color:#E5484D}
       h+='<div class="adm-tot">'+[['Signed up',T.signedUp],['Used today',T.activeToday],['Used this week',T.activeWeek],['Used in 30 days',T.activeMonth],['New this month',T.newThisMonth],['Paying',T.paying||0],['On free trial',T.onTrial||0]].map(function(x){ return '<div><b>'+x[1]+'</b><span>'+x[0]+'</span></div>'; }).join('')+'</div>';
       h+='<p class="note" style="margin:0 0 6px">'+T.phoneAlerts+' with train alerts on their phone. Updated '+esc(hm(A.data.checkedAt))+'.</p>';
       /* Subscriptions (Matt, 13 Dec 2026, copied from Taxi Knowledge) */
-      h+='<p class="note" style="margin:0 0 8px">'+(T.subscriptionsOn?'Subscriptions are on. '+(T.lapsed||0)+' paid account'+(T.lapsed===1?' has':'s have')+' no subscription and no trial left.':'Subscriptions are <b>off</b>: nobody is asked to pay yet. They start once SUBSCRIPTIONS_FROM and the Stripe keys are set in Netlify.')+'</p>';
+      h+='<p class="note" style="margin:0 0 8px">'+(T.subscriptionsOn?'Subscriptions are on. '+(T.lapsed||0)+' paid account'+(T.lapsed===1?' has':'s have')+' no subscription and no trial left.':'Subscriptions are <b>off</b>: nobody is asked to pay yet. They start as soon as the Stripe keys are in Netlify.')+'</p>';
       if(A.data.warning) h+='<p class="warnbox" style="margin:0 0 8px">Some details couldn’t be read from the database just now, so last used, Lite or Pro, train alerts and “added by admin” may be missing. Tap ↻ to try again later.'+(/_429/.test(A.data.warning)?' Firebase says there have been too many requests today.':'')+'<br><span style="font-size:12px;opacity:.8">'+esc(A.data.warning)+'</span></p>';
       h+=admAddHTML();
       U.forEach(function(u){

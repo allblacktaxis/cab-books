@@ -6,7 +6,7 @@ Income, expenses and VAT tracking for London taxi drivers (All Black Taxis).
 - `netlify/functions/arrivals.mjs` – airport arrivals (needs `AERODATABOX_KEY` set in Netlify).
 - Subscriptions (copied from Taxi Knowledge, 13 Dec 2026): `netlify/lib/billing.mjs` (rules, Stripe, Apple checks),
   `netlify/functions/billing.mjs` (the app asks it), `netlify/functions/stripe-webhook.mjs` (Stripe tells it).
-  Website and Android pay with Stripe, iPhone with Apple. Off until `SUBSCRIPTIONS_FROM` is set in Netlify; see `app/MOBILE.md`.
+  Website and Android pay with Stripe, iPhone with Apple. Starts as soon as the Stripe keys are in Netlify; drivers who signed up by 13 Dec 2026 stay free. See `app/MOBILE.md`.
 - `app/` – the iPhone and Android apps (Capacitor). They open the live website. See `app/MOBILE.md`.
 - `tests/` – `node --test tests/*.test.mjs` (subscription rules, Stripe and Apple checks, iPhone subscription guard).
 - `firestore.rules` – Firebase security rules (paste into Firebase console → Firestore → Rules).

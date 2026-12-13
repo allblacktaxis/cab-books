@@ -11,9 +11,10 @@
 // appleTxn/<originalTransactionId> {uid}: one App Store subscription unlocks one Cab Books account.
 //
 // Netlify environment variables:
-//   SUBSCRIPTIONS_FROM   e.g. 2027-01-01. Accounts made from then on are Paid with a 14-day trial; older ones stay Free.
-//                        Not set = subscriptions are off: nobody is asked to pay (safe until Stripe and Apple are ready).
-//   STRIPE_SECRET_KEY, STRIPE_PRICE_ID, STRIPE_WEBHOOK_SECRET
+//   STRIPE_SECRET_KEY, STRIPE_PRICE_ID, STRIPE_WEBHOOK_SECRET. Subscriptions start as soon as the first two are set
+//                        (Matt, 13 Dec 2026: no separate switch-on date). Until then nobody is asked to pay.
+//   SUBSCRIPTIONS_FROM   optional. Accounts made before it stay Free; default 14 Dec 2026, so every driver who had
+//                        signed up by 13 Dec 2026 stays Free. Admins can make any other account Free in the Admin panel.
 //   APPLE_BUNDLE_ID (default uk.co.allblacktaxis.cabbooks), APPLE_PRODUCT_IDS (comma separated, default uk.co.allblacktaxis.cabbooks.monthly)
 import crypto from 'node:crypto';
 import { token, getDocs, updateFields, decodeFields } from './firestore.mjs';
@@ -27,12 +28,12 @@ const DEFAULT_ADMINS = ['mpinnock@hotmail.co.uk', 'marcin.klich@yahoo.co.uk'];
 export const admins = () => (process.env.ADMIN_EMAILS ? process.env.ADMIN_EMAILS.split(',') : DEFAULT_ADMINS).map(e => e.trim().toLowerCase()).filter(Boolean);
 export const isAdminEmail = email => admins().includes(String(email || '').toLowerCase());
 
-export function subscriptionsFrom() {
-  const t = Date.parse(process.env.SUBSCRIPTIONS_FROM || '');
-  return Number.isFinite(t) ? t : null;
-}
-export const subscriptionsOn = () => subscriptionsFrom() !== null;
 export const stripeReady = () => !!(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_ID);
+export const subscriptionsOn = () => stripeReady();
+export function subscriptionsFrom() {
+  const t = Date.parse(process.env.SUBSCRIPTIONS_FROM || '2026-12-14T00:00:00Z');
+  return Number.isFinite(t) ? t : Date.parse('2026-12-14T00:00:00Z');
+}
 export function appleSettings() {
   return {
     bundleId: process.env.APPLE_BUNDLE_ID || 'uk.co.allblacktaxis.cabbooks',
@@ -63,9 +64,10 @@ export function combinedStatus(b, now = Date.now()) {
 export function defaultBilling({ createdAt, adminAdded, email }, now = Date.now()) {
   const from = subscriptionsFrom();
   const created = Number(createdAt) || now;
-  // Before subscriptions start, and for accounts an admin added (demos, Apple's review, free users), it's free.
-  if (from === null || adminAdded || created < from) return { policy: 'free', status: 'active', email: email || '', since: now };
-  const start = Math.max(created, from);
+  // Subscriptions off, accounts made before they started, and accounts an admin added (demos, Apple's review, free users): free.
+  if (!subscriptionsOn() || adminAdded || created < from) return { policy: 'free', status: 'active', email: email || '', since: now };
+  // The trial runs from sign-up; someone who signed up before Stripe was ready gets their 14 days from now.
+  const start = now - created < DAY ? created : now;
   return { policy: 'paid', status: 'inactive', trialStartedAt: start, trialEndsAt: start + TRIAL_DAYS * DAY, email: email || '', since: now };
 }
 
