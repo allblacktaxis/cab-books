@@ -1888,7 +1888,7 @@ h2.tbh svg{color:#E5484D}
   function smpWrite(ops,progress){
     return new Promise(function(res,rej){ var i=0;
       function step(){ if(i>=ops.length){ res(); return; }
-        var chunk=ops.slice(i,i+(S.fs&&S.fs.batch?400:20)); i+=chunk.length; if(progress) progress(Math.min(i,ops.length),ops.length);
+        var chunk=ops.slice(i,i+(S.fs&&S.fs.batch?240:20)); /* deletes also write a note (gone/…): stay under 500 a batch */ i+=chunk.length; if(progress) progress(Math.min(i,ops.length),ops.length);
         var w;
         if(S.fs&&S.uid&&S.fs.batch){ var bt=S.fs.batch(), home=S.fs.collection('users').doc(S.uid); chunk.forEach(function(o){ var rf=home.collection(o[0]).doc(o[1]); if(o[2]===null) bt.delete(rf); else bt.set(rf,o[2]); }); w=bt.commit(); }
         else w=Promise.all(chunk.map(function(o){ var d=S.db.collection(o[0]).doc(o[1]); return o[2]===null?d.delete():d.set(o[2]); }));
@@ -5675,7 +5675,7 @@ h2.tbh svg{color:#E5484D}
     return 'Version '+String(v.commit).slice(0,7)+(d&&!isNaN(d)?' · published '+d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''); }
   function verLoad(){
     if(S._verLoading) return; S._verLoading=1;
-    fetch('/version.json?'+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(v){ S.ver=v; if(typeof renderSettings==='function') renderSettings(); verCheckMain(); }).catch(function(){});
+    var t0=Date.now(); fetch('/version.json?'+Date.now(),{cache:'no-store'}).then(function(r){ var dh=Date.parse(r.headers.get('date')||''); if(dh){ var sk=dh+500-(t0+Date.now())/2; if(Math.abs(sk)<12*3600e3) S.clockSkew=sk; } /* the server's clock, for the _u stamps (13 Dec 2026) */ return r.ok?r.json():null; }).then(function(v){ S.ver=v; if(typeof renderSettings==='function') renderSettings(); verCheckMain(); }).catch(function(){});
   }
   function verCheckMain(){
     if(!(S.adm&&S.adm.is)||!S.ver||!S.ver.commit||S.verMain) return;
@@ -8452,7 +8452,7 @@ h2.tbh svg{color:#E5484D}
     var i=0, done=0, sb=$('st-save'); sb.disabled=true;
     function step(){
       if(i>=ops.length){ toast('Added '+(plan.add.length+plan.extras.length+plan.costs.length)+' from '+plan.stmts.length+' statement'+(plan.stmts.length>1?'s':'')+'.'); ST.res=null; $('st-file').value=''; stRender(); return; }
-      var chunk=ops.slice(i,i+(S.fs&&S.fs.batch?400:20)); i+=chunk.length; sb.textContent='Saving '+Math.min(i,ops.length)+' of '+ops.length+'…';
+      var chunk=ops.slice(i,i+(S.fs&&S.fs.batch?240:20)); /* deletes also write a note (gone/…): stay under 500 a batch */ i+=chunk.length; sb.textContent='Saving '+Math.min(i,ops.length)+' of '+ops.length+'…';
       var w;
       if(S.fs&&S.uid&&S.fs.batch){ var bt=S.fs.batch(), home=S.fs.collection('users').doc(S.uid); chunk.forEach(function(o){ var rf=home.collection(o[0]).doc(o[1]); if(o[2]===null) bt.delete(rf); else bt.set(rf,o[2]); }); w=bt.commit(); }
       else w=Promise.all(chunk.map(function(o){ var d=S.db.collection(o[0]).doc(o[1]); return o[2]===null?d.delete():d.set(o[2]); }));

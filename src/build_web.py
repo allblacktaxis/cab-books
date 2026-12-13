@@ -148,7 +148,81 @@ BOOT = r"""  /* ---------- website plumbing: Firebase sign-in + each driver's pr
     return { collection:function(n){ return SHARED_COLS[n]?fs.collection(n):home.collection(n); } };
   }
   var unsubs=[];
-  function stopAll(){ unsubs.forEach(function(f){ try{f()}catch(e){} }); unsubs=[]; }
+  function stopAll(){ unsubs.forEach(function(f){ try{f()}catch(e){} }); unsubs=[]; SYNCW={}; GONE={}; }
+  /* ---------- Fewer database reads (Marcin, 13 Dec 2026) ----------
+     Firebase counts every record it sends. Before, each time Cab Books opened after a break of 30 minutes or more,
+     Firebase sent the driver's whole books again (thousands of records) and the free plan's 50,000 reads a day ran out.
+     Now the phone or computer keeps its copy (Firestore's offline store) and only asks for what has changed:
+       - every save stamps the record with _u, the time (by the server's clock, see S.clockSkew);
+       - every delete leaves a small note, gone/<collection>~<id>, so the driver's other phones and computers drop it too;
+       - on opening, the app shows its own copy straight away and asks only for records stamped since it last looked
+         (less SYNC_MARGIN, in case a phone's clock is a little out), plus new delete notes;
+       - the first time on each phone or computer, once a week, or if its copy looks incomplete, it reads everything once.
+     The rest of the app never sees _u: data() leaves it out. Records saved before this change have no stamp: they come from
+     the copy, and from the weekly full read. Server functions that write into a driver's books stamp _u too (admin.mjs). */
+  var SYNC_SKIP={meta:1,gone:1,push:1}, SYNC_MARGIN=2*3600e3, SYNC_FULL_EVERY=7*864e5, SYNCW={}, GONE={};
+  S.clockSkew=0;
+  function cbNow(){ return Date.now()+(S.clockSkew||0); }
+  function cbTracked(ref){ var p=String(ref&&ref.path||'').split('/'); return p.length===4&&p[0]==='users'&&!SYNC_SKIP[p[2]]?p:null; }
+  function cbStamp(d){ var v=d&&d.get?d.get('_u'):0; return +v||0; }
+  function cbPatchFirestore(){
+    var F=firebase.firestore, DR=F.DocumentReference&&F.DocumentReference.prototype, CR=F.CollectionReference&&F.CollectionReference.prototype, WB=F.WriteBatch&&F.WriteBatch.prototype;
+    if(!DR||!WB||DR._cbSync) return; DR._cbSync=1;
+    function stamp(d){ return d&&typeof d==='object'&&!Array.isArray(d)?Object.assign({},d,{_u:cbNow()}):d; }
+    function goneRef(r,p){ return r.firestore.collection('users').doc(p[1]).collection('gone').doc(p[2]+'~'+p[3]); }
+    var set=DR.set, upd=DR.update, del=DR['delete'], bset=WB.set, bupd=WB.update, bdel=WB['delete'], add=CR&&CR.add;
+    DR.set=function(d,o){ return cbTracked(this)?set.call(this,stamp(d),o||{}):set.apply(this,arguments); };
+    DR.update=function(d){ return cbTracked(this)&&arguments.length===1?upd.call(this,stamp(d)):upd.apply(this,arguments); };
+    DR['delete']=function(){ var p=cbTracked(this); if(!p) return del.apply(this,arguments);
+      var b=this.firestore.batch(); bdel.call(b,this); bset.call(b,goneRef(this,p),{c:p[2],i:p[3],_u:cbNow()}); return b.commit(); };
+    WB.set=function(r,d,o){ return cbTracked(r)?bset.call(this,r,stamp(d),o||{}):bset.apply(this,arguments); };
+    WB.update=function(r,d){ return cbTracked(r)&&arguments.length===2?bupd.call(this,r,stamp(d)):bupd.apply(this,arguments); };
+    WB['delete']=function(r){ var p=cbTracked(r); bdel.call(this,r); if(p) bset.call(this,goneRef(r,p),{c:p[2],i:p[3],_u:cbNow()}); return this; };
+    if(add) CR.add=function(d){ var p=String(this.path||'').split('/'); return p.length===3&&p[0]==='users'&&!SYNC_SKIP[p[2]]?add.call(this,stamp(d)):add.apply(this,arguments); };
+    [F.DocumentSnapshot,F.QueryDocumentSnapshot].forEach(function(C){ var P=C&&C.prototype; if(!P||!P.data||Object.prototype.hasOwnProperty.call(P,'_cbData')) return;
+      var dt=P.data; P._cbData=dt; P.data=function(){ var o=dt.apply(this,arguments); if(o&&typeof o==='object'&&'_u' in o) delete o._u; return o; }; });
+  }
+  function cbMeta(){ var m=null; try{ m=JSON.parse(lsGet('cb-sync-'+S.uid)||'null'); }catch(e){} return m&&m.c?m:{c:{}}; }
+  function cbMark(name,n,full){ var m=cbMeta(), o=m.c[name]||{}; m.c[name]={at:cbNow(),n:n,full:full?cbNow():(o.full||0)}; lsSet('cb-sync-'+S.uid,JSON.stringify(m)); }
+  /* Delete notes from the driver's other phones and computers */
+  function cbGoneWatch(db,since){
+    if(SYNCW._gone) return; SYNCW._gone=1; var uid=S.uid;
+    unsubs.push(db.collection('gone').where('_u','>',since).onSnapshot({includeMetadataChanges:true},function(snap){
+      snap.docChanges().forEach(function(x){ if(x.type==='removed') return; var g=x.doc.data()||{}, k=g.c+'~'+g.i, at=cbStamp(x.doc)||cbNow(); if((GONE[k]||0)>=at) return; GONE[k]=at;
+        var w=SYNCW[g.c]; if(w&&w.map[g.i]) w.drop(g.i); });
+      if(!snap.metadata.fromCache&&S.uid===uid){ var m=cbMeta(); m.goneAt=cbNow(); lsSet('cb-sync-'+uid,JSON.stringify(m)); }
+    },function(){}));
+  }
+  function cbWatch(db,name,onNext,onErr){
+    var ref=db.collection(name), uid=S.uid, stop=false, un=null;
+    if(SHARED_COLS[name]||!S.fs||!uid||!(firebase.firestore.DocumentReference||{}).prototype||!firebase.firestore.DocumentReference.prototype._cbSync) return ref.onSnapshot(onNext,onErr);
+    var M=cbMeta(), c=M.c[name], now=cbNow();
+    function full(){ var first=true;
+      un=ref.onSnapshot({includeMetadataChanges:true},function(snap){
+        if(first||snap.docChanges().length){ first=false; onNext(snap); }
+        if(!snap.metadata.fromCache&&S.uid===uid) cbMark(name,snap.size,true);
+      },onErr); }
+    function delta(){
+      ref.get({source:'cache'}).then(function(cs){
+        if(stop) return;
+        if(cs.size<c.n){ full(); return; }   /* the copy on this device looks incomplete (cleared by the phone?): read everything */
+        var map={}; cs.docs.forEach(function(d){ map[d.id]=d; });
+        function live(d){ var g=GONE[name+'~'+d.id]; return !(g&&g>=cbStamp(d)); }
+        function emit(){ var L=Object.keys(map).map(function(k){ return map[k]; }).filter(live); onNext({docs:L,size:L.length,empty:!L.length}); return L.length; }
+        SYNCW[name]={map:map,drop:function(id){ /* deleted elsewhere: ask Firebase for that one record, which also clears it from this device's copy */
+          ref.doc(id).get().then(function(d){ if(d.exists&&live(d)) map[id]=d; else delete map[id]; emit(); }).catch(function(){ emit(); }); }};
+        emit();
+        un=ref.where('_u','>',c.at-SYNC_MARGIN).onSnapshot({includeMetadataChanges:true},function(snap){
+          var ch=snap.docChanges(); ch.forEach(function(x){ if(x.type==='removed') delete map[x.doc.id]; else map[x.doc.id]=x.doc; });
+          var n=ch.length?emit():Object.keys(map).length;
+          if(!snap.metadata.fromCache&&S.uid===uid) cbMark(name,n,false);
+        },function(e){ if(stop) return; if(un) try{un()}catch(x){} full(); });
+        cbGoneWatch(db,Math.min(M.goneAt||c.at,c.at)-SYNC_MARGIN);
+      }).catch(function(){ if(!stop) full(); });
+    }
+    if(!c||!c.at||!c.full||now-c.full>SYNC_FULL_EVERY||now<c.at-SYNC_MARGIN) full(); else delta();
+    return function(){ stop=true; if(un) try{un()}catch(e){} };
+  }
   function resetState(){
     stopAll();
     S.db=null; S.mode=null; S.loaded={}; S.months={}; S.plans={}; S.entries=[]; S.entriesRaw=[]; S.events={}; S.rules={}; S.closes={}; S.hist={};
@@ -210,7 +284,7 @@ BOOT = r"""  /* ---------- website plumbing: Firebase sign-in + each driver's pr
         return Promise.all(cs.map(function(c){ return home.collection(c).get(); })).then(function(snaps){
           var refs=[]; snaps.forEach(function(sn){ sn.docs.forEach(function(d){ refs.push(d.ref); }); });
           var k=0;
-          return (function del(){ if(k>=refs.length) return Promise.resolve(); var b=S.fs.batch(), n=0; while(k<refs.length&&n<400){ b.delete(refs[k++]); n++; } return b.commit().then(del); })();
+          return (function del(){ if(k>=refs.length) return Promise.resolve(); var b=S.fs.batch(), n=0; while(k<refs.length&&n<200){ b.delete(refs[k++]); n++; } return b.commit().then(del); })();
         });
       }
       (fresh?clearAll():Promise.resolve()).then(function(){ next(); }).catch(function(e){ toast('Could not clear: '+((e&&e.message)||'try again')); });
@@ -482,6 +556,9 @@ BOOT = r"""  /* ---------- website plumbing: Firebase sign-in + each driver's pr
   if(typeof firebase!=='undefined' && window.CB_FIREBASE && window.CB_FIREBASE.apiKey && window.CB_FIREBASE.apiKey.indexOf('PASTE')<0){
     firebase.initializeApp(window.CB_FIREBASE);
     var auth=firebase.auth(), fs=firebase.firestore();
+    /* keep the whole copy of the books on this device: the app reads from it instead of asking Firebase again (13 Dec 2026) */
+    try{ fs.settings({cacheSizeBytes:firebase.firestore.CACHE_SIZE_UNLIMITED,merge:true}); }catch(e){}
+    try{ cbPatchFirestore(); }catch(e){}
     try{ fs.enablePersistence({synchronizeTabs:true}).catch(function(){}); }catch(e){}
     S.auth=auth; S.fs=fs; wireSignin(auth);
     var VERIFY_FROM=Date.parse('2026-11-02T00:00:00Z');
@@ -516,6 +593,9 @@ sub0 = s.index('  function subscribe(db){')
 sub1 = s.index('\n  }\n', sub0) + 4
 sub = s[sub0:sub1]
 sub = re.sub(r"(\n    )(db\.collection\('[a-z]+'\)\.onSnapshot\()", r"\1unsubs.push(\2", sub)
+# Fewer database reads (13 Dec 2026): each listener goes through cbWatch (only what changed since last time)
+sub, nw = re.subn(r"unsubs\.push\(db\.collection\('([a-z]+)'\)\.onSnapshot\(", r"unsubs.push(cbWatch(db,'\1',", sub)
+assert nw >= 15, nw
 # close the push( ... ) at the end of each listener statement: each ends with "});" or ",function(){});" or ",onErr('x'));"
 sub = re.sub(r"(onErr\('[a-z]+'\)\));", r"\1);", sub)
 sub = re.sub(r"(\},function\(\)\{\}\));", r"\1);", sub)

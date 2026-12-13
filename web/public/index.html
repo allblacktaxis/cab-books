@@ -1949,7 +1949,7 @@ h2.tbh svg{color:#E5484D}
   function smpWrite(ops,progress){
     return new Promise(function(res,rej){ var i=0;
       function step(){ if(i>=ops.length){ res(); return; }
-        var chunk=ops.slice(i,i+(S.fs&&S.fs.batch?400:20)); i+=chunk.length; if(progress) progress(Math.min(i,ops.length),ops.length);
+        var chunk=ops.slice(i,i+(S.fs&&S.fs.batch?240:20)); /* deletes also write a note (gone/…): stay under 500 a batch */ i+=chunk.length; if(progress) progress(Math.min(i,ops.length),ops.length);
         var w;
         if(S.fs&&S.uid&&S.fs.batch){ var bt=S.fs.batch(), home=S.fs.collection('users').doc(S.uid); chunk.forEach(function(o){ var rf=home.collection(o[0]).doc(o[1]); if(o[2]===null) bt.delete(rf); else bt.set(rf,o[2]); }); w=bt.commit(); }
         else w=Promise.all(chunk.map(function(o){ var d=S.db.collection(o[0]).doc(o[1]); return o[2]===null?d.delete():d.set(o[2]); }));
@@ -5736,7 +5736,7 @@ h2.tbh svg{color:#E5484D}
     return 'Version '+String(v.commit).slice(0,7)+(d&&!isNaN(d)?' · published '+d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''); }
   function verLoad(){
     if(S._verLoading) return; S._verLoading=1;
-    fetch('/version.json?'+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(v){ S.ver=v; if(typeof renderSettings==='function') renderSettings(); verCheckMain(); }).catch(function(){});
+    var t0=Date.now(); fetch('/version.json?'+Date.now(),{cache:'no-store'}).then(function(r){ var dh=Date.parse(r.headers.get('date')||''); if(dh){ var sk=dh+500-(t0+Date.now())/2; if(Math.abs(sk)<12*3600e3) S.clockSkew=sk; } /* the server's clock, for the _u stamps (13 Dec 2026) */ return r.ok?r.json():null; }).then(function(v){ S.ver=v; if(typeof renderSettings==='function') renderSettings(); verCheckMain(); }).catch(function(){});
   }
   function verCheckMain(){
     if(!(S.adm&&S.adm.is)||!S.ver||!S.ver.commit||S.verMain) return;
@@ -8513,7 +8513,7 @@ h2.tbh svg{color:#E5484D}
     var i=0, done=0, sb=$('st-save'); sb.disabled=true;
     function step(){
       if(i>=ops.length){ toast('Added '+(plan.add.length+plan.extras.length+plan.costs.length)+' from '+plan.stmts.length+' statement'+(plan.stmts.length>1?'s':'')+'.'); ST.res=null; $('st-file').value=''; stRender(); return; }
-      var chunk=ops.slice(i,i+(S.fs&&S.fs.batch?400:20)); i+=chunk.length; sb.textContent='Saving '+Math.min(i,ops.length)+' of '+ops.length+'…';
+      var chunk=ops.slice(i,i+(S.fs&&S.fs.batch?240:20)); /* deletes also write a note (gone/…): stay under 500 a batch */ i+=chunk.length; sb.textContent='Saving '+Math.min(i,ops.length)+' of '+ops.length+'…';
       var w;
       if(S.fs&&S.uid&&S.fs.batch){ var bt=S.fs.batch(), home=S.fs.collection('users').doc(S.uid); chunk.forEach(function(o){ var rf=home.collection(o[0]).doc(o[1]); if(o[2]===null) bt.delete(rf); else bt.set(rf,o[2]); }); w=bt.commit(); }
       else w=Promise.all(chunk.map(function(o){ var d=S.db.collection(o[0]).doc(o[1]); return o[2]===null?d.delete():d.set(o[2]); }));
@@ -8537,29 +8537,29 @@ h2.tbh svg{color:#E5484D}
   stWire();
   function subscribe(db){
     function onErr(name){return function(e){ $('sync').textContent='Could not load '+name; }}
-    unsubs.push(db.collection('settings').onSnapshot(function(snap){
+    unsubs.push(cbWatch(db,'settings',function(snap){
       snap.docs.forEach(function(d){ if(d.id==='sharing'&&S.sh){ var sp=d.exists?(d.data()||{}).people:null; S.sh.people=Array.isArray(sp)?sp.filter(function(p){return p&&p.email}):[]; } if(d.id==='stopts'&&d.exists){ S.stopts=d.data()||{}; stSyncVia(); } if(d.id==='tipstats'&&d.exists){ S.tipstats=d.data(); } if(d.id==='business'&&d.exists){ S.biz=d.data()||{}; } if(d.id==='practice'){ S.practice=!!(d.exists&&d.data().on); } if(d.id==='drivers'&&d.exists){ var nm=d.data().names; if(Array.isArray(nm)&&nm.length) S.drivers=nm; } if(d.id==='providers'&&d.exists){ var sv=d.data().shown, kn=d.data().known; S.shown=Array.isArray(sv)&&sv.length?sv:null; S.provKnown=Array.isArray(kn)?kn:null; if(S.shown&&S.shown.indexOf(S.prov)<0&&!S.editId){ S.prov=S.shown[0]; if(typeof applyFeeDefaults==='function') applyFeeDefaults(); } if(typeof buildChips==='function') buildChips(); } if(d.id==='bank'&&d.exists){ S.bankCov=d.data().covered||''; if(typeof bkStatus==='function') bkStatus(); } if(d.id==='main'&&d.exists){ var v=d.data(); S.settings=Object.assign({},DEF,{threshold:+v.threshold||DEF.threshold,amberPct:+v.amberPct||DEF.amberPct,redPct:+v.redPct||DEF.redPct,start:v.start||DEF.start,fees:v.fees||{}}); } });
       var md=null; S.shifts=[]; S.sample=null; snap.docs.forEach(function(d){ if(d.id==='sample'&&d.exists) S.sample=d.data()||null; if(d.id==='shifts'&&d.exists){ var sl=(d.data()||{}).list; S.shifts=Array.isArray(sl)?sl.filter(function(x){return x&&x.s}):[]; } if(d.id==='look'&&d.exists){ var lk=(d.data()||{}).theme, sh=(d.data()||{}).shade; if(lk&&lk!==S.look) applyLook(lk); if(sh&&+sh!==S.shade) applyShade(sh); } if(d.id==='opening'&&d.exists) S.opening=d.data()||{}; if(d.id==='tax'&&d.exists) S.tax=d.data()||{}; if(d.id==='setup'&&d.exists) S.setup=d.data()||null; if(d.id==='regcheck'&&d.exists) S.regchk=d.data()||null; if(d.id==='mode'&&d.exists){ var mv=(d.data()||{}).mode; if(mv==='full'||mv==='track') md=mv; } if(d.id==='extras'&&d.exists){ var xl=(d.data()||{}).list; S.exList=Array.isArray(xl)?xl:null; if(typeof exRender==='function') exRender(); } if(d.id==='tabs'&&d.exists){ var tv=(d.data()||{}).shown, to=(d.data()||{}).order; S.bar=barFix(tv); S.barOrder=Array.isArray(to)&&to.length?to:null; } if(d.id==='workdays'&&d.exists){ var wd=(d.data()||{}).days; S.workdays=Array.isArray(wd)?wd:[]; } if(d.id==='charging'&&d.exists){ S.charge=d.data()||null; if(typeof renderAll==='function') setTimeout(renderAll,0); } if(d.id==='remind'&&d.exists){ S.rem=Object.assign({},REM_DEF,d.data()||{}); if(typeof remSync==='function') remSync(); } if(d.id==='alerts'&&d.exists){ var av=d.data()||{}; S.al={on:av.on!==false,min:+av.min||4,express:av.express!==false,off:Array.isArray(av.off)?av.off:[],tube:av.tube!==false,tlines:Array.isArray(av.tlines)?av.tlines:AL_TLINES.slice(),win:+av.win||60}; if(typeof alRender==='function') alRender(); } }); S.mode=md||null; S.loaded.settings=true; applyMode(); renderAll();
       var mg=snap.docs.filter(function(d){return d.id==='migr'})[0]; S.migr=mg&&mg.exists?(mg.data()||{}):{}; S.loaded.settings=true; hipsNorm(); hipsMigrate();
     },onErr('settings')));
-    unsubs.push(db.collection('months').onSnapshot(function(snap){
+    unsubs.push(cbWatch(db,'months',function(snap){
       var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=d.data(); }); S.months=o; S.loaded.months=true; renderAll(); $('sync').textContent=S.syncLabel||'Saved to your account';
     },onErr('months')));
-    unsubs.push(db.collection('plans').onSnapshot(function(snap){
+    unsubs.push(cbWatch(db,'plans',function(snap){
       var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=d.data(); }); S.plans=o; S.loaded.plans=true; renderAll();
     },onErr('plans')));
-    unsubs.push(db.collection('events').onSnapshot(function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=d.data(); }); S.events=o; renderAll(); },function(){}));
-    unsubs.push(db.collection('bankrules').onSnapshot(function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=d.data(); }); S.bankRules=o; },function(){}));
-    unsubs.push(db.collection('rules').onSnapshot(function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=d.data(); }); S.rules=o; renderAll(); },function(){}));
-    unsubs.push(db.collection('tosort').onSnapshot(function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=Object.assign({id:d.id},d.data()); }); S.tosort=o; tsRender(); if(S.tab==='import') bkStatus(); },function(){}));
-    unsubs.push(db.collection('stmts').onSnapshot(function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=Object.assign({id:d.id},d.data()); }); S.stmts=o; if(S.entriesRaw) mergeEntries(); renderAll(); if(S.tab==='import') ihRender(); },function(){}));   /* Uber statements can change a month's totals */
-    unsubs.push(db.collection('closes').onSnapshot(function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=d.data(); }); S.closes=o; renderMonths(); },function(){}));
-    unsubs.push(db.collection('history').onSnapshot(function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=d.data(); }); S.hist=o; if(S.tab==='log') renderLog(); },function(){}));
-    unsubs.push(db.collection('rphotos').onSnapshot(function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=Object.assign({id:d.id},d.data()); }); S.rph=o; if(S.tab==='today') renderDay(); if(!$('rpovl').hidden) rpRenderView(); },function(){}));
-    unsubs.push(db.collection('suggestions').onSnapshot(function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=d.data(); }); S.sugg=o; renderSettings(); },function(){}));
-    unsubs.push(db.collection('bills').onSnapshot(function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=d.data(); }); S.ownBills=o; billsMerge(); },function(){}));
-    unsubs.push(db.collection('receipts').onSnapshot(function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=d.data(); }); S.receipts=o; },function(){}));
-    unsubs.push(db.collection('entries').onSnapshot(function(snap){
+    unsubs.push(cbWatch(db,'events',function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=d.data(); }); S.events=o; renderAll(); },function(){}));
+    unsubs.push(cbWatch(db,'bankrules',function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=d.data(); }); S.bankRules=o; },function(){}));
+    unsubs.push(cbWatch(db,'rules',function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=d.data(); }); S.rules=o; renderAll(); },function(){}));
+    unsubs.push(cbWatch(db,'tosort',function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=Object.assign({id:d.id},d.data()); }); S.tosort=o; tsRender(); if(S.tab==='import') bkStatus(); },function(){}));
+    unsubs.push(cbWatch(db,'stmts',function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=Object.assign({id:d.id},d.data()); }); S.stmts=o; if(S.entriesRaw) mergeEntries(); renderAll(); if(S.tab==='import') ihRender(); },function(){}));   /* Uber statements can change a month's totals */
+    unsubs.push(cbWatch(db,'closes',function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=d.data(); }); S.closes=o; renderMonths(); },function(){}));
+    unsubs.push(cbWatch(db,'history',function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=d.data(); }); S.hist=o; if(S.tab==='log') renderLog(); },function(){}));
+    unsubs.push(cbWatch(db,'rphotos',function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=Object.assign({id:d.id},d.data()); }); S.rph=o; if(S.tab==='today') renderDay(); if(!$('rpovl').hidden) rpRenderView(); },function(){}));
+    unsubs.push(cbWatch(db,'suggestions',function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=d.data(); }); S.sugg=o; renderSettings(); },function(){}));
+    unsubs.push(cbWatch(db,'bills',function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=d.data(); }); S.ownBills=o; billsMerge(); },function(){}));
+    unsubs.push(cbWatch(db,'receipts',function(snap){ var o={}; snap.docs.forEach(function(d){ if(d.exists) o[d.id]=d.data(); }); S.receipts=o; },function(){}));
+    unsubs.push(cbWatch(db,'entries',function(snap){
       S.entriesRaw=snap.docs.filter(function(d){return d.exists}).map(function(d){ var v=d.data(); var e=Object.assign({id:d.id},v); if(/^hips$/i.test(e.card||'')){ e.card='ComCabCard'; e._hips=1; } if(/^hips$/i.test(e.provider||'')){ e.provider='ComCabCard'; e._hips=1; } return e; }); mergeEntries(); S.loaded.entries=true; renderAll(); hipsMigrate();
     },onErr('entries')));
   }
@@ -8582,7 +8582,81 @@ h2.tbh svg{color:#E5484D}
     return { collection:function(n){ return SHARED_COLS[n]?fs.collection(n):home.collection(n); } };
   }
   var unsubs=[];
-  function stopAll(){ unsubs.forEach(function(f){ try{f()}catch(e){} }); unsubs=[]; }
+  function stopAll(){ unsubs.forEach(function(f){ try{f()}catch(e){} }); unsubs=[]; SYNCW={}; GONE={}; }
+  /* ---------- Fewer database reads (Marcin, 13 Dec 2026) ----------
+     Firebase counts every record it sends. Before, each time Cab Books opened after a break of 30 minutes or more,
+     Firebase sent the driver's whole books again (thousands of records) and the free plan's 50,000 reads a day ran out.
+     Now the phone or computer keeps its copy (Firestore's offline store) and only asks for what has changed:
+       - every save stamps the record with _u, the time (by the server's clock, see S.clockSkew);
+       - every delete leaves a small note, gone/<collection>~<id>, so the driver's other phones and computers drop it too;
+       - on opening, the app shows its own copy straight away and asks only for records stamped since it last looked
+         (less SYNC_MARGIN, in case a phone's clock is a little out), plus new delete notes;
+       - the first time on each phone or computer, once a week, or if its copy looks incomplete, it reads everything once.
+     The rest of the app never sees _u: data() leaves it out. Records saved before this change have no stamp: they come from
+     the copy, and from the weekly full read. Server functions that write into a driver's books stamp _u too (admin.mjs). */
+  var SYNC_SKIP={meta:1,gone:1,push:1}, SYNC_MARGIN=2*3600e3, SYNC_FULL_EVERY=7*864e5, SYNCW={}, GONE={};
+  S.clockSkew=0;
+  function cbNow(){ return Date.now()+(S.clockSkew||0); }
+  function cbTracked(ref){ var p=String(ref&&ref.path||'').split('/'); return p.length===4&&p[0]==='users'&&!SYNC_SKIP[p[2]]?p:null; }
+  function cbStamp(d){ var v=d&&d.get?d.get('_u'):0; return +v||0; }
+  function cbPatchFirestore(){
+    var F=firebase.firestore, DR=F.DocumentReference&&F.DocumentReference.prototype, CR=F.CollectionReference&&F.CollectionReference.prototype, WB=F.WriteBatch&&F.WriteBatch.prototype;
+    if(!DR||!WB||DR._cbSync) return; DR._cbSync=1;
+    function stamp(d){ return d&&typeof d==='object'&&!Array.isArray(d)?Object.assign({},d,{_u:cbNow()}):d; }
+    function goneRef(r,p){ return r.firestore.collection('users').doc(p[1]).collection('gone').doc(p[2]+'~'+p[3]); }
+    var set=DR.set, upd=DR.update, del=DR['delete'], bset=WB.set, bupd=WB.update, bdel=WB['delete'], add=CR&&CR.add;
+    DR.set=function(d,o){ return cbTracked(this)?set.call(this,stamp(d),o||{}):set.apply(this,arguments); };
+    DR.update=function(d){ return cbTracked(this)&&arguments.length===1?upd.call(this,stamp(d)):upd.apply(this,arguments); };
+    DR['delete']=function(){ var p=cbTracked(this); if(!p) return del.apply(this,arguments);
+      var b=this.firestore.batch(); bdel.call(b,this); bset.call(b,goneRef(this,p),{c:p[2],i:p[3],_u:cbNow()}); return b.commit(); };
+    WB.set=function(r,d,o){ return cbTracked(r)?bset.call(this,r,stamp(d),o||{}):bset.apply(this,arguments); };
+    WB.update=function(r,d){ return cbTracked(r)&&arguments.length===2?bupd.call(this,r,stamp(d)):bupd.apply(this,arguments); };
+    WB['delete']=function(r){ var p=cbTracked(r); bdel.call(this,r); if(p) bset.call(this,goneRef(r,p),{c:p[2],i:p[3],_u:cbNow()}); return this; };
+    if(add) CR.add=function(d){ var p=String(this.path||'').split('/'); return p.length===3&&p[0]==='users'&&!SYNC_SKIP[p[2]]?add.call(this,stamp(d)):add.apply(this,arguments); };
+    [F.DocumentSnapshot,F.QueryDocumentSnapshot].forEach(function(C){ var P=C&&C.prototype; if(!P||!P.data||Object.prototype.hasOwnProperty.call(P,'_cbData')) return;
+      var dt=P.data; P._cbData=dt; P.data=function(){ var o=dt.apply(this,arguments); if(o&&typeof o==='object'&&'_u' in o) delete o._u; return o; }; });
+  }
+  function cbMeta(){ var m=null; try{ m=JSON.parse(lsGet('cb-sync-'+S.uid)||'null'); }catch(e){} return m&&m.c?m:{c:{}}; }
+  function cbMark(name,n,full){ var m=cbMeta(), o=m.c[name]||{}; m.c[name]={at:cbNow(),n:n,full:full?cbNow():(o.full||0)}; lsSet('cb-sync-'+S.uid,JSON.stringify(m)); }
+  /* Delete notes from the driver's other phones and computers */
+  function cbGoneWatch(db,since){
+    if(SYNCW._gone) return; SYNCW._gone=1; var uid=S.uid;
+    unsubs.push(db.collection('gone').where('_u','>',since).onSnapshot({includeMetadataChanges:true},function(snap){
+      snap.docChanges().forEach(function(x){ if(x.type==='removed') return; var g=x.doc.data()||{}, k=g.c+'~'+g.i, at=cbStamp(x.doc)||cbNow(); if((GONE[k]||0)>=at) return; GONE[k]=at;
+        var w=SYNCW[g.c]; if(w&&w.map[g.i]) w.drop(g.i); });
+      if(!snap.metadata.fromCache&&S.uid===uid){ var m=cbMeta(); m.goneAt=cbNow(); lsSet('cb-sync-'+uid,JSON.stringify(m)); }
+    },function(){}));
+  }
+  function cbWatch(db,name,onNext,onErr){
+    var ref=db.collection(name), uid=S.uid, stop=false, un=null;
+    if(SHARED_COLS[name]||!S.fs||!uid||!(firebase.firestore.DocumentReference||{}).prototype||!firebase.firestore.DocumentReference.prototype._cbSync) return ref.onSnapshot(onNext,onErr);
+    var M=cbMeta(), c=M.c[name], now=cbNow();
+    function full(){ var first=true;
+      un=ref.onSnapshot({includeMetadataChanges:true},function(snap){
+        if(first||snap.docChanges().length){ first=false; onNext(snap); }
+        if(!snap.metadata.fromCache&&S.uid===uid) cbMark(name,snap.size,true);
+      },onErr); }
+    function delta(){
+      ref.get({source:'cache'}).then(function(cs){
+        if(stop) return;
+        if(cs.size<c.n){ full(); return; }   /* the copy on this device looks incomplete (cleared by the phone?): read everything */
+        var map={}; cs.docs.forEach(function(d){ map[d.id]=d; });
+        function live(d){ var g=GONE[name+'~'+d.id]; return !(g&&g>=cbStamp(d)); }
+        function emit(){ var L=Object.keys(map).map(function(k){ return map[k]; }).filter(live); onNext({docs:L,size:L.length,empty:!L.length}); return L.length; }
+        SYNCW[name]={map:map,drop:function(id){ /* deleted elsewhere: ask Firebase for that one record, which also clears it from this device's copy */
+          ref.doc(id).get().then(function(d){ if(d.exists&&live(d)) map[id]=d; else delete map[id]; emit(); }).catch(function(){ emit(); }); }};
+        emit();
+        un=ref.where('_u','>',c.at-SYNC_MARGIN).onSnapshot({includeMetadataChanges:true},function(snap){
+          var ch=snap.docChanges(); ch.forEach(function(x){ if(x.type==='removed') delete map[x.doc.id]; else map[x.doc.id]=x.doc; });
+          var n=ch.length?emit():Object.keys(map).length;
+          if(!snap.metadata.fromCache&&S.uid===uid) cbMark(name,n,false);
+        },function(e){ if(stop) return; if(un) try{un()}catch(x){} full(); });
+        cbGoneWatch(db,Math.min(M.goneAt||c.at,c.at)-SYNC_MARGIN);
+      }).catch(function(){ if(!stop) full(); });
+    }
+    if(!c||!c.at||!c.full||now-c.full>SYNC_FULL_EVERY||now<c.at-SYNC_MARGIN) full(); else delta();
+    return function(){ stop=true; if(un) try{un()}catch(e){} };
+  }
   function resetState(){
     stopAll();
     S.db=null; S.mode=null; S.loaded={}; S.months={}; S.plans={}; S.entries=[]; S.entriesRaw=[]; S.events={}; S.rules={}; S.closes={}; S.hist={};
@@ -8644,7 +8718,7 @@ h2.tbh svg{color:#E5484D}
         return Promise.all(cs.map(function(c){ return home.collection(c).get(); })).then(function(snaps){
           var refs=[]; snaps.forEach(function(sn){ sn.docs.forEach(function(d){ refs.push(d.ref); }); });
           var k=0;
-          return (function del(){ if(k>=refs.length) return Promise.resolve(); var b=S.fs.batch(), n=0; while(k<refs.length&&n<400){ b.delete(refs[k++]); n++; } return b.commit().then(del); })();
+          return (function del(){ if(k>=refs.length) return Promise.resolve(); var b=S.fs.batch(), n=0; while(k<refs.length&&n<200){ b.delete(refs[k++]); n++; } return b.commit().then(del); })();
         });
       }
       (fresh?clearAll():Promise.resolve()).then(function(){ next(); }).catch(function(e){ toast('Could not clear: '+((e&&e.message)||'try again')); });
@@ -8916,6 +8990,9 @@ h2.tbh svg{color:#E5484D}
   if(typeof firebase!=='undefined' && window.CB_FIREBASE && window.CB_FIREBASE.apiKey && window.CB_FIREBASE.apiKey.indexOf('PASTE')<0){
     firebase.initializeApp(window.CB_FIREBASE);
     var auth=firebase.auth(), fs=firebase.firestore();
+    /* keep the whole copy of the books on this device: the app reads from it instead of asking Firebase again (13 Dec 2026) */
+    try{ fs.settings({cacheSizeBytes:firebase.firestore.CACHE_SIZE_UNLIMITED,merge:true}); }catch(e){}
+    try{ cbPatchFirestore(); }catch(e){}
     try{ fs.enablePersistence({synchronizeTabs:true}).catch(function(){}); }catch(e){}
     S.auth=auth; S.fs=fs; wireSignin(auth);
     var VERIFY_FROM=Date.parse('2026-11-02T00:00:00Z');

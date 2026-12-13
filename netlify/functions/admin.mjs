@@ -169,7 +169,9 @@ export default async (req) => {
             if (!r.ok) throw new Error('query_' + r.status);
             for (const x of Array.isArray(rows) ? rows : []) if (x.document && (f === 'madeUp' || /\/dm-[^/]*$/.test(x.document.name)) && !names.includes(x.document.name)) names.push(x.document.name);
           }
-          await commit(names.map(n => ({ delete: n })));
+          // Each delete also leaves a note (gone/<collection>~<id>) so the driver's phones and computers drop the record (13 Dec 2026).
+          const u = Date.now(), notes = names.map(n => { const m = /\/(entries|stmts|tosort)\/([^/]+)$/.exec(n); return m ? { update: { name: `${home}/gone/${m[1]}~${m[2]}`, fields: fieldsOf({ c: m[1], i: m[2], _u: u }) } } : null; }).filter(Boolean);
+          await commit(names.map(n => ({ delete: n })).concat(notes));
           return json({ ok: true, removed: names.length });
         }
         if (b.action === 'demoSetup') {
@@ -177,23 +179,25 @@ export default async (req) => {
           if (!/^\d{4}-\d{2}$/.test(start)) return json({ error: 'bad_request' }, 400);
           const cur = await getDocs(sa, [`users/${b.uid}/settings/main`, `users/${b.uid}/settings/opening`, `users/${b.uid}/settings/providers`]);
           const main = cur[`users/${b.uid}/settings/main`] || {}, opening = cur[`users/${b.uid}/settings/opening`] || {}, prov = cur[`users/${b.uid}/settings/providers`];
-          const w = [{ update: { name: `${home}/settings/mode`, fields: fieldsOf({ mode: b.pro ? 'full' : 'track' }) } }];
-          if (!main.start || start < main.start) w.push({ update: { name: `${home}/settings/main`, fields: fieldsOf({ start }) }, updateMask: { fieldPaths: ['start'] } });
-          w.push({ update: { name: `${home}/settings/opening`, fields: fieldsOf(Object.assign({}, opening, { done: true, recStart: start, ts: Date.now() })) } });
+          // _u: when it changed, so the driver's phones and computers pick it up (the app only asks for what changed, 13 Dec 2026)
+          const u = Date.now();
+          const w = [{ update: { name: `${home}/settings/mode`, fields: fieldsOf({ mode: b.pro ? 'full' : 'track', _u: u }) } }];
+          if (!main.start || start < main.start) w.push({ update: { name: `${home}/settings/main`, fields: fieldsOf({ start, _u: u }) }, updateMask: { fieldPaths: ['start', '_u'] } });
+          w.push({ update: { name: `${home}/settings/opening`, fields: fieldsOf(Object.assign({}, opening, { done: true, recStart: start, ts: u, _u: u })) } });
           if (prov && Array.isArray(prov.shown) && prov.shown.length) {
             const sh = prov.shown.slice(); for (const p of ['Freenow', 'Gett', 'Uber', 'Curb', 'Hand']) if (!sh.includes(p)) sh.push(p);
-            w.push({ update: { name: `${home}/settings/providers`, fields: fieldsOf({ shown: sh }) }, updateMask: { fieldPaths: ['shown'] } });
+            w.push({ update: { name: `${home}/settings/providers`, fields: fieldsOf({ shown: sh, _u: u }) }, updateMask: { fieldPaths: ['shown', '_u'] } });
           }
           await commit(w);
           return json({ ok: true });
         }
         const ops = Array.isArray(b.ops) ? b.ops : [];
         if (!ops.length || ops.length > 500) return json({ error: 'bad_request' }, 400);
-        const w = [];
+        const w = [], u = Date.now();
         for (const o of ops) {
           const [c, id, data] = Array.isArray(o) ? o : [];
           if (!['entries', 'stmts', 'tosort'].includes(c) || !/^dm-[A-Za-z0-9_-]{1,80}$/.test(String(id || '')) || !data || typeof data !== 'object' || Array.isArray(data) || data.madeUp !== true || data.demo) return json({ error: 'bad_record' }, 400);
-          w.push({ update: { name: `${home}/${c}/${id}`, fields: fieldsOf(data) } });
+          w.push({ update: { name: `${home}/${c}/${id}`, fields: fieldsOf(Object.assign({}, data, { _u: u })) } });
         }
         await commit(w);
         return json({ ok: true, added: w.length });
