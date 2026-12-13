@@ -75,7 +75,7 @@ export default async (req) => {
   if (new URL(req.url).searchParams.get('check')) return json({ admin: isAdmin });
   if (!isAdmin) return json({ error: 'not_admin' }, 403);
   // POST {action:'verify', uid}: an admin confirms a driver's email when the confirmation email never arrives (Matt 3 Dec).
-  // POST {action:'add', email, password, name, note}: an admin adds a user by hand, e.g. with a made-up email, for a demo,
+  // POST {action:'add', email, password, name, note, access?: free|trial|paid}: an admin adds a user by hand, e.g. with a made-up email, for a demo,
   //   Apple's app review, or someone who uses Cab Books free (Matt 6 Dec). The email is marked confirmed, so nothing is sent.
   // POST {action:'edit', uid, name, email, note, password?}: change an account an admin added (never a driver's own account).
   // POST {action:'delete', uid}: delete an account an admin added – everything in its books, then the sign-in (Matt 6 Dec).
@@ -106,17 +106,21 @@ export default async (req) => {
     //   choice 'paid'     – paid, no trial: must subscribe (or keep paying through Stripe/Apple)
     //   choice 'blocked'  – free but switched off: can't use the app until an admin changes it
     // A Stripe or Apple subscription already on record keeps a Paid account active whatever is chosen.
+    const setAccess = async (uid, choice, cur, email) => {
+      const now = Date.now(), f = { policy: choice === 'free' || choice === 'blocked' ? 'free' : 'paid', setBy: String(claims.email || ''), setAt: now };
+      if (email) f.email = email;
+      if (choice === 'trial') { f.trialStartedAt = now; f.trialEndsAt = now + TRIAL_DAYS * 864e5; }
+      else if (choice === 'paid') f.trialEndsAt = Math.min(Number(cur.trialEndsAt) || now, now);
+      f.status = choice === 'blocked' ? 'inactive' : choice === 'free' ? 'active' : combinedStatus(Object.assign({}, cur, f));
+      await writeBilling(sa, uid, f);
+      const next = Object.assign({}, cur, f);
+      await syncAccessClaim(sa, uid, next, { isAdmin: isAdminEmail(next.email) }); // the database's own check
+    };
     if (b.action === 'billing') {
       if (!goodUid(b.uid) || !['free', 'trial', 'paid', 'blocked'].includes(b.choice)) return json({ error: 'bad_request' }, 400);
-      const cur = (await readBilling(sa, [b.uid]))[b.uid] || {};
-      const now = Date.now(), f = { policy: b.choice === 'free' || b.choice === 'blocked' ? 'free' : 'paid', setBy: String(claims.email || ''), setAt: now };
-      if (b.choice === 'trial') { f.trialStartedAt = now; f.trialEndsAt = now + TRIAL_DAYS * 864e5; }
-      else if (b.choice === 'paid') f.trialEndsAt = Math.min(Number(cur.trialEndsAt) || now, now);
-      f.status = b.choice === 'blocked' ? 'inactive' : b.choice === 'free' ? 'active' : combinedStatus(Object.assign({}, cur, f));
       try {
-        await writeBilling(sa, b.uid, f);
-        const next = Object.assign({}, cur, f);
-        await syncAccessClaim(sa, b.uid, next, { isAdmin: isAdminEmail(next.email) }); // the database's own check
+        const cur = (await readBilling(sa, [b.uid]))[b.uid] || {};
+        await setAccess(b.uid, b.choice, cur);
       } catch (e) { return json({ error: String(e.message || e) }, 502); }
       return json({ ok: true });
     }
@@ -131,6 +135,12 @@ export default async (req) => {
       if (!r.ok) return json({ error: /EMAIL_EXISTS/.test(JSON.stringify(j)) ? 'email_exists' : 'add_' + r.status }, r.status === 400 ? 409 : 502);
       try { await updateFields(sa, `projects/${sa.project_id}/databases/(default)/documents/adminAdded/${j.localId}`, { addedBy: String(claims.email || ''), at: Date.now(), note }); }
       catch (e) { return json({ ok: true, uid: j.localId, warning: 'note_not_saved' }); }
+      // Access when added (Matt/Marcin, 13 Dec, like TaxiTracker's "Create user"): free (the default), paid with a
+      // 14-day free trial, or paid and must subscribe straight away.
+      if (b.access === 'trial' || b.access === 'paid') {
+        try { await setAccess(j.localId, b.access, {}, email); }
+        catch (e) { return json({ ok: true, uid: j.localId, warning: 'access_not_saved' }); }
+      }
       return json({ ok: true, uid: j.localId });
     }
     if (b.action === 'demoClear' || b.action === 'demoSetup' || b.action === 'demoAdd') {

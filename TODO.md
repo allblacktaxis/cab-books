@@ -37,6 +37,8 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [ ] Not copied yet: Taxi Knowledge's trial welcome / trial ended emails (Cab Books has no email sender).
 - [x] Database check (13 Dec): the server stamps each sign-in with "paid until" (cbUntil); firestore.rules refuses saves after it, so the paywall can't be got round. Reading and downloading their own books, "Delete my account" and "last used" still work. Tested in Google's Firestore emulator (tests/firestore-rules.emulator.mjs, 14 checks).
 - [x] Matt or Marcin: paste the new firestore.rules into Firebase → Firestore Database → Rules → Publish. Do it before the Stripe keys go into Netlify.
+- [x] Admin laid out like TaxiTracker (Marcin, 13 Dec): "Create user" (opens and closes; Access: Free, Paid with a 14-day free trial, or Paid – must subscribe), "Find users" (filters as you type by email, name or note, no extra database reads), "User list" (one line each with a Free/Trial/Paying/Must subscribe/Blocked/Admin label; tap to open details, Change access and Edit).
+- [ ] **Firebase daily limit hit** (13 Dec, Admin showed "firestore_get_429: Quota exceeded"). The free Spark plan allows 50,000 reads a day; it resets at 8am UK time. Every time the app opens after a break it reads each driver's whole books again. Matt: switch the Firebase project to the Blaze (pay as you go) plan with a small budget alert. Then: make the app read only what changed since last time, so it stays cheap as drivers join.
 - [ ] Google Play's rules on selling subscriptions with Stripe inside an Android app (Taxi Knowledge does the same): check before the Play listing.
 
 ## Waiting on Matt / accountant
