@@ -1511,19 +1511,20 @@ h2.tbh svg{color:#E5484D}
       +'<div class="scroll"><table><tr><th>Month</th><th>Drops out</th><th class="r">You can earn</th></tr>'+rows+'</table></div>'
       +'<p class="note">“You can earn” is the most you can take in that month and stay under the VAT line, if in the months before it you earn about what you did a year earlier.'+(live?' Whatever you earn in the rest of '+esc(cm)+' comes off every month below it.':'')+' Earn more than a year ago and later months have less room; earn less and they have more.</p></div>';
   }
-  /* Last 12 months on one card: each month, running total oldest to newest, then next month's allowance. */
+  /* Last 12 months on one card: each month with its own 12-month total (that month and the 11 before, earlier takings included), then next month's allowance. */
   function twelve(C,ci){
     var st=S.settings, lo=Math.max(0,ci-11), full=(ci-lo===11), run=0, rows='', cur=monthOf(todayISO());
     for(var j=lo;j<=ci;j++){
-      var v=C.used[j]; run+=(v||0);
+      var v=C.used[j], rl=C.rolling[j]; run+=(v||0);
       var drop=(j===lo && full && ci+1<C.keys.length);
       rows+='<tr class="'+(j===ci?'now12':'')+(drop?' drop12':'')+(j<ci-2?' old12':'')+'"><td>'+esc(mshort(C.keys[j]))
         +(C.keys[j]===cur?'<span class="tag">so far</span>':'')+(C.planned[j]?'<span class="tag">plan</span>':'')
         +(drop?'<span class="tag t-drop">drops off</span>':'')
-        +'</td><td class="r num">'+(v==null?'–':gbp0.format(v))+'</td><td class="r num">'+gbp0.format(run)+'</td></tr>';
+        +'</td><td class="r num">'+(v==null?'–':gbp0.format(v))+'</td><td class="r num"'+(rl!=null&&rl>=st.threshold?' style="color:var(--bad)"':'')+'>'+(rl==null?'–':gbp0.format(rl))+'</td></tr>';
     }
-    var h='<div class="card"><div class="cardhead"><h2>Last 12 months</h2><button type="button" class="btn ghost small t12tog" onclick="var t=this.closest(\'.card\').querySelector(\'.t12\');t.classList.toggle(\'fold\');this.textContent=t.classList.contains(\'fold\')?\'Show all 12\':\'Show fewer\'">Show all 12</button></div><div class="scroll"><table class="t12 fold"><tr><th>Month</th><th class="r">Earned</th><th class="r">Running total</th></tr>'+rows
-      +'<tr class="tot12"><td>12-month total</td><td></td><td class="r num">'+gbp0.format(run)+'</td></tr></table></div>';
+    var h='<div class="card"><div class="cardhead"><h2>Last 12 months</h2><button type="button" class="btn ghost small t12tog" onclick="var t=this.closest(\'.card\').querySelector(\'.t12\');t.classList.toggle(\'fold\');this.textContent=t.classList.contains(\'fold\')?\'Show all 12\':\'Show fewer\'">Show all 12</button></div><div class="scroll"><table class="t12 fold"><tr><th>Month</th><th class="r">Earned</th><th class="r">12-month total</th></tr>'+rows
+      +'<tr class="tot12"><td>12-month total</td><td></td><td class="r num">'+gbp0.format(run)+'</td></tr></table></div>'
+      +'<p class="note">The 12-month total on each row is that month plus the 11 before it, the figure HMRC checks against the VAT line. It includes your takings from before Cab Books while they are inside those 12 months.</p>';
     if(ci+1<C.keys.length){
       var nk=C.keys[ci+1], nl=C.nextLimit[ci+1], out=full?(C.used[lo]||0):0, ok=nl>0;
       h+='<div class="next12'+(ok?'':' bad')+'"><div class="label">You can earn in '+esc(mlabel(nk))+'</div>'

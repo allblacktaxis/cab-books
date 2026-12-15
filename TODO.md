@@ -4,6 +4,7 @@ Read this at the start. Tick off (`[x]`) what you finish, and add anything new M
 Before adding an item, check the code and git log so nothing already done is listed.
 
 ## To check on the live app
+- [ ] Position → Last 12 months (15 Dec): the last column is now "12-month total", each month's own total with the 11 months before it (earlier takings included while inside those 12). The Jan 26 row should be well above the £11,124 that month earned.
 - [ ] Shift clock and £/h (live 12 Dec): update the moment you unlock the phone or come back to the app, and the £/h appears by itself once 30 minutes pass.
 - [ ] St Pancras Eurostar (12 Dec): Tools → Trains, the line under St Pancras opens https://railwaytrains.uk/eurostar/ (Matt: arrivals are what matter). Our own Eurostar screen (opendata?d=eurostar, renderEurostar) is still in the code, unused. Bring it back if we get an arrivals feed: the National Rail key only covers departure boards, so it needs the arrivals board product on the Rail Data Marketplace (set RAIL_ARRDEP_URL / RAIL_ARRDEP_KEY in Netlify).
 - [ ] Shift auto-stop (live 10 Dec; the 14-hour question on Stop is gone): after 4 hours with no job the shift stops at the last job, and Today says so. Adding a job after that asks: carry on the same shift (no break) or start a new one.
