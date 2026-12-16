@@ -150,6 +150,7 @@ Work is on branch `claude/zen-bohr-kkfepw` until Matt says "deploy".
 - [x] Pubs from the Food Standards Agency register, only on the "Pubs (ask staff)" filter.
 - [x] Dropped, as Matt asked: OpenStreetMap, driver reports, shared door codes, a public toilets page, Baby change / RADAR / Accessible filters, nearest-3 and near-a-rank.
 - [x] Toilets that need a ticket (inside station ticket barriers) left out (16 Dec, Matt): 115 fewer, about 1,076 toilets. Map style file renamed to cabbooks-map.json.
+- [x] Map credits (16 Dec, Matt): one short line in the ⓘ box ("© OpenStreetMap contributors · Toilets: TfL, councils, Toilet Map · Pubs: FSA · Sources"; Ranks: "… · Ranks: TfL · Sources"), shown when the map loads and folded away when the map is moved. "Sources" opens help.html#sources with the full list and licences.
 - [x] TaxiTracker backups removed (16 Dec, Matt): no TaxiTracker toilets file and no TaxiTracker GB map. If one Cloudflare map file doesn't answer, the other Cloudflare file is used.
 - Not usable: Changing Places (all rights reserved), Royal Parks and Network Rail (no data to download; Network Rail stations are in TfL's file), Westminster (site refuses downloads), Barnet / Brent / Hounslow (lists from 2014–2022, too old).
 

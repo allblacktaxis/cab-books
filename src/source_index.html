@@ -6166,7 +6166,11 @@ h2.tbh svg{color:#E5484D}
     if((w[dow]||[]).some(function(r){ return min>=r[0]&&min<r[1]; })) return true;
     return (w[(dow+6)%7]||[]).some(function(r){ return r[1]>1440&&min+1440<r[1]; });
   }
-  var PM_T_CREDIT='Toilet data: Transport for London; Camden, City of London, Lambeth and Richmond councils; <a href="https://www.toiletmap.org.uk/dataset" target="_blank" rel="noopener">Toilet Map</a> (CC BY 4.0, filtered by Cab Books). Pubs: <a href="https://ratings.food.gov.uk/" target="_blank" rel="noopener">Food Standards Agency</a> (Open Government Licence).';
+  /* Map credits (Matt, 16 Dec 2026): one short line in the ⓘ box, shown when the map loads and folded away as soon as
+     the map is moved; "Sources" opens the full list with links and licences on the help page (help.html#sources). */
+  var PM_OSM='© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors', PM_SRC=' · <a href="/help.html#sources" target="_blank" rel="noopener">Sources</a>';
+  var PM_T_CREDIT=PM_OSM+' · Toilets: TfL, councils, Toilet Map · Pubs: FSA'+PM_SRC, PM_R_CREDIT=PM_OSM+' · Ranks: TfL'+PM_SRC;
+  function pmCredits(m,show){ var c=m&&m.getContainer().querySelector('.maplibregl-ctrl-attrib.maplibregl-compact'); if(c) c.classList.toggle('maplibregl-compact-show',!!show); }
   function pmDrop(){ var P=S.pm; if(P.map){ try{ P.map.remove(); }catch(e){} } P.map=null; P.userMark=null; P.sel=null; }
   function pmLoad(kind){
     var P=S.pm; if(P.data[kind]||P.busy[kind]) return;
@@ -6228,9 +6232,10 @@ h2.tbh svg{color:#E5484D}
     pmLoad(kind); if(pmDK(kind)!==kind) pmLoad(pmDK(kind));
     Promise.all([fxLoadLibs(),pmPickTiles()]).then(function(x){
       if(S.tool!==kind||!$('pm-map')||P.map) return;
-      var style=JSON.parse(JSON.stringify(x[0])); style.sources.openmaptiles.url='pmtiles://'+x[1];
-      var m=P.map=new window.maplibregl.Map({container:'pm-map',style:style,center:LONDON,zoom:R?11:12,attributionControl:{compact:true,customAttribution:R?'Taxi rank data: <a href="https://gis-tfl.opendata.arcgis.com/datasets/taxi-ranks/" target="_blank" rel="noopener">Transport for London</a>':PM_T_CREDIT}});
-      m.on('load',function(){ pmLayers(m,kind); pmMsg(P.data[kind]?'':P.err[kind]?'Could not load the data.':'Loading '+(R?'taxi ranks':'toilets')+'…'); pmUpdate(); });
+      var style=JSON.parse(JSON.stringify(x[0])); style.sources.openmaptiles.url='pmtiles://'+x[1]; style.sources.openmaptiles.attribution='';
+      var m=P.map=new window.maplibregl.Map({container:'pm-map',style:style,center:LONDON,zoom:R?11:12,attributionControl:{compact:true,customAttribution:R?PM_R_CREDIT:PM_T_CREDIT}});
+      ['movestart','zoomstart','dragstart','rotatestart','pitchstart','wheel','touchstart'].forEach(function(ev){ m.on(ev,function(e){ if(e&&e.originalEvent&&(ev!=='touchstart'||(e.originalEvent.touches&&e.originalEvent.touches.length>1))) pmCredits(m,false); }); });
+      m.on('load',function(){ pmCredits(m,true); pmLayers(m,kind); pmMsg(P.data[kind]?'':P.err[kind]?'Could not load the data.':'Loading '+(R?'taxi ranks':'toilets')+'…'); pmUpdate(); });
       m.on('error',function(e){ if(!m.loaded()) pmMsg('Map: '+((e&&e.error&&e.error.message)||'part of the map could not load')); });
     }).catch(function(e){ pmMsg('The map could not load ('+e.message+').'); });
   }
