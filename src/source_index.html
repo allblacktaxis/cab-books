@@ -5299,18 +5299,37 @@ h2.tbh svg{color:#E5484D}
      6 seconds the maps fall back to the GB map above. Checked once per visit. */
   /* Fares uses the fresh Great Britain map built for Cab Books (Cloudflare, gb-map-tiles-v1), same fallback (Matt, 7 Dec 2026). */
   var PM_MAPURL='https://maptiles.allblacktaxi.co.uk/map-tiles-v4.pmtiles', FX_GBURL='https://maptiles.allblacktaxi.co.uk/gb-map-tiles-v1.pmtiles', pmTilesP={};
-  function pmPickTiles(url){
-    url=url||PM_MAPURL;
-    if(pmTilesP[url]) return pmTilesP[url];
-    return pmTilesP[url]=new Promise(function(res){
-      var other=url===FX_GBURL?PM_MAPURL:FX_GBURL;
-      var done=false, t=setTimeout(function(){ if(!done){ done=true; res(other); } },6000);
-      fetch(url,{headers:{Range:'bytes=0-6'},cache:'no-store'}).then(function(r){ return r.ok?r.arrayBuffer():null; }).then(function(b){
-        var ok=b&&String.fromCharCode.apply(null,new Uint8Array(b).slice(0,7))==='PMTiles';
-        if(!done){ done=true; clearTimeout(t); res(ok?url:other); }
-      }).catch(function(){ if(!done){ done=true; clearTimeout(t); res(other); } });
+  /* Which map file to use. If Cloudflare doesn't answer within 6 seconds, try again with longer waits
+     (12 s, then the other Cloudflare map for 12 s, then 20 s), saying so on the map (Matt, 16 Dec 2026).
+     If it still can't, the message says why, which also tells us what goes wrong on a phone. */
+  function pmTry(url,ms){
+    return new Promise(function(res,rej){
+      var done=false, t=setTimeout(function(){ if(!done){ done=true; rej(new Error('the map server did not answer within '+Math.round(ms/1000)+' seconds')); } },ms);
+      function end(e){ if(!done){ done=true; clearTimeout(t); if(e) rej(e); else res(url); } }
+      fetch(url,{headers:{Range:'bytes=0-6'},cache:'no-store'}).then(function(r){
+        if(!r.ok) throw new Error('the map server answered '+r.status);
+        return r.arrayBuffer();
+      }).then(function(b){ end(String.fromCharCode.apply(null,new Uint8Array(b).slice(0,7))==='PMTiles'?null:new Error('the map server sent something that is not a map')); },
+        function(e){ end(e&&/answered|not a map/.test(e.message)?e:new Error('could not reach the map server'+(e&&e.message?': '+e.message:''))); });
     });
   }
+  function pmPickTiles(url,say){
+    url=url||PM_MAPURL;
+    if(pmTilesP[url]) return pmTilesP[url];
+    var other=url===FX_GBURL?PM_MAPURL:FX_GBURL, plan=[[url,6000],[url,12000],[other,12000],[url,20000]];
+    var p=pmTilesP[url]=new Promise(function(res,rej){
+      var i=0, last=null;
+      (function next(){
+        if(i>=plan.length){ rej(last||new Error('the map server did not answer')); return; }
+        var step=plan[i++];
+        if(i>1&&say) say('The map is slow to load. Trying again ('+(i-1)+' of '+(plan.length-1)+')…');
+        pmTry(step[0],step[1]).then(function(u){ res(u); },function(e){ last=e; next(); });
+      })();
+    });
+    p.catch(function(){ if(pmTilesP[url]===p) delete pmTilesP[url]; }); /* next time the map is opened it tries afresh */
+    return p;
+  }
+
   S.fx={pts:[null,null],txt:['',''],pref:'shortest',start:'',delay:'',booked:false,lhr:false,drop:false,hol:false,route:null,busy:false,err:'',map:null,marks:[],active:0,mmiles:'',mmins:'',req:0,sugg:{}};
   function fxOnline(){ return !!(FX_CFG&&fxKey()); }
   function fxDate(){ var v=S.fx.startSet&&S.fx.start; if(v){ var d=new Date(v); if(!isNaN(d)) return d; } return new Date(); }
@@ -5450,7 +5469,7 @@ h2.tbh svg{color:#E5484D}
   }
   function fxMakeMap(){
     var F=S.fx, msg=function(t){ var m=$('fx-msg'); if(m){ m.textContent=t; m.hidden=!t; } };
-    Promise.all([fxLoadLibs(),pmPickTiles(FX_GBURL)]).then(function(x){
+    Promise.all([fxLoadLibs(),pmPickTiles(FX_GBURL,function(t){ if(!F.map) msg(t); })]).then(function(x){
       var box=$('fx-map'); if(!box||F.map) return;
       var style=JSON.parse(JSON.stringify(x[0])); style.sources.openmaptiles.url='pmtiles://'+x[1];
       F.map=new window.maplibregl.Map({container:'fx-map',style:style,center:LONDON,zoom:11.5,attributionControl:{compact:true}});
@@ -6230,14 +6249,14 @@ h2.tbh svg{color:#E5484D}
     el.innerHTML=h;
     pmFit(); setTimeout(pmFit,300);
     pmLoad(kind); if(pmDK(kind)!==kind) pmLoad(pmDK(kind));
-    Promise.all([fxLoadLibs(),pmPickTiles()]).then(function(x){
+    Promise.all([fxLoadLibs(),pmPickTiles(null,function(t){ if(S.tool===kind&&!P.map) pmMsg(t); })]).then(function(x){
       if(S.tool!==kind||!$('pm-map')||P.map) return;
       var style=JSON.parse(JSON.stringify(x[0])); style.sources.openmaptiles.url='pmtiles://'+x[1]; style.sources.openmaptiles.attribution='';
       var m=P.map=new window.maplibregl.Map({container:'pm-map',style:style,center:LONDON,zoom:R?11:12,attributionControl:{compact:true,customAttribution:R?PM_R_CREDIT:PM_T_CREDIT}});
       ['movestart','zoomstart','dragstart','rotatestart','pitchstart','wheel','touchstart'].forEach(function(ev){ m.on(ev,function(e){ if(e&&e.originalEvent&&(ev!=='touchstart'||(e.originalEvent.touches&&e.originalEvent.touches.length>1))) pmCredits(m,false); }); });
       m.on('load',function(){ pmCredits(m,true); pmLayers(m,kind); pmMsg(P.data[kind]?'':P.err[kind]?'Could not load the data.':'Loading '+(R?'taxi ranks':'toilets')+'…'); pmUpdate(); });
       m.on('error',function(e){ if(!m.loaded()) pmMsg('Map: '+((e&&e.error&&e.error.message)||'part of the map could not load')); });
-    }).catch(function(e){ pmMsg('The map could not load ('+e.message+').'); });
+    }).catch(function(e){ if(S.tool===kind) pmMsg('The map could not load ('+e.message+'). Open '+(R?'Ranks':'Toilets')+' again to retry.'); });
   }
   /* Fit the full-screen map to the space the bottom bar (phone) or side bar (computer) leaves. */
   function pmFit(){

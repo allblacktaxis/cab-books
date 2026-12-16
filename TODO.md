@@ -4,6 +4,7 @@ Read this at the start. Tick off (`[x]`) what you finish, and add anything new M
 Before adding an item, check the code and git log so nothing already done is listed.
 
 ## To check on the live app
+- [ ] Matt's iPhone shows no map (16 Dec, after the TaxiTracker backup map was removed). The app now tries the Cloudflare map again (6 s, 12 s, the other Cloudflare map 12 s, 20 s) and, if it still fails, says why on the map. Ask Matt what the message says: "did not answer within … seconds", "could not reach the map server" or "answered 403" each point to a different fix.
 - [ ] Toilets map, own list (16 Dec): no OpenStreetMap any more. Filters: Public, Free, Open now, Open 24 hours, Customers only / ask staff, Pubs (ask staff), Closure reported. Tapping a toilet shows "Open now / Closed now" when the hours are known, and "Information from" (official list, or Toilet Map with the date it was last checked). The list switched over at 17:41 on 16 Dec: 1,191 toilets and 2,505 pubs.
 - [ ] Position → Last 12 months (15 Dec): the last column is now "12-month total", each month's own total with the 11 months before it (earlier takings included while inside those 12). The Jan 26 row should be well above the £11,124 that month earned.
 - [ ] Shift clock and £/h (live 12 Dec): update the moment you unlock the phone or come back to the app, and the £/h appears by itself once 30 minutes pass.
