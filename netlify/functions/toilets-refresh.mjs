@@ -3,8 +3,7 @@
 // source is asked about once a week. A source that fails or looks incomplete keeps its last good copy
 // and is tried again 6 hours later. Toilet sources go first, then the pubs, one borough at a time,
 // stopping after about 15 seconds (Netlify allows a scheduled function 30).
-// The first runs after going live fill everything in within a few hours; until then the map shows
-// TaxiTracker's file without its OpenStreetMap-only toilets. Needs FIREBASE_SERVICE_ACCOUNT.
+// Needs FIREBASE_SERVICE_ACCOUNT.
 import { serviceAccount } from '../lib/firestore.mjs';
 import { TOILET_PARTS, PUB_PARTS, fetchPart } from '../lib/toilets.mjs';
 import { readStatus, saveStatus, savePart } from '../lib/toilets-store.mjs';

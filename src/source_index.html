@@ -5119,7 +5119,7 @@ h2.tbh svg{color:#E5484D}
 
   /* ---------- Tools: fare calculator (from TaxiTracker, 28 Oct) ----------
      Same fare engine, address search, map and Geoapify routing as TaxiTracker.
-     Map tiles and address search come from taxitrackermap.allblacktaxis.co.uk (open to any site);
+     Map tiles come from Cab Books' own maps on Cloudflare (maptiles.allblacktaxi.co.uk) and address search from search.allblacktaxis.co.uk;
      the map style, fonts and renderer are served by the Cab Books website from /offline-map/.
      The Geoapify key comes from cab-config.js on the website (window.CB_CONFIG.geoapifyApiKey).
      Inside Claude the page cannot reach those services, so it offers typed miles and minutes only. */
@@ -5272,8 +5272,8 @@ h2.tbh svg{color:#E5484D}
       return d.results.filter(function(x){ return isFinite(Number(x.lat))&&isFinite(Number(x.lon)); }); }); });
   }
 
-  /* Map: MapLibre with TaxiTracker's hosted GB map and its Knowledge-style look. */
-  var FX_MAPURL='https://taxitrackermap.allblacktaxis.co.uk/gb.pmtiles';
+  /* Map: MapLibre with Cab Books' own maps on Cloudflare and the Knowledge-style look.
+     No TaxiTracker backup any more (Matt, 16 Dec 2026): if one Cloudflare map file doesn't answer, the other is used. */
   function fxLoadScript(src){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=function(){ rej(new Error('Could not load '+src)); }; document.head.appendChild(s); }); }
   var fxLibs=null;
   function fxLoadLibs(){
@@ -5284,7 +5284,7 @@ h2.tbh svg{color:#E5484D}
       if(!window.__cbPmtiles){ var pr=new window.pmtiles.Protocol(); window.maplibregl.addProtocol('pmtiles',pr.tile); window.__cbPmtiles=pr; }
       return fetch('/offline-map/styles/taxitracker-map.json',{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('map style '+r.status); return r.json(); });
     }).then(function(style){
-      style.sources.openmaptiles.url='pmtiles://'+FX_MAPURL;
+      style.sources.openmaptiles.url='pmtiles://'+FX_GBURL;
       style.sprite=location.origin+'/offline-map/styles/sprites/sprite';
       style.glyphs=location.origin+'/offline-map/styles/fonts/{fontstack}/{range}.pbf';
       return style;
@@ -5303,11 +5303,12 @@ h2.tbh svg{color:#E5484D}
     url=url||PM_MAPURL;
     if(pmTilesP[url]) return pmTilesP[url];
     return pmTilesP[url]=new Promise(function(res){
-      var done=false, t=setTimeout(function(){ if(!done){ done=true; res(FX_MAPURL); } },6000);
+      var other=url===FX_GBURL?PM_MAPURL:FX_GBURL;
+      var done=false, t=setTimeout(function(){ if(!done){ done=true; res(other); } },6000);
       fetch(url,{headers:{Range:'bytes=0-6'},cache:'no-store'}).then(function(r){ return r.ok?r.arrayBuffer():null; }).then(function(b){
         var ok=b&&String.fromCharCode.apply(null,new Uint8Array(b).slice(0,7))==='PMTiles';
-        if(!done){ done=true; clearTimeout(t); res(ok?url:FX_MAPURL); }
-      }).catch(function(){ if(!done){ done=true; clearTimeout(t); res(FX_MAPURL); } });
+        if(!done){ done=true; clearTimeout(t); res(ok?url:other); }
+      }).catch(function(){ if(!done){ done=true; clearTimeout(t); res(other); } });
     });
   }
   S.fx={pts:[null,null],txt:['',''],pref:'shortest',start:'',delay:'',booked:false,lhr:false,drop:false,hol:false,route:null,busy:false,err:'',map:null,marks:[],active:0,mmiles:'',mmins:'',req:0,sugg:{}};
