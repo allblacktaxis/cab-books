@@ -4,6 +4,7 @@ Read this at the start. Tick off (`[x]`) what you finish, and add anything new M
 Before adding an item, check the code and git log so nothing already done is listed.
 
 ## To check on the live app
+- [ ] Toilets map, own list (16 Dec): no OpenStreetMap any more. Filters: Public, Free, Open now, Open 24 hours, Customers only / ask staff, Pubs (ask staff), Closure reported. Tapping a toilet shows "Open now / Closed now" when the hours are known, and "Information from" (official list, or Toilet Map with the date it was last checked). The first hourly runs after going live download the sources; until then the map shows TaxiTracker's toilets without the OpenStreetMap-only ones. After a couple of hours it should show about 1,200 toilets on "Public", and about 2,500 pubs on "Pubs (ask staff)".
 - [ ] Position → Last 12 months (15 Dec): the last column is now "12-month total", each month's own total with the 11 months before it (earlier takings included while inside those 12). The Jan 26 row should be well above the £11,124 that month earned.
 - [ ] Shift clock and £/h (live 12 Dec): update the moment you unlock the phone or come back to the app, and the £/h appears by itself once 30 minutes pass.
 - [ ] St Pancras Eurostar (12 Dec): Tools → Trains, the line under St Pancras opens https://railwaytrains.uk/eurostar/ (Matt: arrivals are what matter). Our own Eurostar screen (opendata?d=eurostar, renderEurostar) is still in the code, unused. Bring it back if we get an arrivals feed: the National Rail key only covers departure boards, so it needs the arrivals board product on the Rail Data Marketplace (set RAIL_ARRDEP_URL / RAIL_ARRDEP_KEY in Netlify).
@@ -109,7 +110,6 @@ Before adding an item, check the code and git log so nothing already done is lis
   - [ ] Point the setup checklist's ComCab and Taxiworld "how to" links at their own sections.
 - [ ] Reminders: a "To do" card on Today, month-end close nudges, unpaid receipts, set-aside shortfall. (The weekly statement reminder per app is already built.)
 - [ ] Events alerts: phone alerts for venues the driver ticks. Go through the venue and annual events list with Matt first.
-- [ ] Toilet door codes on the Toilets map, shared between drivers ("Code worked" / "Code changed").
 - [ ] Monday summary notification.
 - [ ] Match bank payments to unpaid receipts.
 - [x] Start/Stop shift button and £ per hour (Matt, 3 Dec). Live 3 Dec: Start/Stop and Edit times on Today; Reports → "Hours and £ an hour" card (by day of the week, time of day, best and slowest shifts, which trips pay best, airports included).
@@ -144,6 +144,12 @@ Work is on branch `claude/zen-bohr-kkfepw` until Matt says "deploy".
 - [x] 5. Everyday use (was 7): 1 Adding a job, 2 Position, 3 Reports, 4 Handy screens (map videos still to do, see Videos)
 - [x] 6. Receipt photos (was 8) (reviewed; Add an expense → Cash)
 - [x] 7. Fixing mistakes (was 9): current Settings paths, Update job, Tap again to delete, backup, contact us
+
+## Toilets map (Matt, 16 Dec 2026)
+- [x] Cab Books builds its own toilets list for taxi drivers (netlify/lib/toilets.mjs), refreshed weekly by netlify/functions/toilets-refresh.mjs into Firestore (opendata/toilets_*). Sources: TfL station toilets (includes the Network Rail terminals), Camden, City of London (+ Community Toilet Scheme), Lambeth (+ Community Toilet Scheme), Richmond (+ Community Toilet Scheme), Toilet Map (kept only if an official list has it or it was checked in the last 3 years). No OpenStreetMap.
+- [x] Pubs from the Food Standards Agency register, only on the "Pubs (ask staff)" filter.
+- [x] Dropped, as Matt asked: OpenStreetMap, driver reports, shared door codes, a public toilets page, Baby change / RADAR / Accessible filters, nearest-3 and near-a-rank.
+- Not usable: Changing Places (all rights reserved), Royal Parks and Network Rail (no data to download; Network Rail stations are in TfL's file), Westminster (site refuses downloads), Barnet / Brent / Hounslow (lists from 2014–2022, too old).
 
 ## Later / parked
 - [ ] Bank statement PDFs (NatWest first).

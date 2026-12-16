@@ -1,9 +1,14 @@
 import { serviceAccount } from '../lib/firestore.mjs';
 import { vapidFromSeed, b64u } from '../lib/webpush.mjs';
+import { buildToilets, buildPubs, TOILET_PARTS, PUB_PARTS } from '../lib/toilets.mjs';
+import { readParts } from '../lib/toilets-store.mjs';
 // Cab Books – London taxi ranks and toilets for the Tools maps (same sources as TaxiTracker).
-// GET /.netlify/functions/opendata?d=ranks|toilets|tube|rail
+// GET /.netlify/functions/opendata?d=ranks|toilets|pubs|tube|rail
 //  ranks   : TfL's live taxi-rank layer (ArcGIS open data), tidied into simple records.
-//  toilets : TaxiTracker's combined London toilets file (Toilet Map, OpenStreetMap, councils, TfL).
+//  toilets : Cab Books' own London toilets list (councils, TfL, Toilet Map; no OpenStreetMap), Matt 16 Dec 2026.
+//            netlify/functions/toilets-refresh.mjs downloads the sources weekly into Firestore; see netlify/lib/toilets.mjs.
+//            Until the first download has finished it falls back to TaxiTracker's file without its OpenStreetMap-only toilets.
+//  pubs    : pubs and bars from the Food Standards Agency register, for the "Pubs (ask staff)" filter.
 //  tube    : TfL line status for Underground, DLR, Overground lines and the Elizabeth line
 //            (free TfL feed, cached for 60 seconds), as TaxiTracker's tfl_line_status.php.
 //  rail    : cancellations in the next 2 hours at the 11 London terminals, from National Rail's
@@ -88,12 +93,45 @@ async function getRanks() {
   if (data.features.length < MIN_RANKS) throw new Error('incomplete');
   return data;
 }
-async function getToilets() {
+// Cab Books' own list once the weekly download has filled it in; `ready` false means the stop-gap below.
+export async function getToilets() {
+  const sa = serviceAccount();
+  if (sa) {
+    try {
+      const parts = await readParts(sa, TOILET_PARTS);
+      if (parts.tm && Object.keys(parts).length >= 4) return { body: buildToilets(parts), ready: true };
+    } catch (e) { /* fall back below */ }
+  }
+  return { body: await taxiTrackerWithoutOsm(), ready: false };
+}
+// Stop-gap: TaxiTracker's file, leaving out toilets only OpenStreetMap lists (Matt, 16 Dec 2026: not reliable).
+export function withoutOsm(gj) {
+  const features = [];
+  for (const f of (gj && gj.features) || []) {
+    const p = f && f.properties; if (!p) continue;
+    const src = (p.sources || []).filter(s => s && s.name !== 'OpenStreetMap');
+    if (!src.length) continue;
+    features.push({ type: 'Feature', geometry: f.geometry, properties: Object.assign({}, p, {
+      sources: src.map(s => ({ name: s.name, url: s.url })),
+      trust: src.some(s => s.name !== 'Toilet Map') ? 'official' : 'checked',
+      notes: String(p.notes || '').replace(/OpenStreetMap:[^\n]*/g, '').trim()
+    }) });
+  }
+  return { type: 'FeatureCollection', features, metadata: { stopGap: true } };
+}
+async function taxiTrackerWithoutOsm() {
   const r = await fetch(TOILETS_URL, { headers: { Accept: 'application/geo+json, application/json' } });
   if (!r.ok) throw new Error('source_' + r.status);
-  const gj = await r.json();
-  if (!gj || !Array.isArray(gj.features) || gj.features.length < MIN_TOILETS) throw new Error('incomplete');
+  const gj = withoutOsm(await r.json());
+  if (gj.features.length < MIN_TOILETS) throw new Error('incomplete');
   return gj;
+}
+async function getPubs() {
+  const sa = serviceAccount();
+  if (!sa) { const e = new Error('not_set_up'); e.status = 503; throw e; }
+  const g = buildPubs(await readParts(sa, PUB_PARTS));
+  if (!g.features.length) { const e = new Error('Pubs are still being downloaded. Try again in an hour.'); e.status = 503; throw e; }
+  return g;
 }
 
 // Worst status first (10 = good service always last), reasons joined – as TaxiTracker does.
@@ -217,12 +255,14 @@ export default async (req) => {
     if (!sa) return json({ error: 'not_set_up' }, 503);
     return json({ key: b64u(vapidFromSeed(sa.private_key).pub) }, 200, true);
   }
-  if (!['ranks', 'toilets', 'tube', 'rail', 'eurostar'].includes(d)) return json({ error: 'Use ?d=ranks, ?d=toilets, ?d=tube, ?d=rail or ?d=eurostar' }, 400);
+  if (!['ranks', 'toilets', 'pubs', 'tube', 'rail', 'eurostar'].includes(d)) return json({ error: 'Use ?d=ranks, ?d=toilets, ?d=pubs, ?d=tube, ?d=rail or ?d=eurostar' }, 400);
   try {
     if (d === 'tube') return json(await getTube(), 200, true, true);
     if (d === 'rail') return json(await getRail(), 200, true, true);
     if (d === 'eurostar') return json(await getEurostar(), 200, true, true);
-    return json(d === 'ranks' ? await getRanks() : await getToilets(), 200, true);
+    if (d === 'toilets') { const t = await getToilets(); return json(t.body, 200, true, !t.ready); }
+    if (d === 'pubs') return json(await getPubs(), 200, true);
+    return json(await getRanks(), 200, true);
   } catch (e) {
     return json({ error: String((e && e.message) || 'source_unreachable') }, (e && e.status) || 502);
   }

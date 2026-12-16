@@ -6200,9 +6200,11 @@ h2.tbh svg{color:#E5484D}
   setInterval(function(){ if(S.tab==='tools'&&S.tool==='tube'&&!document.hidden) tbLoad(false); },60000);
 
   /* ---------- Tools: taxi ranks and toilets maps (Matt, 28 Oct) ----------
-     The same data and colours as TaxiTracker: TfL's live rank layer (728 ranks; yellow = rank,
-     green = rest/refreshment, red = suspended) and TaxiTracker's combined London toilets file
-     (yellow listed, green community scheme, purple restricted, red closure reported).
+     Ranks: TfL's live rank layer (728 ranks; yellow = rank, green = rest/refreshment, red = suspended).
+     Toilets (Matt, 16 Dec 2026): Cab Books' own list for taxi drivers, with no OpenStreetMap. Official lists
+     (TfL stations, Camden, City of London, Lambeth, Richmond) plus Toilet Map toilets checked in the last 3 years
+     (yellow listed, green community scheme, purple restricted, red closure reported). Pubs (blue) come from the
+     Food Standards Agency register and only show with the "Pubs (ask staff)" filter, loaded when first picked.
      Data comes through the website's own server function /.netlify/functions/opendata, which
      caches it for 6 hours. The map is the fare calculator's (MapLibre + TaxiTracker's GB map),
      so it only works on the website, not inside Claude. */
@@ -6210,7 +6212,21 @@ h2.tbh svg{color:#E5484D}
   var PM_RANK_CAT={standard:'TfL rank',temporary:'Temporary rank',rest:'Rest rank',refreshment:'Refreshment rank',private:'Private rank',city:'City of London rank',feeder:'Taxi rank feeder'};
   var PM_T_ACCESS={public:'Public access reported',unknown:'Access not confirmed',permission:'Ask staff',customers:'Customers only',ticket:'Ticket required'};
   var PM_T_FEE={free:'Free reported',paid:'Charge reported',unknown:'Not supplied'};
-  var PM_T_FILTERS=[['all','All access'],['available','Public'],['public','Public access reported'],['free','Free reported'],['community','Community scheme'],['accessible','Accessible'],['baby','Baby change'],['radar','RADAR key'],['customers','Restricted / ask staff'],['closed','Closure reported']];
+  var PM_T_FILTERS=[['available','Public'],['free','Free'],['open','Open now'],['24h','Open 24 hours'],['customers','Customers only / ask staff'],['pubs','Pubs (ask staff)'],['closed','Closure reported']];
+  /* Which data set the map shows: the Pubs filter swaps the toilets for the pubs list. */
+  function pmDK(kind){ return kind==='toilets'&&S.pm.tf==='pubs'?'pubs':kind; }
+  /* Open right now, in London time? true / false, or null when the hours aren't known well enough. */
+  function pmOpenNow(p){
+    var w=p&&p.week; if(!w||w.length!==7) return null;
+    var dow=0, min=0;
+    try{ var parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()), o={};
+      parts.forEach(function(x){ o[x.type]=x.value; }); dow=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(o.weekday); min=(+o.hour%24)*60+(+o.minute); }
+    catch(e){ var d=new Date(); dow=(d.getDay()+6)%7; min=d.getHours()*60+d.getMinutes(); }
+    if(dow<0) return null;
+    if((w[dow]||[]).some(function(r){ return min>=r[0]&&min<r[1]; })) return true;
+    return (w[(dow+6)%7]||[]).some(function(r){ return r[1]>1440&&min+1440<r[1]; });
+  }
+  var PM_T_CREDIT='Toilet data: Transport for London; Camden, City of London, Lambeth and Richmond councils; <a href="https://www.toiletmap.org.uk/dataset" target="_blank" rel="noopener">Toilet Map</a> (CC BY 4.0, filtered by Cab Books). Pubs: <a href="https://ratings.food.gov.uk/" target="_blank" rel="noopener">Food Standards Agency</a> (Open Government Licence).';
   function pmDrop(){ var P=S.pm; if(P.map){ try{ P.map.remove(); }catch(e){} } P.map=null; P.userMark=null; P.sel=null; }
   function pmLoad(kind){
     var P=S.pm; if(P.data[kind]||P.busy[kind]) return;
@@ -6218,10 +6234,10 @@ h2.tbh svg{color:#E5484D}
     fetch('/.netlify/functions/opendata?d='+kind).then(function(r){ return r.json().catch(function(){return {}}).then(function(j){ if(!r.ok||!j||!Array.isArray(j.features)) throw new Error(j&&j.error||('HTTP '+r.status)); return j; }); })
       .then(function(j){ j.features.forEach(function(f,i){ if(f.properties&&f.properties.id==null) f.properties.id=f.id!=null?f.id:i; }); P.data[kind]=j; })
       .catch(function(e){ P.err[kind]=e.message||'could not load'; })
-      .then(function(){ P.busy[kind]=false; if(S.tab==='tools'&&S.tool===kind){ pmUpdate(); pmMsg(P.err[kind]?(kind==='ranks'?'Taxi ranks':'Toilets')+' could not load ('+P.err[kind]+'). Check your signal and try again.':''); } });
+      .then(function(){ P.busy[kind]=false; if(S.tab==='tools'&&S.tool===(kind==='pubs'?'toilets':kind)&&pmDK(S.tool)===kind){ pmUpdate(); pmMsg(P.err[kind]?(kind==='ranks'?'Taxi ranks':kind==='pubs'?'Pubs':'Toilets')+' could not load ('+P.err[kind]+'). Check your signal and try again.':''); } });
   }
   function pmFilter(kind){
-    var P=S.pm, d=P.data[kind]; if(!d) return [];
+    var P=S.pm, d=P.data[pmDK(kind)]; if(!d) return [];
     var q=String(P.q||'').trim().toLowerCase();
     return d.features.filter(function(f){
       var p=f.properties||{};
@@ -6233,9 +6249,8 @@ h2.tbh svg{color:#E5484D}
       }
       var closed=p.status==='reported_closed', restr=['customers','ticket','permission'].indexOf(p.access)>=0, hard=p.access==='customers'||p.access==='ticket', tf=P.tf;
       var avail=!closed&&!hard;
-      var ok= tf==='all'?!closed : tf==='available'?avail : tf==='public'?(!closed&&p.access==='public') : tf==='free'?(!closed&&!hard&&p.fee==='free')
-        : tf==='community'?(avail&&p.category==='community') : tf==='accessible'?(avail&&(p.accessible===true||p.changingPlaces===true)) : tf==='baby'?(avail&&p.babyChange===true)
-        : tf==='radar'?(!closed&&p.radar===true) : tf==='customers'?(!closed&&restr) : tf==='closed'?closed : avail;
+      var ok= tf==='available'?avail : tf==='free'?(avail&&p.fee==='free') : tf==='open'?(avail&&pmOpenNow(p)===true) : tf==='24h'?(avail&&p.h24===true)
+        : tf==='customers'?(!closed&&restr) : tf==='pubs'?p.category==='pub' : tf==='closed'?closed : avail;
       if(!ok) return false;
       if(q&&[p.name,p.address,p.borough].join(' ').toLowerCase().indexOf(q)<0) return false;
       return true;
@@ -6270,11 +6285,11 @@ h2.tbh svg{color:#E5484D}
       +'</div>';
     el.innerHTML=h;
     pmFit(); setTimeout(pmFit,300);
-    pmLoad(kind);
+    pmLoad(kind); if(pmDK(kind)!==kind) pmLoad(pmDK(kind));
     Promise.all([fxLoadLibs(),pmPickTiles()]).then(function(x){
       if(S.tool!==kind||!$('pm-map')||P.map) return;
       var style=JSON.parse(JSON.stringify(x[0])); style.sources.openmaptiles.url='pmtiles://'+x[1];
-      var m=P.map=new window.maplibregl.Map({container:'pm-map',style:style,center:LONDON,zoom:R?11:12,attributionControl:{compact:true,customAttribution:R?'Taxi rank data: <a href="https://gis-tfl.opendata.arcgis.com/datasets/taxi-ranks/" target="_blank" rel="noopener">Transport for London</a>':'Toilet data: Toilet Map, London councils, TfL'}});
+      var m=P.map=new window.maplibregl.Map({container:'pm-map',style:style,center:LONDON,zoom:R?11:12,attributionControl:{compact:true,customAttribution:R?'Taxi rank data: <a href="https://gis-tfl.opendata.arcgis.com/datasets/taxi-ranks/" target="_blank" rel="noopener">Transport for London</a>':PM_T_CREDIT}});
       m.on('load',function(){ pmLayers(m,kind); pmMsg(P.data[kind]?'':P.err[kind]?'Could not load the data.':'Loading '+(R?'taxi ranks':'toilets')+'…'); pmUpdate(); });
       m.on('error',function(e){ if(!m.loaded()) pmMsg('Map: '+((e&&e.error&&e.error.message)||'part of the map could not load')); });
     }).catch(function(e){ pmMsg('The map could not load ('+e.message+').'); });
@@ -6299,19 +6314,19 @@ h2.tbh svg{color:#E5484D}
     m.addLayer({id:'pm-sel',type:'circle',source:'pm-sel',paint:{'circle-color':'rgba(255,138,0,0.25)','circle-radius':18,'circle-stroke-color':'#17212d','circle-stroke-width':3}});
     var colour=kind==='ranks'
       ?['case',['==',['get','status'],'suspended'],'#ff6b6b',['in',['get','category'],['literal',['rest','refreshment']]],'#48cf7b','#ffd447']
-      :['case',['==',['get','status'],'reported_closed'],'#ff6b6b',['in',['get','access'],['literal',['customers','ticket','permission']]],'#c2a1ff',['==',['get','category'],'community'],'#48cf7b','#ffd447'];
+      :['case',['==',['get','category'],'pub'],'#6cb4ff',['==',['get','status'],'reported_closed'],'#ff6b6b',['in',['get','access'],['literal',['customers','ticket','permission']]],'#c2a1ff',['==',['get','category'],'community'],'#48cf7b','#ffd447'];
     m.addLayer({id:'pm-pt',type:'circle',source:'pm-pts',paint:{'circle-color':colour,'circle-radius':['interpolate',['linear'],['zoom'],10,6,16,kind==='ranks'?10:12],'circle-stroke-color':'#17212d','circle-stroke-width':2}});
-    m.addLayer({id:'pm-lbl',type:'symbol',source:'pm-pts',layout:{'text-field':kind==='ranks'?'T':'WC','text-font':['Noto Sans Bold'],'text-size':['interpolate',['linear'],['zoom'],10,kind==='ranks'?8:6,16,kind==='ranks'?12:10],'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#17212d'}});
+    m.addLayer({id:'pm-lbl',type:'symbol',source:'pm-pts',layout:{'text-field':kind==='ranks'?'T':['case',['==',['get','category'],'pub'],'PUB','WC'],'text-font':['Noto Sans Bold'],'text-size':['interpolate',['linear'],['zoom'],10,kind==='ranks'?8:6,16,kind==='ranks'?12:10],'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#17212d'}});
     ['pm-pt','pm-lbl'].forEach(function(l){
       m.on('click',l,function(e){ var id=e.features&&e.features[0]&&e.features[0].properties&&e.features[0].properties.id; pmShow(id,false); });
       m.on('mouseenter',l,function(){ m.getCanvas().style.cursor='pointer'; }); m.on('mouseleave',l,function(){ m.getCanvas().style.cursor=''; });
     });
   }
-  function pmFind(id){ var d=S.pm.data[S.pm.kind]; if(!d) return null; for(var i=0;i<d.features.length;i++){ if(String(d.features[i].properties.id)===String(id)) return d.features[i]; } return null; }
+  function pmFind(id){ var d=S.pm.data[pmDK(S.pm.kind)]; if(!d) return null; for(var i=0;i<d.features.length;i++){ if(String(d.features[i].properties.id)===String(id)) return d.features[i]; } return null; }
   function pmUpdate(){
     var P=S.pm, kind=P.kind, L=pmFilter(kind), m=P.map;
     if(m&&m.getSource&&m.getSource('pm-pts')) m.getSource('pm-pts').setData({type:'FeatureCollection',features:L.map(function(f){ return {type:'Feature',geometry:f.geometry,properties:{id:f.properties.id,status:f.properties.status,category:f.properties.category,access:f.properties.access}}; })});
-    var c=$('pm-count'); if(c){ c.textContent=P.data[kind]?String(L.length):'…'; c.title=P.data[kind]?L.length+(kind==='ranks'?' rank'+(L.length===1?'':'s'):' shown'):''; c.setAttribute('aria-label',c.title||'Loading'); }
+    var dk=pmDK(kind), c=$('pm-count'); if(c){ c.textContent=P.data[dk]?String(L.length):'…'; c.title=P.data[dk]?L.length+(kind==='ranks'?' rank'+(L.length===1?'':'s'):' shown'):''; c.setAttribute('aria-label',c.title||'Loading'); }
     var r=$('pm-res'); if(r){
       if(!String(P.q||'').trim()||!P.data[kind]){ r.hidden=true; }
       else {
@@ -6325,6 +6340,7 @@ h2.tbh svg{color:#E5484D}
     if(P.sel&&!L.some(function(f){ return String(f.properties.id)===String(P.sel); })) pmClose();
   }
   function pmRow(k,v){ return v?'<div class="pm-dr"><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>':''; }
+  function pmDay(d){ var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d||'')); return m?(+m[3])+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]+' '+m[1]:String(d||''); }
   function pmYes(v){ return v===true?'Yes':v===false?'Not reported':'Not supplied'; }
   function pmShow(id,fly){
     var P=S.pm, f=pmFind(id), el=$('pm-detail'); if(!f||!el) return;
@@ -6334,14 +6350,18 @@ h2.tbh svg{color:#E5484D}
         +'<dl>'+pmRow('Location',p.location)+pmRow('Spaces',p.spaces)+pmRow('Operating days',p.days)+pmRow('Operating times',p.times||'Not supplied by TfL')+pmRow('Type',p.featureType||PM_RANK_CAT[p.category])+pmRow('Nearby station',p.station)+pmRow('Location details',p.locationDetails)+pmRow('Highway authority',p.highwayAuthority)+pmRow('TfL reference',p.reference)+'</dl>'
         +(p.corrected?'<p class="pm-note">TfL publishes this rank in the wrong place; this is TaxiTracker’s checked street-level position.</p>':'');
     } else {
-      var badge=p.status==='reported_closed'?['bad','Closure reported']:['customers','ticket','permission'].indexOf(p.access)>=0?['pur','Restricted']:p.category==='community'?['ok','Community scheme']:['amb','Listed facility'];
+      var badge=p.category==='pub'?['pur','Pub – ask staff']:p.status==='reported_closed'?['bad','Closure reported']:p.access==='ticket'?['pur','Ticket needed']:['customers','permission'].indexOf(p.access)>=0?['pur','Restricted']:p.category==='community'?['ok','Community scheme']:p.category==='station'?['amb','Station toilets']:['amb','Public toilet'];
+      var on=p.status==='reported_closed'?null:pmOpenNow(p);
+      var trust=p.trust==='official'?'Official list'+(p.checked?' (updated '+pmDay(p.checked)+')':''):p.trust==='checked'?'Toilet Map, last checked '+(p.checked?pmDay(p.checked):'—'):p.category==='pub'?'Food Standards Agency register':'';
+      var srcs=(p.sources||[]).map(function(x){ return x&&x.url?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.name)+'</a>':esc(x&&x.name||''); }).filter(Boolean).join(', ');
       var g=[p.men===true&&'Men',p.women===true&&'Women',p.allGender===true&&'All gender'].filter(Boolean).join(', ');
       h='<div class="pm-sheet-h"><div><span class="pm-badge '+badge[0]+'">'+badge[1]+'</span>'+(p.urinalOnly===true?'<span class="pm-badge amb">Urinal only</span>':'')+'<h2>'+esc(p.name)+'</h2><p>'+esc(p.address||p.borough||'')+'</p></div><button type="button" class="pm-x" data-pmclose aria-label="Close">✕</button></div>'
-        +'<dl>'+pmRow('Access',PM_T_ACCESS[p.access])+pmRow('Charge',PM_T_FEE[p.fee])+pmRow('Borough',p.borough)+pmRow('Wheelchair accessible',pmYes(p.accessible))
-        +pmRow('RADAR key',p.radar===true?'Required / reported':p.radar===false?'Not reported as required':'Not supplied')+pmRow('Baby changing',pmYes(p.babyChange))+pmRow('Changing Places',pmYes(p.changingPlaces))+pmRow('Facilities',g)
-        +pmRow('Opening times',p.hours||'Not supplied, check before going')+'</dl>'
+        +'<dl>'+(on===true?pmRow('Now','Open now'):on===false?pmRow('Now','Closed now'):'')
+        +(p.category==='pub'?pmRow('Borough',p.borough):pmRow('Access',PM_T_ACCESS[p.access])+pmRow('Charge',PM_T_FEE[p.fee])+pmRow('Borough',p.borough)+pmRow('Wheelchair accessible',pmYes(p.accessible))+pmRow('Facilities',g)
+        +pmRow('Opening times',p.hours||'Not supplied, check before going'))
+        +pmRow('Information from',trust)+(srcs?'<div class="pm-dr"><dt>Sources</dt><dd>'+srcs+'</dd></div>':'')+'</dl>'
         +(p.notes?'<p class="pm-note">'+esc(p.notes)+'</p>':'')
-        +'<p class="pm-note">'+(p.access==='unknown'?'Public access has not been confirmed. Check with the venue. ':'')+'A listing does not guarantee it is open now.</p>';
+        +'<p class="pm-note">'+(p.category==='pub'?'A pub, not a public toilet. Ask staff first; most expect you to buy something. Opening hours are not listed.':(p.access==='unknown'?'Public access has not been confirmed. Check with the venue. ':'')+'A listing does not guarantee it is open.')+'</p>';
     }
     h+='<div class="pm-go"><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+c[1]+','+c[0]+'">Navigate</a></div>';
     el.innerHTML=h; el.hidden=false; el.scrollTop=0;
@@ -6369,7 +6389,7 @@ h2.tbh svg{color:#E5484D}
   }
   document.addEventListener('input',function(ev){ if(ev.target&&ev.target.id==='pm-q'){ S.pm.q=ev.target.value; S.pm.resHide=false; pmUpdate(); } });
   document.addEventListener('focusin',function(ev){ if(ev.target&&ev.target.id==='pm-q'&&S.pm.resHide&&String(S.pm.q||'').trim()){ S.pm.resHide=false; pmUpdate(); } });
-  document.addEventListener('change',function(ev){ var t=ev.target; if(!t) return; if(t.id==='pm-st'){ S.pm.rst=t.value; pmUpdate(); } if(t.id==='pm-tf'){ S.pm.tf=t.value; pmUpdate(); } });
+  document.addEventListener('change',function(ev){ var t=ev.target; if(!t) return; if(t.id==='pm-st'){ S.pm.rst=t.value; pmUpdate(); } if(t.id==='pm-tf'){ S.pm.tf=t.value; pmClose(); if(t.value==='pubs'&&!S.pm.data.pubs){ pmMsg('Loading pubs…'); pmLoad('pubs'); } pmUpdate(); } });
   document.addEventListener('click',function(ev){
     var t=ev.target; if(!t||!t.closest) return; var b;
     if((b=t.closest('[data-pmcat]'))){ S.pm.rcat=b.getAttribute('data-pmcat'); Array.prototype.forEach.call(document.querySelectorAll('[data-pmcat]'),function(x){ x.setAttribute('aria-pressed',String(x===b)); }); pmUpdate(); return; }
