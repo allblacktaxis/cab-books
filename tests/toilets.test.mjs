@@ -80,6 +80,9 @@ test('TfL: one point per station, ticket barriers decide access', () => {
   const r = T.tflRecords(L, pts, '2026-10-20');
   assert.equal(r.length, 2);
   assert.equal(r.find(x => x.id === 'tfl:HUBX').access, 'ticket');
+  const g = T.buildToilets({ tfl: { list: r, at: 1 } }, Date.parse('2026-12-16'));
+  assert.deepEqual(g.features.map(f => f.properties.id), ['tfl:HUBY']); // ticket-only toilets are left out
+  assert.equal(g.metadata.stats.ticketOnly, 1);
   const y = r.find(x => x.id === 'tfl:HUBY');
   assert.equal(y.access, 'public'); assert.equal(y.fee, 'free'); assert.deepEqual(y.week, ALL([[420, 1140]]));
 });

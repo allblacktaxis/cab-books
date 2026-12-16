@@ -5343,7 +5343,7 @@ h2.tbh svg{color:#E5484D}
     fxLibs=Promise.all([window.maplibregl?null:fxLoadScript('/offline-map/vendor/maplibre/maplibre-gl.js'),window.pmtiles?null:fxLoadScript('/offline-map/vendor/pmtiles/pmtiles.js')]).then(function(){
       if(!window.maplibregl||!window.pmtiles) throw new Error('The map could not load.');
       if(!window.__cbPmtiles){ var pr=new window.pmtiles.Protocol(); window.maplibregl.addProtocol('pmtiles',pr.tile); window.__cbPmtiles=pr; }
-      return fetch('/offline-map/styles/taxitracker-map.json',{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('map style '+r.status); return r.json(); });
+      return fetch('/offline-map/styles/cabbooks-map.json',{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('map style '+r.status); return r.json(); });
     }).then(function(style){
       style.sources.openmaptiles.url='pmtiles://'+FX_GBURL;
       style.sprite=location.origin+'/offline-map/styles/sprites/sprite';

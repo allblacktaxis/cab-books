@@ -149,6 +149,7 @@ Work is on branch `claude/zen-bohr-kkfepw` until Matt says "deploy".
 - [x] Cab Books builds its own toilets list for taxi drivers (netlify/lib/toilets.mjs), refreshed weekly by netlify/functions/toilets-refresh.mjs into Firestore (opendata/toilets_*). Sources: TfL station toilets (includes the Network Rail terminals), Camden, City of London (+ Community Toilet Scheme), Lambeth (+ Community Toilet Scheme), Richmond (+ Community Toilet Scheme), Toilet Map (kept only if an official list has it or it was checked in the last 3 years). No OpenStreetMap.
 - [x] Pubs from the Food Standards Agency register, only on the "Pubs (ask staff)" filter.
 - [x] Dropped, as Matt asked: OpenStreetMap, driver reports, shared door codes, a public toilets page, Baby change / RADAR / Accessible filters, nearest-3 and near-a-rank.
+- [x] Toilets that need a ticket (inside station ticket barriers) left out (16 Dec, Matt): 115 fewer, about 1,076 toilets. Map style file renamed to cabbooks-map.json.
 - [x] TaxiTracker backups removed (16 Dec, Matt): no TaxiTracker toilets file and no TaxiTracker GB map. If one Cloudflare map file doesn't answer, the other Cloudflare file is used.
 - Not usable: Changing Places (all rights reserved), Royal Parks and Network Rail (no data to download; Network Rail stations are in TfL's file), Westminster (site refuses downloads), Barnet / Brent / Hounslow (lists from 2014–2022, too old).
 

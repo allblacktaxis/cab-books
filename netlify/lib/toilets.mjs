@@ -6,6 +6,7 @@
 //   Toilet Scheme), Richmond Council (public toilets and Community Toilet Scheme).
 // Then the Toilet Map (toiletmap.org.uk, CC BY 4.0). A Toilet Map toilet stays only if
 // an official list has the same toilet, or if it was checked or updated in the last 3 years.
+// Toilets that need a ticket (inside station ticket barriers) are left out.
 // Pubs come from the Food Standards Agency's food hygiene register (business type Pub/bar/nightclub).
 // They are kept apart: the app shows them only with the "Pubs (ask staff)" filter.
 // netlify/functions/toilets-refresh.mjs downloads each source about once a week and keeps the last good copy
@@ -251,7 +252,7 @@ export function tflRecords(toilets, points, updated) {
     const L = byStation[id], T = v => String(v).toUpperCase() === 'TRUE';
     const outside = L.filter(t => String(t.IsInsideGateLine).toUpperCase() === 'FALSE'), inside = L.filter(t => T(t.IsInsideGateLine));
     const where = arr => [...new Set(arr.map(t => txt(t.Location)).filter(Boolean))].join(', ');
-    const notes = [outside.length && 'Outside the ticket barriers: ' + (where(outside) || 'yes') + '.', inside.length && 'Inside the ticket barriers (ticket needed): ' + (where(inside) || 'yes') + '.',
+    const notes = [outside.length && 'Outside the ticket barriers: ' + (where(outside) || 'yes') + '.',
       L.some(t => T(t.AskStaff)) && 'Ask staff for access.', L.some(t => T(t.RadarKey)) && 'Some need a RADAR key.'].filter(Boolean).join(' ');
     const use = outside.length ? outside : L;
     const hrs = [...new Set(use.map(t => txt(t.OpeningHours)).filter(Boolean))];
@@ -473,14 +474,17 @@ export function buildToilets(parts, now = Date.now()) {
   const tg = grid(tm);
   for (const r of all) if (!r.borough) { const n = near(tg, r, 1500) || tm.reduce((b, t) => (!b || metres([r.lon, r.lat], [t.lon, t.lat]) < metres([r.lon, r.lat], [b.lon, b.lat]) ? t : b), null); if (n) r.borough = n.borough; }
   const features = [];
+  stats.ticketOnly = 0;
   for (const r of all) {
+    // Toilets only reachable with a ticket (inside station barriers) are no use to drivers (Matt, 16 Dec 2026).
+    if (r.access === 'ticket') { stats.ticketOnly++; continue; }
     const kc = KNOWN_CLOSURES[r.closure || r.id];
     if (kc && (!kc.until || today < kc.until)) { r.status = 'reported_closed'; r.notes = [kc.note, r.notes].filter(Boolean).join(' '); }
     const week = r.status === 'reported_closed' ? null : r.week;
     features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [r.lon, r.lat] }, properties: {
       id: r.id, name: r.name, address: r.address || '', borough: r.borough || '', category: r.category, access: r.access, fee: r.fee, status: r.status,
       accessible: r.accessible, men: r.men, women: r.women, allGender: r.allGender, urinalOnly: r.urinalOnly,
-      week: week || null, h24: is24(week), hours: week ? formatWeek(week) : (r.hours || ''), notes: r.notes || '',
+      week: week || null, h24: is24(week), hours: week ? formatWeek(week) : (r.hours || ''), notes: String(r.notes || '').replace(/Inside the ticket barriers \(ticket needed\):[^.]*\.\s*/, '').trim(),
       trust: r.trust, checked: r.checked || null, sources: r.sources
     } });
   }

@@ -611,7 +611,7 @@ if m:
     png = base64.b64decode(m.group(1))
     open(f'{OUT}/logo-160.png', 'wb').write(png)
 
-# fare calculator map files (style, sprites, fonts, MapLibre, PMTiles) from TaxiTracker
+# fare calculator map files (style, sprites, fonts, MapLibre, PMTiles)
 here = os.path.dirname(os.path.abspath(__file__))
 parts = sorted(glob.glob(os.path.join(here, 'map_assets_part*.txt')), key=lambda p: int(re.search(r'part(\d+)', p).group(1)))
 if parts:
