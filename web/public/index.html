@@ -5360,8 +5360,10 @@ h2.tbh svg{color:#E5484D}
      6 seconds the maps fall back to the GB map above. Checked once per visit. */
   /* Fares uses the fresh Great Britain map built for Cab Books (Cloudflare, gb-map-tiles-v1), same fallback (Matt, 7 Dec 2026). */
   var PM_MAPURL='https://maptiles.allblacktaxi.co.uk/map-tiles-v4.pmtiles', FX_GBURL='https://maptiles.allblacktaxi.co.uk/gb-map-tiles-v1.pmtiles', pmTilesP={};
-  /* Which map file to use (Matt, 16 Dec 2026): the map gets 6 seconds; if it doesn't load, the other Cloudflare map
-     (the GB map for Ranks and Toilets) gets 3 seconds; if that fails too, the message says why each one failed. */
+  /* Which map file to use (Matt, 16-17 Dec 2026). First straight from Cloudflare (6 s). If the phone can't get it
+     (Matt's iPhone: "Load failed"), the same map through the Cab Books website, which relays it from Cloudflare
+     (/maptiles/ in _redirects), so the phone only talks to cabbooks.allblacktaxis.co.uk. Then the GB map for 3 s,
+     the same two ways. If all fail, the message says why. */
   function pmTry(url,ms){
     return new Promise(function(res,rej){
       var done=false, t=setTimeout(function(){ if(!done){ done=true; rej(new Error('the map server did not answer within '+Math.round(ms/1000)+' seconds')); } },ms);
@@ -5375,17 +5377,21 @@ h2.tbh svg{color:#E5484D}
         function(e){ end(e&&/answered|not a map/.test(e.message)?e:new Error('could not reach the map server'+(e&&e.message?': '+e.message:''))); });
     });
   }
+  function pmRelay(u){ return location.origin+'/maptiles/'+String(u).split('/').pop(); }
   function pmPickTiles(url,say){
     url=url||PM_MAPURL;
     if(pmTilesP[url]) return pmTilesP[url];
-    var other=url===FX_GBURL?PM_MAPURL:FX_GBURL, name=function(u){ return u===FX_GBURL?'GB map':'London map'; };
-    var p=pmTilesP[url]=pmTry(url,6000).catch(function(e1){
-      if(say) say('The '+name(url)+' is slow to load. Trying the '+name(other)+'…');
-      return pmTry(other,3000).catch(function(e2){ throw new Error(name(url)+': '+e1.message+'; '+name(other)+': '+e2.message); });
-    });
+    var other=url===FX_GBURL?PM_MAPURL:FX_GBURL, name=function(u){ return u===FX_GBURL?'GB map':'London map'; }, why=[];
+    function attempt(u,ms,label){ return pmTry(u,ms).catch(function(e){ why.push(label+': '+e.message); throw e; }); }
+    var p=pmTilesP[url]=attempt(url,6000,name(url))
+      .catch(function(){ if(say) say('Loading the '+name(url)+' through Cab Books…'); return attempt(pmRelay(url),6000,name(url)+' through Cab Books'); })
+      .catch(function(){ if(say) say('Trying the '+name(other)+'…'); return attempt(other,3000,name(other)); })
+      .catch(function(){ return attempt(pmRelay(other),3000,name(other)+' through Cab Books'); })
+      .catch(function(){ throw new Error(why.join('; ')); });
     p.catch(function(){ if(pmTilesP[url]===p) delete pmTilesP[url]; }); /* next time the map is opened it tries afresh */
     return p;
   }
+
 
 
   S.fx={pts:[null,null],txt:['',''],pref:'shortest',start:'',delay:'',booked:false,lhr:false,drop:false,hol:false,route:null,busy:false,err:'',map:null,marks:[],active:0,mmiles:'',mmins:'',req:0,sugg:{}};
