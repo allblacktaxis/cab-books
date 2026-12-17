@@ -5305,7 +5305,9 @@ h2.tbh svg{color:#E5484D}
     return new Promise(function(res,rej){
       var done=false, t=setTimeout(function(){ if(!done){ done=true; rej(new Error('the map server did not answer within '+Math.round(ms/1000)+' seconds')); } },ms);
       function end(e){ if(!done){ done=true; clearTimeout(t); if(e) rej(e); else res(url); } }
-      fetch(url,{headers:{Range:'bytes=0-6'},cache:'no-store'}).then(function(r){
+      /* No cache:'no-store' here: Safari then adds Cache-Control and Pragma headers, and the Cloudflare map server
+         only allows the Range header, so iPhones got "Load failed" (Matt's iPhone, 16 Dec 2026). */
+      fetch(url,{headers:{Range:'bytes=0-6'}}).then(function(r){
         if(!r.ok) throw new Error('the map server answered '+r.status);
         return r.arrayBuffer();
       }).then(function(b){ end(String.fromCharCode.apply(null,new Uint8Array(b).slice(0,7))==='PMTiles'?null:new Error('the map server sent something that is not a map')); },
