@@ -5254,7 +5254,7 @@ h2.tbh svg{color:#E5484D}
       :'https://api.geoapify.com/v1/routing?waypoints='+encodeURIComponent(wps.join('|'))+'&mode=drive&type='+type+'&traffic=free_flow&format=geojson&units=metric&details=route_details&apiKey='+encodeURIComponent(fxKey());
     if(FX_ROUTES[url]) return FX_ROUTES[url];
     var ctl=typeof AbortController==='function'?new AbortController():null, tm=ctl?setTimeout(function(){ ctl.abort(); },25000):null;
-    var p=fetch(url,{method:'GET',headers:{Accept:'application/geo+json, application/json'},cache:'no-store',signal:ctl&&ctl.signal})
+    var p=fetch(url,{method:'GET',headers:{Accept:'application/geo+json, application/json'},cache:url.charAt(0)==='/'?'no-store':'default',signal:ctl&&ctl.signal}) /* not 'no-store' to other sites: Safari adds headers their CORS refuses (17 Dec 2026) */
       .catch(function(e){ throw new Error(e&&e.name==='AbortError'?'The route took too long. Try again.':'Could not reach the route service. Check your signal.'); })
       .then(function(r){ if(tm) clearTimeout(tm); return r.json().catch(function(){return null}).then(function(j){
         if(!r.ok){ throw new Error(r.status===401||r.status===403||(r.status===502&&j&&j.error==='key')?'The route service key is not accepted.':r.status===503?'Routes are not switched on yet. Type the miles and minutes for now.':r.status===429?'Today’s route allowance is used up. It resets at midnight.':'The route service could not work out that route.'); }
@@ -5291,7 +5291,7 @@ h2.tbh svg{color:#E5484D}
       if(signal){ if(signal.aborted) ab(); else signal.addEventListener('abort',ab,{once:true}); }
       var tm=setTimeout(function(){ late=true; ctl.abort(); },40000);
       var body={stops:points.map(function(p){ return {point:[+p.lon,+p.lat]}; }),restrictions:rules.restrictions,turn_restrictions:rules.turn_restrictions,taxi_exemptions:rules.taxi_exemptions};
-      return fetch(KR_URL+'/exact-route',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body),credentials:'omit',cache:'no-store',signal:ctl.signal})
+      return fetch(KR_URL+'/exact-route',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body),credentials:'omit',signal:ctl.signal})
         .then(function(r){ return r.json().catch(function(e){ if(ctl.signal.aborted) throw e; return null; }).then(function(j){
           if(!r.ok) throw krErr(r.status===429?'Too many route requests just now. Wait a few seconds and try again.':r.status===403?'The Knowledge route service doesn’t accept this web address.':'The Knowledge route service had a problem (error '+r.status+').','http');
           if(!j||typeof j!=='object') throw krErr('The Knowledge route came back empty.','bad');
@@ -5759,7 +5759,7 @@ h2.tbh svg{color:#E5484D}
   function verCheckMain(){
     if(!(S.adm&&S.adm.is)||!S.ver||!S.ver.commit||S.verMain) return;
     var live=S.ver.commit;
-    fetch('https://api.github.com/repos/allblacktaxis/cab-books/compare/'+encodeURIComponent(live)+'...main',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(c){
+    fetch('https://api.github.com/repos/allblacktaxis/cab-books/compare/'+encodeURIComponent(live)+'...main',{}).then(function(r){ return r.ok?r.json():null; }).then(function(c){
       if(!c) return; var files=(c.files||[]).map(function(f){return f.filename}), code=files.filter(function(n){ return !/\.md$/i.test(n); });
       var last=c.commits&&c.commits.length?c.commits[c.commits.length-1]:null, when=last&&last.commit&&last.commit.committer?last.commit.committer.date:'';
       S.verMain={ahead:+c.ahead_by||0,behind:+c.behind_by||0,code:code.length,when:when,head:last?last.sha:live,status:c.status};
