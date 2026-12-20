@@ -401,6 +401,13 @@ body:has(#tab-tools:not([hidden]) #pm-box),body:has(#tab-tools:not([hidden]) #fx
 .modepick button[aria-pressed=true] b{color:var(--accent)}
 #welcome .sheet{display:flex;flex-direction:column;gap:12px}
 #welcome h2{margin:0;font-size:20px;text-transform:none;letter-spacing:0;color:var(--ink)}
+.wl-step{margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#setupovl .wl-step{margin:0 0 6px}
+.wl-how{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;line-height:1.45}
+.wl-share{width:22px;height:22px;vertical-align:-5px;color:var(--accent);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px}
+.wl-icon{width:40px;height:40px;border-radius:9px;vertical-align:middle;margin-left:4px}
+.modepick button .wl-rec,.wl-rec{display:inline-block;color:#fff;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--ok);color:#fff;font-size:11px;font-weight:700;letter-spacing:.02em;vertical-align:2px}
+.su-skip{display:block;margin:8px auto 0}
 .dl{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .dl:first-of-type{border-top:0}
 .dl .w{font-weight:600}
@@ -982,6 +989,7 @@ h2.tbh svg{color:#E5484D}
   <section id="tab-position" hidden></section>
 
   <section id="tab-today">
+    <div id="su-nag"></div>
     <div class="card">
       <div class="nav"><button type="button" id="d-cal" aria-label="Open calendar">&#128197;</button><button type="button" id="d-prev" aria-label="Previous day">&#8249;</button>
         <label class="dpick"><span class="ttl" id="d-label"></span><input type="date" id="d-date" aria-label="Choose date"></label>
@@ -2283,7 +2291,7 @@ h2.tbh svg{color:#E5484D}
     h+='<h2 style="margin-top:14px">Biggest costs</h2>'; big.forEach(function(r){ h+='<div class="kv"><span class="k">'+esc(dlabel(r.date)+' · '+r.prov+(r.note?' · '+r.note.slice(0,40):''))+'</span><span class="v">'+gbp2.format(r.fare)+'</span></div>'; });
     return h+'</div>';
   }
-  function renderAll(){ if(typeof sampleBar==='function') sampleBar(); renderBills(); renderDay(); renderEvents(); if(S.tab==='cal'&&$('c-grid')&&S.db) renderCal(); renderRules(); renderPosition(); renderReports(); renderMonths(); if(S.tab==='log') renderLog(); updatePreview(); }
+  function renderAll(){ if(typeof sampleBar==='function') sampleBar(); if(typeof suNag==='function') suNag(); renderBills(); renderDay(); renderEvents(); if(S.tab==='cal'&&$('c-grid')&&S.db) renderCal(); renderRules(); renderPosition(); renderReports(); renderMonths(); if(S.tab==='log') renderLog(); updatePreview(); }
 
 
   /* ---------- reports ---------- */
@@ -6667,17 +6675,73 @@ h2.tbh svg{color:#E5484D}
       +'</div>';
   }
   function curMonthKey(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+  /* First sign-in (Matt, 20 Dec 2026): Home Screen icon (phone browsers only) → Lite or Pro → name and first month →
+     Quick setup → Today. Lite comes first and is recommended. */
+  function wlHomeNeeded(){
+    var nat=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+    if(nat||pushStandalone()) return false;
+    return pushIOS()||/Android/i.test(navigator.userAgent);
+  }
+  function wlSteps(){ return (S.wl&&S.wl.home?['home']:[]).concat(['mode','you','setup']); }
+  function wlStepNo(k){ var L=wlSteps(), i=L.indexOf(k); return i<0?'':'<p class="wl-step">Step '+(i+1)+' of '+L.length+'</p>'; }
+  var WL_SHARE='<svg class="wl-share" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var WL_MODES=[['track','Lite',true,['You type in your fares and expenses.','The app tracks your earnings, VAT and tax from what you enter.','It prepares the figures for your tax return.']],
+    ['full','Pro',false,['Everything in Lite.','You also upload your bank and app statements.','The app checks every payment against your bank and closes each month.']]];
+  function wlRender(){
+    var w=S.wl, h='';
+    if(w.step==='home'){
+      var ios=pushIOS();
+      h=wlStepNo('home')+'<h2 id="wl-t">First, put Cab Books on your Home Screen</h2>'
+        +'<p class="help" style="margin:0">Then it opens from an icon like any other app.</p>';
+      if(ios) h+='<ol class="wl-how"><li>Tap the <b>Share</b> button '+WL_SHARE+' (a box with an arrow). It’s at the top or bottom of the screen, or behind the <b>•••</b> button.</li>'
+        +'<li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>'
+        +'<li>The Cab Books icon appears on your Home Screen: <img class="wl-icon" src="/icon-180.png" alt="Cab Books icon"></li>'
+        +'<li>Open Cab Books from the icon and sign in again. Setup carries on there.</li></ol>';
+      else if(S.bip) h+='<button type="button" class="btn" data-wl="install">Add Cab Books to my Home Screen</button>'
+        +'<p class="help" style="margin:0">The Cab Books icon appears on your Home Screen: <img class="wl-icon" src="/icon-180.png" alt="Cab Books icon"></p>';
+      else h+='<ol class="wl-how"><li>Tap the <b>three dots</b> <b>⋮</b> at the top right.</li>'
+        +'<li>Tap <b>Add to Home screen</b> (some phones say <b>Install app</b>), then <b>Add</b> or <b>Install</b>.</li>'
+        +'<li>The Cab Books icon appears on your Home Screen: <img class="wl-icon" src="/icon-180.png" alt="Cab Books icon"></li>'
+        +'<li>Open Cab Books from the icon.</li></ol>';
+      h+='<button type="button" class="btn'+(S.bip&&!ios?' ghost':'')+'" data-wl="next">Done, carry on</button>';
+    } else if(w.step==='mode'){
+      h=wlStepNo('mode')+'<h2 id="wl-t">Lite or Pro?</h2>'
+        +'<p class="help" style="margin:0">You can switch to Pro at any time. Nothing is lost.</p>'
+        +'<div class="modepick wl-pick" role="group" aria-label="Lite or Pro">'+WL_MODES.map(function(x){
+          return '<button type="button" data-wl="mode" data-v="'+x[0]+'" aria-pressed="'+(w.mode===x[0])+'"><b>'+x[1]+(x[2]?' <span class="wl-rec">Recommended</span>':'')+'</b><span><ul class="su-bul">'+x[3].map(function(l){return '<li>'+l+'</li>'}).join('')+'</ul></span></button>'; }).join('')+'</div>'
+        +(w.home?'<button type="button" class="linkbtn" data-wl="back">Back</button>':'');
+    } else {
+      h=wlStepNo('you')+'<h2 id="wl-t">About you</h2>'
+        +'<div class="field" style="margin:0"><label for="wl-name">Your first name (shown as the driver on your receipts)</label><input type="text" id="wl-name" maxlength="30" autocomplete="given-name" required value="'+esc(w.name!=null?w.name:(S.drivers&&S.drivers[0]&&S.drivers[0]!=='Me'?S.drivers[0]:''))+'"></div>'
+        +'<div class="field" style="margin:0"><label for="wl-start">First month you are recording</label><input type="month" id="wl-start" value="'+esc(w.start||curMonthKey())+'" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px 12px;min-height:44px;color:var(--ink)"></div>'
+        +privBox()
+        +'<p class="help" style="margin:0">Next, a few quick questions set the app up around how you work.</p>'
+        +'<button type="button" class="btn" id="wl-go">Next</button>'
+        +'<button type="button" class="linkbtn" data-wl="back">Back</button>';
+    }
+    $('wl-body').innerHTML=h;
+    var sh=$('welcome').querySelector('.sheet'); if(sh) sh.scrollTop=0;
+  }
   function openWelcome(){
     var ov=$('welcome'); if(!ov.hidden||!$('setupovl').hidden) return;
-    S.wl={mode:null};
-    $('wl-body').innerHTML='<h2 id="wl-t">Welcome to Cab Books</h2>'
-      +privBox()
-      +'<div class="field" style="margin:0"><label for="wl-name">Your first name (shown as the driver on your receipts)</label><input type="text" id="wl-name" maxlength="30" autocomplete="given-name" required value="'+esc(S.drivers&&S.drivers[0]&&S.drivers[0]!=='Me'?S.drivers[0]:'')+'"></div>'
-      +'<div class="field" style="margin:0"><label for="wl-start">First month you are recording</label><input type="month" id="wl-start" value="'+curMonthKey()+'" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px 12px;min-height:44px;color:var(--ink)"></div>'
-      +'<p class="help" style="margin:0">Next, a short checklist sets the app up around how you work.</p>'
-      +'<button type="button" class="btn" id="wl-go">Next</button>';
-    ov.hidden=false;
+    var home=wlHomeNeeded();
+    S.wl={mode:null,home:home,step:home?'home':'mode'};
+    wlRender(); ov.hidden=false;
   }
+  /* Android Chrome: keep the install offer so the Home Screen step can show one button. */
+  window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); S.bip=e; if(S.wl&&S.wl.step==='home'&&!$('welcome').hidden) wlRender(); });
+  window.addEventListener('appinstalled',function(){ S.bip=null; });
+  document.addEventListener('click',function(ev){
+    var b=ev.target.closest&&ev.target.closest('[data-wl]'); if(!b||!S.wl) return;
+    var k=b.getAttribute('data-wl'), w=S.wl;
+    if(k!=='install'&&w.step==='you'){ w.name=$('wl-name').value; w.start=$('wl-start').value; }
+    if(k==='install'&&S.bip){ var p=S.bip; S.bip=null; p.prompt(); (p.userChoice||Promise.resolve()).then(function(){ w.step='mode'; wlRender(); }); return; }
+    if(k==='next'){ w.step='mode'; }
+    else if(k==='mode'){ w.mode=b.getAttribute('data-v'); w.step='you'; }
+    else if(k==='back'){ w.step=w.step==='you'?'mode':(w.home?'home':'mode'); }
+    wlRender();
+    if(w.step==='you'){ var n=$('wl-name'); if(n&&!n.value) n.focus(); }
+  });
   function setMode(m){
     if(!S.db||(m!=='full'&&m!=='track')) return Promise.resolve();
     return S.db.collection('settings').doc('mode').set({mode:m,ts:Date.now()});
@@ -6695,7 +6759,7 @@ h2.tbh svg{color:#E5484D}
   });
   document.addEventListener('click',function(ev){
     if(!(ev.target&&ev.target.id==='wl-go')) return;
-    var nm=($('wl-name').value||'').trim(), st=$('wl-start').value||curMonthKey(), m=S.wl&&S.wl.mode;
+    var nm=($('wl-name').value||'').trim(), st=$('wl-start').value||curMonthKey();
     if(!nm){ toast('Type your first name.'); $('wl-name').focus(); return; }
     if(!/^\d{4}-\d{2}$/.test(st)) st=curMonthKey();
     var g=$('wl-go'); g.disabled=true; g.textContent='Saving…';
@@ -6760,8 +6824,12 @@ h2.tbh svg{color:#E5484D}
     var r=feeDefault(c,'Card')||[0,0]; return [(+r[0]||null),(+r[1]?Math.round(+r[1]*100):null)];
   }
   /* Answers to start from: the saved ones, brought up to date with the driver's current settings and rules. */
+  /* Set up before? A driver who tapped "Skip for now" (settings/setup {skip:true, done:false}) is still treated as new. */
+  function suOld(){ return !!S.mode&&!(S.setup&&S.setup.skip&&!S.setup.done); }
   function suPrefill(){
-    var a=(S.setup&&S.setup.a)?JSON.parse(JSON.stringify(S.setup.a)):{}, old=!!S.mode, t=todayISO();
+    var a=(S.setup&&S.setup.a)?JSON.parse(JSON.stringify(S.setup.a)):{}, old=suOld(), t=todayISO();
+    if(!old&&S.wl&&S.wl.mode) a.ver=S.wl.mode==='track'?'basic':'full';
+    if(!old&&!a.ver) a.ver=S.mode==='full'?'full':'basic';
     if(old) a.ver=S.mode==='track'?'basic':'full';
     if(old) a.apps=SU_APPS.map(function(x){return x[0]}).filter(provShown);
     if(old){ var cs=SU_CARDK.filter(provShown), m=cardMain(); if(m){ cs=[m].concat(cs.filter(function(x){return x!==m})); } a.card=cs[0]||null; a.card2=cs[1]||null; }
@@ -6793,10 +6861,10 @@ h2.tbh svg{color:#E5484D}
   }
   function suExp(a,k){ if(a.exps[k]) return a.exps[k]; for(var i=0;i<(a.own||[]).length;i++) if(a.own[i].k===k) return a.own[i]; return null; }
   /* Has the card provider or its fee changed from what the driver has now? Then ask from which date. */
-  function suCardChanged(a){ var o=S.su0||{}; if(!S.mode||!o.card) return false;
+  function suCardChanged(a){ var o=S.su0||{}; if(!suOld()||!o.card) return false;
     return a.card!==o.card||a.card2!==o.card2||+a.cpc!==+o.cpc||+a.cp!==+o.cp||(a.card2&&(+a.cpc2!==+o.cpc2||+a.cp2!==+o.cp2)); }
   function suSteps(a){
-    var L=['ver','apps','card','vat','prior','mtd','cab','exp','bar','alerts']; if(a.ver==='full') L.push('rem'); L.push('rcpt'); return L; }
+    var L=(suOld()?['ver']:[]).concat(['apps','card','vat','prior','mtd','cab','exp','bar','alerts']); if(a.ver==='full') L.push('rem'); L.push('rcpt'); return L; }
   function suAnswered(a){
     return {ver:!!a.ver, apps:(a.apps||[]).length>0, card:!!a.card, vat:!!a.vat, prior:!!a.prior, mtd:!!a.mtd, cab:!!a.cab&&!!a.ev,
       exp:SU_EXP.some(function(x){return a.exps[x.k]&&a.exps[x.k].on})||(a.own||[]).some(function(o){return o.on})||!!a.noExp,
@@ -6813,7 +6881,7 @@ h2.tbh svg{color:#E5484D}
     var curb=c==='Curb';
     return '<div class="field" style="margin:12px 0 0"><label id="su-fl-'+pk+'">'+esc(lab)+'</label><div class="su-fees" role="group" aria-labelledby="su-fl-'+pk+'"><input type="number" inputmode="decimal" step="0.01" min="0" data-sf="'+pk+'" value="'+(pv==null?'':esc(pv))+'" placeholder="0.00" aria-label="Percentage fee"><span>% +</span>'
       +'<input type="number" inputmode="numeric" step="1" min="0" data-sf="'+ppk+'" value="'+(ppv==null?'':esc(ppv))+'" placeholder="0" aria-label="Pence per payment"'+(curb?' disabled':'')+'><span>p</span></div>'
-      +'<p class="note">'+(curb?'Curb’s 20p a payment is built in. ':'')+(CARD_TYPEFEE.indexOf(c)>=0?'Type the fee you pay.':'Check this is what you pay.')+'</p></div>';
+      +'<p class="note">'+(curb?'Curb’s 20p a payment is built in. ':'')+(CARD_TYPEFEE.indexOf(c)>=0?'Type the fee you pay.':'Please check the commission charge is correct.')+'</p></div>';
   }
   function suExpRow(k,name,note,e,own){
     var h='<div class="su-exp'+(e.on?' on':'')+'"><label><input type="checkbox" data-sf="x:'+k+':on"'+(e.on?' checked':'')+'><span>'+esc(own&&e.name?e.name:name)+(note?'<small>'+esc(note)+'</small>':'')+'</span></label>';
@@ -6829,13 +6897,13 @@ h2.tbh svg{color:#E5484D}
   }
   function suList(L){ return '<ul class="su-bul">'+L.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>'; }
   function suRender(keepScroll){
-    var el=$('su-body'), a=S.su.a, old=!!S.mode, sc=$('su-scroll'), top=keepScroll&&sc?sc.scrollTop:0, t=todayISO();
+    var el=$('su-body'), a=S.su.a, old=suOld(), sc=$('su-scroll'), top=keepScroll&&sc?sc.scrollTop:0, t=todayISO();
     if(S.su.view==='sum'){ el.innerHTML=suSummary(a); if($('su-scroll')) $('su-scroll').scrollTop=0; return; }
     var steps=suSteps(a), num={}; steps.forEach(function(k,i){ num[k]=i+1; });
-    var h='<div class="su-scroll" id="su-scroll"><div class="cardhead"><h2 id="su-t" style="margin:0">Quick setup</h2>'+(old?'<button type="button" class="iconbtn" data-su="close" aria-label="Close">✕</button>':'')+'</div>'
+    var h='<div class="su-scroll" id="su-scroll">'+(!old&&S.wl?wlStepNo('setup'):'')+'<div class="cardhead"><h2 id="su-t" style="margin:0">Quick setup</h2>'+(old?'<button type="button" class="iconbtn" data-su="close" aria-label="Close">✕</button>':'')+'</div>'
       +suList(['Tick what applies to you, and Cab Books sets itself up around your answers.','You can change any of it later in Settings.'].concat(old?['Your current settings are already ticked.','Nothing you’ve already recorded is changed or deleted.']:[]))
       +privBox()+'<ol class="su-steps">';
-    h+=suStep('ver',num.ver,'How do you want to keep your books?','You can move from Lite to Pro later without losing anything.',
+    if(num.ver) h+=suStep('ver',num.ver,'How do you want to keep your books?','You can move from Lite to Pro later without losing anything.',
       '<div class="modepick" role="group" aria-label="Lite or Pro">'+[['basic','Lite',['You type in your fares and expenses.','The app tracks your earnings, VAT and tax from what you enter.','It prepares the figures for your tax return.']],['full','Pro',['Everything in Lite.','You also upload your bank and app statements.','The app checks every payment against your bank and closes each month.']]]
         .map(function(x){ return '<button type="button" data-su="pick" data-f="ver" data-v="'+x[0]+'" aria-pressed="'+(a.ver===x[0])+'"><b>'+x[1]+'</b><span><ul class="su-bul">'+x[2].map(function(l){return '<li>'+l+'</li>'}).join('')+'</ul></span></button>'; }).join('')+'</div>');
     h+=suStep('apps',num.apps,'Which job apps and accounts do you work for?','Street jobs and Private are always included. Apps you leave unticked are hidden from your buttons, Import and monthly checks. Jobs you already have keep their app.',
@@ -6882,7 +6950,7 @@ h2.tbh svg{color:#E5484D}
     h+=suStep('rcpt',num.rcpt,'Your receipts','Optional. You can do this later in Settings → Receipts.',
       '<div class="field" style="margin:0"><label for="su-trade">Name at the top of your receipts</label><input type="text" id="su-trade" data-sf="trade" maxlength="60" value="'+esc(a.trade||'')+'"><p class="note">Leave it as '+esc(BIZNAME)+' if you drive under our name, or type your own trading name.</p></div>'
       +'<div class="two" style="margin-top:12px"><div class="field" style="margin:0"><label for="su-phone">Your phone</label><input type="text" id="su-phone" data-sf="phone" inputmode="tel" maxlength="30" value="'+esc(a.phone||'')+'"></div><div class="field" style="margin:0"><label for="su-lic">Taxi licence no.</label><input type="text" id="su-lic" data-sf="licence" maxlength="20" value="'+esc(a.licence||'')+'"></div></div>');
-    h+='</ol></div><div class="su-foot"><button type="button" class="btn" data-su="go">Finish setup<span class="su-count" id="su-count"></span></button></div>';
+    h+='</ol></div><div class="su-foot"><button type="button" class="btn" data-su="go">Finish setup<span class="su-count" id="su-count"></span></button>'+(old?'':'<button type="button" class="linkbtn su-skip" data-su="skip">Skip for now</button>')+'</div>';
     el.innerHTML=h;
     Array.prototype.forEach.call(el.querySelectorAll('input.money'),moneyInput);
     suMarks();
@@ -6904,6 +6972,11 @@ h2.tbh svg{color:#E5484D}
     if(!S.db){ toast('Sign in to use Quick setup.'); return; }
     S.su={a:suPrefill(),view:'form'}; $('setupovl').hidden=false; suRender(false);
     var b=$('su-body').querySelector('button'); if(b) b.focus();
+  }
+  /* Today: a driver who skipped Quick setup sees this until it's finished. */
+  function suNag(){ var el=$('su-nag'); if(!el) return;
+    var on=!!(S.db&&S.setup&&S.setup.skip&&!S.setup.done);
+    el.innerHTML=on?'<div class="card" style="border-left:4px solid var(--accent)"><h2>Finish your setup</h2><p class="help">A few quick questions so your fees, VAT and expenses come out right.</p><button class="btn" type="button" data-su="open">Finish setup</button></div>':'';
   }
   function closeSetup(){ $('setupovl').hidden=true; S.su=null; if(!S.mode&&typeof applyMode==='function') applyMode(); }
   function renderSetupCard(){
@@ -6943,7 +7016,7 @@ h2.tbh svg{color:#E5484D}
   }
   /* Write everything the answers set up. Each step is a normal settings write, so the app updates as they land. */
   function suApply(a){
-    var cs=S.db.collection('settings'), t=todayISO(), from=(a.from&&a.from>=S.settings.start+'-01')?a.from:t, old=!!S.mode, jobs=[];
+    var cs=S.db.collection('settings'), t=todayISO(), from=(a.from&&a.from>=S.settings.start+'-01')?a.from:t, old=suOld(), jobs=[];
     var cfrom=(old&&a.cardFrom&&suCardChanged(a))?a.cardFrom:t;
     if(!old) from=t;
     var hist=cardHist().slice(), o=S.su0||{};
@@ -7083,8 +7156,15 @@ h2.tbh svg{color:#E5484D}
         .catch(function(e){ fail(e); b.disabled=false; b.firstChild.textContent='Finish setup'; });
       return;
     }
+    if(k==='skip'){
+      var ver=a.ver==='full'?'full':'basic', md=ver==='basic'?'track':'full'; b.disabled=true;
+      setMode(md).then(function(){ S.mode=md; S.setup={a:{ver:ver},done:false,skip:true,ts:Date.now()}; return S.db.collection('settings').doc('setup').set(S.setup); })
+        .then(function(){ closeSetup(); applyMode(); showTab('today'); renderAll(); toast('You can finish setting up from Today at any time.'); })
+        .catch(function(e){ b.disabled=false; fail(e); });
+      return;
+    }
     if(k==='back'){ S.su={a:suPrefill(),view:'form'}; suRender(false); return; }
-    if(k==='done'){ closeSetup(); showTab('today'); toast('All set. Add your first job on Today.'); }
+    if(k==='done'){ closeSetup(); showTab('today'); suNag(); toast('All set. Add your first job on Today.'); }
   });
   function suField(el,evType){
     if(!S.su||!el.hasAttribute('data-sf')) return;
