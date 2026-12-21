@@ -37,10 +37,20 @@ async function open(profile, label) {
   return { ctx, page };
 }
 const ents = page => page.evaluate(() => (window.__S.entriesRaw || []).map(e => e.id + ':' + (e.amount || '') + (('_u' in e) ? ':HAS_U' : '')).sort());
-const waitLoaded = page => page.waitForFunction(() => window.__S && window.__S.loaded && window.__S.loaded.entries, null, { timeout: 30000 });
+// One device at a time (21 Dec 2026): switching between phone A and computer B means signing in again on the one being opened.
+let EM = '', PW = '';
+const useHere = async page => {
+  await page.waitForFunction(() => window.__S && window.__S.auth && (window.__S.uid || !document.getElementById('signin').hidden), null, { timeout: 30000 });
+  await page.waitForTimeout(3000);
+  if (await page.evaluate(() => !!window.__S.uid && !!window.__S.auth.currentUser)) return;
+  await page.fill('#si-email', EM); await page.fill('#si-pass', PW); await page.click('#si-go');
+  await page.waitForFunction(() => window.__S.uid && document.getElementById('signin').hidden, null, { timeout: 20000 });
+};
+const waitLoaded0 = page => page.waitForFunction(() => window.__S && window.__S.loaded && window.__S.loaded.entries, null, { timeout: 30000 });
+const waitLoaded = page => useHere(page).then(() => waitLoaded0(page));
 const settle = page => page.waitForTimeout(2500);
 (async () => {
-  const email = 'sync' + Date.now() + '@test.com', password = 'secret123';
+  const email = 'sync' + Date.now() + '@test.com', password = 'secret123'; EM = email; PW = password;
   const su = await post(`${EMU}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake`, { email, password, returnSecureToken: true });
   await post(`${EMU}/identitytoolkit.googleapis.com/v1/projects/${PRJ}/accounts:update`, { localId: su.localId, emailVerified: true }, { authorization: 'Bearer owner' });
   const A = require('os').tmpdir() + '/cb-sync-A', B = require('os').tmpdir() + '/cb-sync-B';
@@ -51,8 +61,6 @@ const settle = page => page.waitForTimeout(2500);
 
   // 1. Phone A, first time: reads everything once
   let { ctx, page } = await open(A, 'A1');
-  await page.waitForFunction(() => window.__S && window.__S.auth);
-  await page.evaluate(([e, p]) => window.__S.auth.signInWithEmailAndPassword(e, p), [email, password]);
   await waitLoaded(page); await settle(page);
   let q = await page.evaluate(() => window.__q.filter(x => x.col === 'entries'));
   ok(q.length && q.every(x => x.full), 'first open on phone A: full read of entries ' + JSON.stringify(q));
@@ -76,8 +84,6 @@ const settle = page => page.waitForTimeout(2500);
 
   // 3. Computer B: first time full; deletes j3, changes j4, adds j99, deletes the old unstamped one
   ({ ctx, page } = await open(B, 'B1'));
-  await page.waitForFunction(() => window.__S && window.__S.auth);
-  await page.evaluate(([e, p]) => window.__S.auth.signInWithEmailAndPassword(e, p), [email, password]);
   await waitLoaded(page); await settle(page);
   ok((await ents(page)).length === 51, 'computer B sees 51');
   await page.evaluate(() => Promise.all([window.__S.db.collection('entries').doc('j3').delete(), window.__S.db.collection('entries').doc('j4').set({ kind: 'fare', amount: 444, date: '2026-12-13' }),

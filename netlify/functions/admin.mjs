@@ -36,6 +36,7 @@ export function summarise(accounts, docs, phones, now) {
   const rows = accounts.map(a => {
     const uid = a.localId;
     const seen = docs[`users/${uid}/meta/seen`] || {};
+    const dev = docs[`users/${uid}/meta/device`] || {}; // one device at a time (Matt, 21 Dec 2026): the phone or computer signed in now
     const mode = (docs[`users/${uid}/settings/mode`] || {}).mode || '';
     const names = (docs[`users/${uid}/settings/drivers`] || {}).names;
     const added = docs[`adminAdded/${uid}`] || null;
@@ -53,7 +54,7 @@ export function summarise(accounts, docs, phones, now) {
       uid, verified: !!a.emailVerified, email: a.email || '', name: Array.isArray(names) && names.length ? names[0] : (a.displayName || ''),
       created: Number(a.createdAt) || 0, lastSignIn: a.lastRefreshAt ? Date.parse(a.lastRefreshAt) : Number(a.lastLoginAt) || 0,
       lastSeen, mode: mode === 'track' ? 'Lite' : mode === 'full' ? 'Pro' : 'Not set up yet',
-      phoneAlerts: phones[uid] || 0, device: seen.device || '', disabled: !!a.disabled, subscription: access + ' · ' + stLabel
+      phoneAlerts: phones[uid] || 0, device: seen.device || '', signedInOn: dev.id ? (dev.kind || 'a device') : '', signedInAt: Number(dev.at) || 0, disabled: !!a.disabled, subscription: access + ' · ' + stLabel
     };
   }).sort((x, y) => (y.lastSeen || y.lastSignIn) - (x.lastSeen || x.lastSignIn));
   const active = d => rows.filter(r => (r.lastSeen || r.lastSignIn) > t - d * day).length;
@@ -234,7 +235,7 @@ export default async (req) => {
   }
   try {
     const accounts = await listAccounts(sa);
-    const paths = accounts.flatMap(a => [`users/${a.localId}/meta/seen`, `users/${a.localId}/settings/mode`, `users/${a.localId}/settings/drivers`, `adminAdded/${a.localId}`, `billing/${a.localId}`]);
+    const paths = accounts.flatMap(a => [`users/${a.localId}/meta/seen`, `users/${a.localId}/meta/device`, `users/${a.localId}/settings/mode`, `users/${a.localId}/settings/drivers`, `adminAdded/${a.localId}`, `billing/${a.localId}`]);
     // The panel always opens (Matt, 6 Dec): the accounts come from Firebase sign-in, which is separate. If the database
     // won't give the extra details (last used, Lite/Pro, train alerts, added by admin), show the accounts anyway and say why.
     let docs = {}, phones = {}, warning = '';
