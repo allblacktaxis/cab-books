@@ -5367,8 +5367,8 @@ h2.tbh svg{color:#E5484D}
   /* Ranks and Toilets use the same London map as taxi-knowledge (Cloudflare, map-tiles-v4), Matt 7 Dec 2026.
      Cloudflare only answers the websites it has been told about, so if it does not answer here within
      6 seconds the maps fall back to the GB map above. Checked once per visit. */
-  /* Fares uses the fresh Great Britain map built for Cab Books (Cloudflare, gb-map-tiles-v1), same fallback (Matt, 7 Dec 2026). */
-  var PM_MAPURL='https://maptiles.allblacktaxi.co.uk/map-tiles-v4.pmtiles', FX_GBURL='https://maptiles.allblacktaxi.co.uk/gb-map-tiles-v1.pmtiles', pmTilesP={};
+  /* Fares uses the Great Britain map (Cloudflare, gb-map-tiles, one name for good since 23 Dec 2026), same fallback. */
+  var PM_MAPURL='https://maptiles.allblacktaxi.co.uk/map-tiles-v4.pmtiles', FX_GBURL='https://maptiles.allblacktaxi.co.uk/gb-map-tiles.pmtiles', pmTilesP={};
   /* Which map file to use (Matt, 16-17 Dec 2026). Straight from Cloudflare (6 s), then the GB map (3 s). If both fail,
      the message says why. Matt's iPhone got "Load failed" because the Cloudflare map storage only allowed the Range
      header and Safari sometimes adds Cache-Control/Pragma. Fixed on Cloudflare (CORS, 17 Dec 2026), so the
