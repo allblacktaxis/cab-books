@@ -4234,6 +4234,15 @@ h2.tbh svg{color:#E5484D}
       text:'Heathrow Express and Elizabeth line to Heathrow are running. No Great Western trains until Mon 4 Jan.',
       notes:'Heathrow Express and Elizabeth line to Heathrow are running again. No Great Western trains until Mon 4 Jan: they start and finish at Reading, with some going to Euston.'+src};
   }
+  /* Liverpool Street, Christmas 2026 (Matt, 24 Dec): the line through Forest Gate is shut 25 Dec to 3 Jan. The station
+     stays open for the Cambridge / Stansted Airport route, so Trains keeps its live count with this note under it. */
+  function lstClosure(iso){
+    if(iso<'2026-12-24'||iso>'2027-01-03') return null;
+    var rest=' The Cambridge route via Stansted Airport is not affected by the works.';
+    if(iso==='2026-12-24') return {text:'From tomorrow (25 Dec) until Sun 3 Jan: no Greater Anglia or Elizabeth line trains through Forest Gate.'+rest};
+    var t='No Greater Anglia or Elizabeth line trains through Forest Gate until Mon 4 Jan.'+rest;
+    return {title:'Liverpool Street: main line closed',text:t,notes:t+' Source: Network Rail (checked 24 Dec 2026).'};
+  }
   function dayNotices(iso){
     var w=dowOf(iso), L=[];
     var src='Household Division calendar (checked 25 Oct 2026)';
@@ -4247,6 +4256,7 @@ h2.tbh svg{color:#E5484D}
       '2026-12-31':{start:'14:00',end:'23:59',title:'New Year\u2019s Eve \u2013 central London',notes:'Vehicle access restricted from 14:00 until about 06:00 on 1 Jan (can start from 12:00 in the red and yellow areas). No passes for vehicles once closures are in place. Source: london.gov.uk'},
       '2027-01-01':{start:'00:00',end:'06:00',title:'New Year\u2019s Eve closures end \u2013 central London',notes:'Event areas due to reopen about 06:00. Some roads stay closed for the London Parade 2027 (date and route not yet confirmed here). Source: london.gov.uk'}
     };
+    var lc=lstClosure(iso); if(lc&&lc.title) L.unshift({start:'All day',title:lc.title,notes:lc.notes});
     var pc=padClosure(iso); if(pc&&pc.title) L.unshift({start:'All day',title:pc.title,notes:pc.notes});
     if(YD[iso]) L.unshift(YD[iso]);
     L=rmtNotices(iso).concat(L);
@@ -5687,7 +5697,7 @@ h2.tbh svg{color:#E5484D}
       var x=T.data&&T.data.stations&&T.data.stations[st[1]], n=x&&x.available?trCount(x):null;
       var cls=n==null?'':n===0?'':n<=3?'low':n<=9?'warn':'bad';
       var lbl=n==null?(FX_CFG&&!notSet&&!T.data&&!T.err?'Checking…':'–'):n===0?'No cancellations':n+' cancelled';
-      var pc=st[1]==='PAD'?padClosure(todayISO()):null;
+      var pc=st[1]==='PAD'?padClosure(todayISO()):st[1]==='LST'?lstClosure(todayISO()):null;
       if(pc&&pc.stage==='closed'){ n=null; cls='bad'; lbl='Closed'; } /* planned closure: no live count */
       var open=T.open===st[1]&&n>0;
       h+='<div class="tr-st"><a href="https://www.nationalrail.co.uk/live-trains/departures/'+st[2]+'/" target="_blank" rel="noopener noreferrer">'+esc(st[0])+'</a>'
