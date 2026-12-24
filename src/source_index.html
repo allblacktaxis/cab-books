@@ -4157,6 +4157,21 @@ h2.tbh svg{color:#E5484D}
     });
     return out;
   }
+  /* Paddington closed, Christmas 2026 (Matt, 24 Dec). Dates from Network Rail, checked 24 Dec 2026: no mainline trains
+     25 Dec to 3 Jan; Heathrow Express and Elizabeth line to Heathrow back 31 Dec; everything back Mon 4 Jan.
+     Used by Trains, Heathrow arrivals and the calendar's driver notices. Shows nothing outside these dates. */
+  function padClosure(iso){
+    if(iso<'2026-12-24'||iso>'2027-01-03') return null;
+    var src=' Source: Network Rail (checked 24 Dec 2026).';
+    if(iso==='2026-12-24') return {stage:'soon',text:'Closes to trains tomorrow (25 Dec) until Sun 3 Jan. No Heathrow Express or Elizabeth line to Heathrow until Thu 31 Dec.'};
+    if(iso<'2026-12-31') return {stage:'closed',title:'Paddington closed to trains',
+      text:'No mainline trains until Mon 4 Jan. No Heathrow Express or Elizabeth line to Heathrow until Thu 31 Dec.',
+      air:'No Heathrow Express or Elizabeth line between Heathrow and Paddington until Thu 31 Dec.',
+      notes:'No Heathrow Express or Elizabeth line to Heathrow until Thu 31 Dec. Great Western trains start and finish at Reading, with some going to Euston, until Mon 4 Jan.'+src};
+    return {stage:'part',title:'Paddington: Heathrow trains only',
+      text:'Heathrow Express and Elizabeth line to Heathrow are running. No Great Western trains until Mon 4 Jan.',
+      notes:'Heathrow Express and Elizabeth line to Heathrow are running again. No Great Western trains until Mon 4 Jan: they start and finish at Reading, with some going to Euston.'+src};
+  }
   function dayNotices(iso){
     var w=dowOf(iso), L=[];
     var src='Household Division calendar (checked 25 Oct 2026)';
@@ -4170,6 +4185,7 @@ h2.tbh svg{color:#E5484D}
       '2026-12-31':{start:'14:00',end:'23:59',title:'New Year\u2019s Eve \u2013 central London',notes:'Vehicle access restricted from 14:00 until about 06:00 on 1 Jan (can start from 12:00 in the red and yellow areas). No passes for vehicles once closures are in place. Source: london.gov.uk'},
       '2027-01-01':{start:'00:00',end:'06:00',title:'New Year\u2019s Eve closures end \u2013 central London',notes:'Event areas due to reopen about 06:00. Some roads stay closed for the London Parade 2027 (date and route not yet confirmed here). Source: london.gov.uk'}
     };
+    var pc=padClosure(iso); if(pc&&pc.title) L.unshift({start:'All day',title:pc.title,notes:pc.notes});
     if(YD[iso]) L.unshift(YD[iso]);
     L=rmtNotices(iso).concat(L);
     var have=dayEvents(iso); return L.filter(function(n){ var base=n.title.split(' \u2013 ')[0]; return !have.some(function(e){ return e.start===n.start && e.title===base; }); });
@@ -5609,9 +5625,12 @@ h2.tbh svg{color:#E5484D}
       var x=T.data&&T.data.stations&&T.data.stations[st[1]], n=x&&x.available?trCount(x):null;
       var cls=n==null?'':n===0?'':n<=3?'low':n<=9?'warn':'bad';
       var lbl=n==null?(FX_CFG&&!notSet&&!T.data&&!T.err?'Checking…':'–'):n===0?'No cancellations':n+' cancelled';
+      var pc=st[1]==='PAD'?padClosure(todayISO()):null;
+      if(pc&&pc.stage==='closed'){ n=null; cls='bad'; lbl='Closed'; } /* planned closure: no live count */
       var open=T.open===st[1]&&n>0;
       h+='<div class="tr-st"><a href="https://www.nationalrail.co.uk/live-trains/departures/'+st[2]+'/" target="_blank" rel="noopener noreferrer">'+esc(st[0])+'</a>'
         +'<button type="button" class="tr-n '+cls+'" data-trn="'+st[1]+'"'+(n>0?' aria-expanded="'+open+'"':' disabled')+'>'+lbl+(n>0?(open?' ▴':' ▾'):'')+'</button></div>';
+      if(pc) h+='<div class="warnbox" style="margin:0 0 10px">'+esc(pc.text)+'</div>';
       /* St Pancras Eurostar opens railwaytrains.uk's Eurostar page: it has arrivals, which our National Rail key doesn't (Matt, 12 Dec). */
       if(st[1]==='STP') h+='<div class="tr-st"><a href="https://railwaytrains.uk/eurostar/" target="_blank" rel="noopener noreferrer">St Pancras Eurostar</a><a class="tr-n" href="https://railwaytrains.uk/eurostar/" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Live times ↗</a></div>';
       if(open) h+='<div class="tr-list">'+trSvc(x).map(function(sv){ return '<div><b>'+esc(sv.time)+'</b> '+esc(sv.destination)+' <span class="note" style="margin:0">· '+esc(sv.operator)+'</span></div>'; }).join('')+'</div>';
@@ -6484,6 +6503,7 @@ h2.tbh svg{color:#E5484D}
   function renderFlights(el){
     var F=S.fl, ap=F.ap, d=F.data[ap], err=F.err[ap];
     var h='<div class="card">'+toolNav()+'<div class="seg" style="margin:12px 0 0" role="group" aria-label="Airport"><button type="button" data-flap="LCY" aria-pressed="'+(ap==='LCY')+'">City Airport</button><button type="button" data-flap="LHR" aria-pressed="'+(ap==='LHR')+'">Heathrow</button></div></div>';
+    var pc=ap==='LHR'?padClosure(todayISO()):null; if(pc&&pc.air) h+='<div class="card"><div class="warnbox" style="margin:0">'+esc(pc.air)+'</div></div>';
     if(!d&&!err){ h+='<div class="card empty">Loading arrivals…</div>'; el.innerHTML=h; bindFlights(el); fetchFlights(ap); return; }
     if(!d){
       var msg=err==='claude'?'<b>Works on the Cab Books website</b>Flight arrivals need the website’s own server to fetch live data, so they don’t show inside Claude.'
