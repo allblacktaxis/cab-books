@@ -4,6 +4,7 @@ Read this at the start. Tick off (`[x]`) what you finish, and add anything new M
 Before adding an item, check the code and git log so nothing already done is listed.
 
 ## To check on the live app
+- [ ] Days worked (26 Dec): only a real job makes a working day. A Sunday with just FreeNow airport fees (or cancellation fees, credits, Gett extras, ComCab adjustments, Curb payout fees) no longer counts as a day or a job; the money still counts.
 - [ ] Reports → Average takings per day (26 Dec), under Days worked: takings divided by days worked. Replaced "Weeks by days worked", which Matt didn't want.
 - [ ] Liverpool Street (Matt, 24 Dec): Tools → Trains shows a warning under it (live count kept) and Calendar has a driver notice each day 25 Dec–3 Jan: no trains through Forest Gate. Clears by itself on 4 Jan (`lstClosure`).
 - [ ] Paddington closed (Matt, 24 Dec): Tools → Trains shows Paddington "Closed" 25–30 Dec, then the live count with "no Great Western trains" 31 Dec–3 Jan; Heathrow arrivals says no Heathrow Express or Elizabeth line 25–30 Dec; Calendar → driver notices on each day 25 Dec–3 Jan. All clears by itself on 4 Jan (`padClosure`).

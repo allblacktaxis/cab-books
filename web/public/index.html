@@ -2155,7 +2155,7 @@ h2.tbh svg{color:#E5484D}
     if(S.lg.kind==='fare'){
       Object.keys(S.hist).forEach(function(id){ var d=S.hist[id]; (d.jobs||[]).forEach(function(j,i){ var nt=String(j.n||'').replace(/(\s*-\s*)+$/,'').replace(/^\s*£?[\d.,]+\s*$/,'').trim(); R.push({src:'hist',id:id+':'+i,date:j.d,tm:j.tm||'',prov:provName(j.p),pay:j.pay||'',fare:+j.f||0,tip:+j.t||0,fee:+j.x||0,ref:j.r||'',note:nt,st:j.s||j.st||j.status||'',jobs:j.jobs||1}); }); });
       S.entriesAll.forEach(function(e){ if(e.kind!=='fare') return; var sv=CL.stat[e.id];
-        R.push({src:'app',e:e,id:e.id,date:e.date,tm:e.time||'',prov:provName(e.provider||'Job'),pay:e.pay||'',fare:eAmt(e),tip:+e.tips||0,fee:lineFee(e),ref:e.bill?('Receipt '+e.bill):(e.ref||''),note:e.note||'',status:sv,jobs:(e.bonus||e.tipOnly||e.adj)?0:1,replaced:sv==='covered'||!!e.demo}); });
+        R.push({src:'app',e:e,id:e.id,date:e.date,tm:e.time||'',prov:provName(e.provider||'Job'),pay:e.pay||'',fare:eAmt(e),tip:+e.tips||0,fee:lineFee(e),ref:e.bill?('Receipt '+e.bill):(e.ref||''),note:e.note||'',status:sv,jobs:notJob(e)?0:1,replaced:sv==='covered'||!!e.demo}); });
     } else {
       var PO=ccPaidOff(S.entriesAll);
       S.entriesAll.forEach(function(e){ if(e.kind!=='expense') return; var sup=e.src!=='import'&&!e.cash&&expSuperseded(e,EIL,false);
@@ -2295,13 +2295,13 @@ h2.tbh svg{color:#E5484D}
     var head='<div class="card"><div class="cardhead"><h2>Insights</h2>'+(R.length?'<button class="btn ghost small" type="button" id="lg-csv">Download</button>':'')+'</div>';
     if(!R.length) return head+'<div class="empty" style="padding:14px 0">Nothing matches these filters.</div></div>';
     var J=0,F=0,T=0,X=0; R.forEach(function(r){ J+=r.jobs; F+=r.fare; T+=r.tip; X+=r.fee; });
-    var dates={}; R.forEach(function(r){ dates[r.date]=1; }); var nd=Object.keys(dates).length;
+    var dates={}; R.forEach(function(r){ if(r.jobs>0) dates[r.date]=1; }); var nd=Object.keys(dates).length;
     var h=head+'<p class="help" style="margin:0 0 10px">Worked out from the jobs the filters above show'+(lgActive()||S.lg.q||S.lg.prov||S.lg.m?'':' (all jobs)')+'.</p>'
       +'<div class="sgrid3"><div class="s3"><div class="l">Jobs</div><div class="n num">'+J.toLocaleString('en-GB')+'</div></div><div class="s3"><div class="l">Fares</div><div class="n num">'+gbp0.format(F)+'</div></div><div class="s3 hi"><div class="l">Average fare</div><div class="n num">'+gbp2.format(J?F/J:0)+'</div></div></div>'
       +'<div class="sgrid3" style="margin-top:8px"><div class="s3"><div class="l">Days worked</div><div class="n num">'+nd+'</div></div><div class="s3"><div class="l">A day worked</div><div class="n num">'+gbp0.format(nd?F/nd:0)+'</div></div><div class="s3"><div class="l">Tips</div><div class="n num">'+gbp0.format(T)+' <small style="font-size:12px;color:var(--muted)">'+(F>0?(T/F*100).toFixed(1):'0')+'%</small></div></div></div></div>';
     // busiest days of the week
     var D=DOWN.map(function(){ return {j:0,f:0,t:0,d:{}}; });
-    R.forEach(function(r){ var i=(dowOf(r.date)+6)%7, x=D[i]; x.j+=r.jobs; x.f+=r.fare; x.t+=r.tip; x.d[r.date]=1; });
+    R.forEach(function(r){ var i=(dowOf(r.date)+6)%7, x=D[i]; x.j+=r.jobs; x.f+=r.fare; x.t+=r.tip; if(r.jobs>0) x.d[r.date]=1; });
     var dmax=Math.max.apply(null,D.map(function(x){ var n=Object.keys(x.d).length; return n?x.f/n:0; }));
     h+='<div class="card"><h2>Busiest days</h2><p class="help" style="margin:0 0 4px">Average fares on each day of the week you worked.</p>';
     D.forEach(function(x,i){ var n=Object.keys(x.d).length; h+=barRow(esc(DOWN[i]),n?x.f/n:0,dmax,n?gbp0.format(x.f/n):'–',n?plural(n,'day')+' · '+plural(x.j,'job')+' · '+gbp2.format(x.j?x.f/x.j:0)+' a job':'Not worked'); });
@@ -2312,11 +2312,11 @@ h2.tbh svg{color:#E5484D}
     if(nt<10) h+='<p class="note" style="margin:0">Not enough jobs with a time yet. Times come from provider statements; jobs you add yourself don’t have one.</p>';
     else { var hk=Object.keys(H).map(Number).sort(function(a,b){return a-b}), hmax=Math.max.apply(null,hk.map(function(k){return H[k].f}));
       h+='<p class="help" style="margin:0 0 4px">Fares started in each hour. Based on '+nt+' of '+J+' jobs that have a time.</p>';
-      hk.forEach(function(k){ var x=H[k]; h+=barRow(pad(k)+':00–'+pad((k+1)%24)+':00',x.f,hmax,gbp0.format(x.f),x.j+' job'+(x.j===1?'':'s')+' · '+gbp2.format(x.f/x.j)+' a job'); }); }
+      hk.forEach(function(k){ var x=H[k]; h+=barRow(pad(k)+':00–'+pad((k+1)%24)+':00',x.f,hmax,gbp0.format(x.f),x.j+' job'+(x.j===1?'':'s')+' · '+gbp2.format(x.j?x.f/x.j:0)+' a job'); }); }
     h+='</div>';
     // average fare by provider
     var P={}; R.forEach(function(r){ var x=P[r.prov]||(P[r.prov]={j:0,f:0,t:0,x:0}); x.j+=r.jobs; x.f+=r.fare; x.t+=r.tip; x.x+=r.fee; });
-    var pk=Object.keys(P).sort(function(a,b){ return (P[b].f/P[b].j)-(P[a].f/P[a].j); }), pmax=Math.max.apply(null,pk.map(function(k){return P[k].f/P[k].j}));
+    var pk=Object.keys(P).filter(function(k){ return P[k].j>0; }).sort(function(a,b){ return (P[b].f/P[b].j)-(P[a].f/P[a].j); }), pmax=Math.max.apply(null,pk.map(function(k){return P[k].f/P[k].j}));
     h+='<div class="card"><h2>Average fare by provider</h2>';
     pk.forEach(function(k){ var x=P[k]; h+=barRow(ptag(k),x.f/x.j,pmax,gbp2.format(x.f/x.j),x.j+' job'+(x.j===1?'':'s')+' · '+gbp0.format(x.f)+(x.t>0.5?' · tips '+(x.t/x.f*100).toFixed(1)+'%':'')+(x.x>0.5?' · fees '+(x.x/x.f*100).toFixed(1)+'%':'')); });
     h+='</div>';
@@ -2481,7 +2481,7 @@ h2.tbh svg{color:#E5484D}
     var C=compute(S.entries), EI=expImpMap(), A={turn:0,tips:0,fees:0,exp:{},expTotal:0,expEst:0,expRule:0,expCash:0,jobs:0,prov:{},indic:0,loaded:0};
     function bp(name){var k=pkey(name)||String(name||'Other'); if(!A.prov[k]) A.prov[k]={label:PROV[k]||String(name||'Other'),jobs:0,turn:0,hist:0,fees:0,tips:0,bon:0,bonus:{},pay:{}}; return A.prov[k]}
     /* Uber Quest / Promotion / Referral (e.bonus) is income but not a fare, and a tip-only line is not a job (Matt, 10 Nov 2026) */
-    function isJob(e){ return !e.bonus&&!e.tipOnly&&!e.adj; }
+    function isJob(e){ return !notJob(e); }
     function bbon(b,e){ if(e.bonus){ b.bon+=eAmt(e); b.bonus[e.bonus]=(b.bonus[e.bonus]||0)+eAmt(e); } }
     function bpay(b,e){ var q=e.pay||'Other'; if(!b.pay[q]) b.pay[q]={jobs:0,turn:0,fees:0,tips:0}; var x=b.pay[q]; if(isJob(e)) x.jobs++; x.turn+=eAmt(e); x.fees+=lineFee(e); x.tips+=+e.tips||0; }
     function addExp(c,v){c=c||'Other'; A.exp[c]=(A.exp[c]||0)+v}
@@ -3074,7 +3074,7 @@ h2.tbh svg{color:#E5484D}
     jb.hidden=false;
     var D=dayData(S.day), taken=D.gross+D.tips, after=taken-D.fees, afterExp=after-D.expTotal, rate=taxRate(), tax=afterExp>0?afterExp*rate:0;
     var take=afterExp-tax;
-    var hl=$('d-head'); if(hl){ hl.innerHTML=D.rows.length?'<b>'+D.rows.length+' job'+(D.rows.length===1?'':'s')+'</b> · <span class="num">'+gbp0.format(taken)+'</span> taken · <span class="num">'+gbp0.format(after)+'</span> after fees':'No jobs yet '+(S.day===todayISO()?'today':'this day'); }
+    var hl=$('d-head'); if(hl){ var hj=D.rows.filter(function(x){return !notJob(x.e)}).length; hl.innerHTML=D.rows.length?'<b>'+(hj?plural(hj,'job'):'No jobs')+'</b> · <span class="num">'+gbp0.format(taken)+'</span> taken · <span class="num">'+gbp0.format(after)+'</span> after fees':'No jobs yet '+(S.day===todayISO()?'today':'this day'); }
     var tb=$('d-today'); if(tb){ var onT=(S.day===todayISO()); tb.hidden=onT; tb.parentNode.style.gridTemplateColumns=onT?'1fr':''; }
     var h='<h2 class="sech">'+(S.day===todayISO()?'Today\u2019s summary':'Summary for this day')+'</h2><div class="sgrid3">'
       +'<div class="s3"><div class="l">Taken</div><div class="n num">'+gbp2.format(taken)+'</div></div>'
@@ -3623,16 +3623,21 @@ h2.tbh svg{color:#E5484D}
   function rulePaused(r,d){ return (r.pauses||[]).some(function(p){ return p&&p.from&&d>=p.from&&(!p.to||d<=p.to); }); }
   function ruleLive(r,t){ t=t||todayISO(); return !!r&&r.active!==false&&!(r.end&&r.end<t); }
   /* ---------- Days worked and home charging (Matt, 10 Nov 2026) ----------
-     A working day is a date with at least one real job (typed in, or from a statement), not practice and not a
+     A working day is a date with at least one real job (typed in, or from a statement; see notJob), not practice and not a
      bank estimate (those are payment dates). Jobs before 5am count towards the day before, so a night shift is one day.
      Drivers with a charger at home set what a night's charge costs (Settings → Home charging); each working day from
      their start date then adds that much as an Electric charging expense. Workbook months have no daily jobs, so
      nothing is added there. Settings: settings/charging {perDay, from}. */
   S.charge=null; var WD_CACHE={ref:null,set:null};
   function workDay(e){ var d=e.date; if(!d) return ''; var t=String(e.time||''); if(/^\d{1,2}:\d{2}/.test(t)&&+t.split(':')[0]<5) d=dayAdd(d,-1); return d; }
+  /* A real job makes a working day; other payments don't (Matt, 26 Dec 2026). Statement totals that aren't one job (FreeNow
+     airport fees, cancellation fees, credits and other pay, Gett extra payments, ComCab adjustments, Curb payout fees) are dated
+     the last day the statement covers, often a Sunday. Recognised by their id, so statements already imported are right too. */
+  function lumpPay(e){ return /^(fncr|fncf|fnap|fnot|gtx|ccadj|cbpf)-/.test(String(e.id||''))||e.stmt==='curb-payout-fees'; }
+  function notJob(e){ return !!(e.bonus||e.tipOnly||e.adj||lumpPay(e)||(e.src==='import'&&/cancellation (fee|charge)/i.test(e.note||''))); }
   function workedDays(){
     if(WD_CACHE.ref===S.entries&&WD_CACHE.set) return WD_CACHE.set;
-    var set={}; (S.entries||[]).forEach(function(e){ if(e.kind!=='fare'||e.demo||e.est||e.bonus||e.tipOnly||e.adj) return; var d=workDay(e); if(d) set[d]=1; });
+    var set={}; (S.entries||[]).forEach(function(e){ if(e.kind!=='fare'||e.demo||e.est||notJob(e)) return; var d=workDay(e); if(d) set[d]=1; });
     WD_CACHE={ref:S.entries,set:set}; return set;
   }
   function workedIn(from,to){ var set=workedDays(); return Object.keys(set).filter(function(d){ return d>=from&&d<=to; }).sort(); }
@@ -3652,7 +3657,7 @@ h2.tbh svg{color:#E5484D}
     var w=workedIn(from,to).length, span=Math.round((Date.parse(to)-Date.parse(from))/864e5)+1, off=Math.max(0,span-w);
     var h='<div class="card" id="days-card"><h2>Days worked</h2><div class="sgrid3"><div class="s3 hi"><div class="l">Days worked</div><div class="n num">'+w+'</div></div><div class="s3"><div class="l">Days off</div><div class="n num">'+off+'</div></div><div class="s3"><div class="l">Days counted</div><div class="n num">'+span+'</div></div></div>';
     if(chargeOn()){ var cf=from>S.charge.from?from:S.charge.from, cd=cf<=to?workedIn(cf,to).filter(function(d){return chargeAt(d)>0}):[], ct=cd.reduce(function(x,d){return x+chargeAt(d)},0); h+='<div class="kv"><span class="k">Home charging</span><span class="v">'+cd.length+' days = <b>'+gbp2.format(ct)+'</b></span></div>'; }
-    h+='<p class="note">A working day is a day with at least one job (typed in or from a statement). Jobs before 5am count towards the day before.'+(P.from<first?' Counted from '+esc(dlabel(first))+', the first day with job-by-job records.':'')+(to<P.to?' Up to today.':'')+(chargeOn()?' Home charging is in your expenses as Electric charging.':' Charge your car at home? Set a night’s cost in Settings → Changes to your setup → Your cab and regular expenses.')+'</p></div>';
+    h+='<p class="note">A working day is a day with at least one real job (typed in or from a statement). Tips, bonuses, airport fees and other payments on their own don’t count. Jobs before 5am count towards the day before.'+(P.from<first?' Counted from '+esc(dlabel(first))+', the first day with job-by-job records.':'')+(to<P.to?' Up to today.':'')+(chargeOn()?' Home charging is in your expenses as Electric charging.':' Charge your car at home? Set a night’s cost in Settings → Changes to your setup → Your cab and regular expenses.')+'</p></div>';
     return h;
   }
   /* Average takings per day worked (Matt, 26 Dec 2026): money from job-by-job records divided by Days worked, over the same
@@ -4395,7 +4400,7 @@ h2.tbh svg{color:#E5484D}
     else { S.shifts.push({s:now,e:null}); shSave('New shift started at '+shClock(now)); }
   }
   /* Takings for a work day: fares + extras + tips. net=true takes off commission and card fees – the £ an hour line on Today uses that (Matt + Marcin, 7 Dec). */
-  function shTaken(iso,net){ var C=compute(S.entries), g=0; (S.entries||[]).forEach(function(e){ if(workDay(e)!==iso||e.est||e.bonus||e.adj) return; if(e.kind==='tip') g+=+e.amount||0; else if(e.kind==='fare'&&!C.byImp[e.id]) g+=eAmt(e)+(+e.tips||0)-(net?lineFee(e):0); }); return g; }
+  function shTaken(iso,net){ var C=compute(S.entries), g=0; (S.entries||[]).forEach(function(e){ if(workDay(e)!==iso||e.est||e.bonus||e.adj||lumpPay(e)) return; if(e.kind==='tip') g+=+e.amount||0; else if(e.kind==='fare'&&!C.byImp[e.id]) g+=eAmt(e)+(+e.tips||0)-(net?lineFee(e):0); }); return g; }
   function shBox(){
     if(!S.db||!S.loaded||!S.loaded.settings) return '';
     var now=Date.now(), t=todayISO(), x=shOpen(), d=S.day, onT=(d===t)||(x&&shDay(x.s)===d);
@@ -4460,7 +4465,7 @@ h2.tbh svg{color:#E5484D}
     if(!n) return null;
     var C=compute(S.entries), EI=expImpMap();
     (S.entries||[]).forEach(function(e){
-      if(e.est||e.bonus||e.adj) return;
+      if(e.est||e.bonus||e.adj||lumpPay(e)) return;
       if(e.kind==='expense'){ var De=days[e.date]; if(De&&!expSuperseded(e,EI,false)) De.x+=+e.amount||0; return; }
       if(e.kind!=='fare'&&e.kind!=='tip') return;
       var D=days[workDay(e)]; if(!D) return;
@@ -4619,8 +4624,8 @@ h2.tbh svg{color:#E5484D}
     if(S.loaded&&S.loaded.entries){ var CC=compute(S.entries); S.entries.forEach(function(e){ if(e.kind!=='fare'||!e.date||e.date.slice(0,7)!==key||e.superseded||CC.byImp[e.id]) return;
       var ok=(e.src==='import'&&!e.est)||(e.src!=='import'&&CC.stat[e.id]==='covered'), r=rs[e.date]||(rs[e.date]={r:0,m:0}); if(ok) r.r++; else r.m++; }); }
     function rsCls(d){ var r=rs[d]; if(!r) return ''; return r.m===0?'rec':(r.r===0?'man':'part'); }
-    if(S.loaded&&S.loaded.entries){ Object.keys(jobs).forEach(function(d){ var D=dayData(d); if(D.rows.length){ amt[d]=D.gross; mJobs+=D.rows.length; mGross+=D.gross; } }); }
-    var cs=$('c-sum'); if(cs) cs.innerHTML=mJobs?'<b>'+MN[m]+'</b> \u00b7 '+mJobs+' job'+(mJobs===1?'':'s')+' \u00b7 <span class="num">'+gbp0.format(mGross)+'</span> taken':'No jobs recorded in '+MN[m]+' '+y+'.';
+    if(S.loaded&&S.loaded.entries){ Object.keys(jobs).forEach(function(d){ var D=dayData(d); if(D.rows.length){ amt[d]=D.gross; mJobs+=D.rows.filter(function(x){return !notJob(x.e)}).length; mGross+=D.gross; } }); }
+    var cs=$('c-sum'); if(cs) cs.innerHTML=(mJobs||mGross>0)?'<b>'+MN[m]+'</b> \u00b7 '+mJobs+' job'+(mJobs===1?'':'s')+' \u00b7 <span class="num">'+gbp0.format(mGross)+'</span> taken':'No jobs recorded in '+MN[m]+' '+y+'.';
     var WP=workPlan(), pb=$('c-plan'); if(pb){ pb.setAttribute('aria-pressed',String(S.wkPlan)); pb.textContent=S.wkPlan?'Done planning':'Plan work days'; pb.className='btn small'+(S.wkPlan?'':' ghost'); }
     var ps=$('c-plansum'); if(ps) ps.textContent=(S.wkPlan?'Tap the days you\u2019ll work. Tap again to clear. ':'')+wkPlanSum(WP,key);
     $('c-grid').classList.toggle('planning',S.wkPlan);
