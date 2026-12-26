@@ -4,7 +4,7 @@ Read this at the start. Tick off (`[x]`) what you finish, and add anything new M
 Before adding an item, check the code and git log so nothing already done is listed.
 
 ## To check on the live app
-- [ ] Reports → Weeks by days worked (26 Dec), under Days worked: finished Monday-to-Sunday weeks with no days, 1 day … 7 days worked.
+- [ ] Reports → Average takings per day (26 Dec), under Days worked: takings divided by days worked. Replaced "Weeks by days worked", which Matt didn't want.
 - [ ] Liverpool Street (Matt, 24 Dec): Tools → Trains shows a warning under it (live count kept) and Calendar has a driver notice each day 25 Dec–3 Jan: no trains through Forest Gate. Clears by itself on 4 Jan (`lstClosure`).
 - [ ] Paddington closed (Matt, 24 Dec): Tools → Trains shows Paddington "Closed" 25–30 Dec, then the live count with "no Great Western trains" 31 Dec–3 Jan; Heathrow arrivals says no Heathrow Express or Elizabeth line 25–30 Dec; Calendar → driver notices on each day 25 Dec–3 Jan. All clears by itself on 4 Jan (`padClosure`).
 - [ ] One device at a time (Matt, 21 Dec; admins too): sign in on the iPhone, then on the Mac. Within a few seconds the iPhone shows the sign-in screen with "You were signed out because your account was signed in on another device". Anything saved on the iPhone just before still arrives. Admin card → a driver shows "Signed in on iPhone since …". Phone alerts move with the sign-in: the old phone's alerts stop; signing back in on a phone that had them puts them back. Phones already signed in when this went live: the first one opened keeps the account, the others are signed out when opened. Note: demo or Apple-review accounts used by two people at once will keep signing each other out.

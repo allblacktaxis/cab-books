@@ -2767,7 +2767,7 @@ h2.tbh svg{color:#E5484D}
       if(!P.monthly) h+='<div class="kv"><span class="k">Jobs</span><span class="v">'+A.jobs+'</span></div>';
       if(A.indic>0) h+='<div class="kv"><span class="k">Not yet confirmed by statements</span><span class="v">'+gbp2.format(A.indic)+'</span></div>';
       h+='<p class="note">'+(vat?'Profit = turnover + tips − commission and fees − expenses.':'Profit = taken (including tips) − commission and fees − expenses.')+'</p></div>';
-      h+=daysCard(P)+weeksCard(P)+hoursCard(P);
+      h+=daysCard(P)+avgDayCard(P)+hoursCard(P);
       if(P.monthly && P.keys.length>1) h+=repBars(P)+profitBars(P);
       var pk=Object.keys(A.prov).filter(function(k){return A.prov[k].turn||A.prov[k].jobs}).sort(function(a,b){return A.prov[b].turn-A.prov[a].turn});
       var tot=pk.reduce(function(s,k){return s+A.prov[k].turn},0)||1;
@@ -3655,27 +3655,28 @@ h2.tbh svg{color:#E5484D}
     h+='<p class="note">A working day is a day with at least one job (typed in or from a statement). Jobs before 5am count towards the day before.'+(P.from<first?' Counted from '+esc(dlabel(first))+', the first day with job-by-job records.':'')+(to<P.to?' Up to today.':'')+(chargeOn()?' Home charging is in your expenses as Electric charging.':' Charge your car at home? Set a night’s cost in Settings → Changes to your setup → Your cab and regular expenses.')+'</p></div>';
     return h;
   }
-  /* Weeks by days worked (Matt, 26 Dec 2026): how many Monday-to-Sunday weeks had 0, 1, 2 … 7 working days, on the same
-     days as Days worked. A week belongs to the period its Thursday is in (where most of its days are), so it is counted
-     once. The unfinished week and weeks before the first job are left out. */
-  function weekSpread(from,to){
-    var set=workedDays(), first=Object.keys(set).sort()[0], t=todayISO(), n=[0,0,0,0,0,0,0,0], tot=0; if(!first) return null;
-    for(var m=mondayOf(from>first?from:first);m<=to&&dayAdd(m,6)<t;m=dayAdd(m,7)){
-      var th=dayAdd(m,3); if(th<from||th>to) continue;
-      var c=0; for(var i=0;i<7;i++) if(set[dayAdd(m,i)]) c++;
-      n[c]++; tot++;
-    }
-    return {n:n,total:tot};
+  /* Average takings per day worked (Matt, 26 Dec 2026): money from job-by-job records divided by Days worked, over the same
+     days. Months held only as a total (earlier takings, workbook months) have no days to divide by, so they are left out;
+     so are bank estimates, which sit on payment dates. Follows the Gross / VAT switch at the top of the report. */
+  function dayTakings(from,to){
+    var C=compute(S.entries), turn=0, tips=0;
+    (S.entries||[]).forEach(function(e){
+      if(e.est||e.demo||(e.kind!=='fare'&&e.kind!=='tip')) return;
+      var d=workDay(e); if(!d||d<from||d>to) return;
+      if(e.kind==='tip'){ tips+=+e.amount||0; return; }
+      if(C.byImp[e.id]||(e.src==='import'&&C.stat[e.id]==='covered')) return;
+      turn+=eAmt(e); tips+=+e.tips||0;
+    });
+    return {turn:turn,tips:tips};
   }
-  function weeksCard(P){
-    if(dayAdd(P.from,7)>P.to) return ''; /* a single week or less */
-    var W=weekSpread(P.from,P.to); if(!W||(!W.total&&P.to<todayISO())) return '';
-    var h='<div class="card" id="weeks-card"><h2>Weeks by days worked</h2>';
-    if(!W.total) return h+'<p class="note">No finished weeks in this period yet. The current week is added once it ends on Sunday.</p></div>';
-    var mx=Math.max.apply(null,W.n);
-    W.n.forEach(function(v,i){ h+=barRow(i?plural(i,'day'):'No days',v,mx,plural(v,'week')); });
-    return h+'<div class="kv"><span class="k"><b>Total weeks</b></span><span class="v">'+W.total+'</span></div>'
-      +'<p class="note">Finished weeks, Monday to Sunday, from your first recorded job. A week that crosses two periods is counted once, in the one with most of its days, so these days may not add up exactly to Days worked above.</p></div>';
+  function avgDayCard(P){
+    var t=todayISO(), to=P.to<t?P.to:t, first=Object.keys(workedDays()).sort()[0]; if(!first||P.from===P.to) return '';
+    var from=P.from>first?P.from:first; if(from>to) return '';
+    var n=workedIn(from,to).length; if(!n) return '';
+    var vat=!!S.rpVat, T=dayTakings(from,to), sum=vat?T.turn:T.turn+T.tips;
+    return '<div class="card" id="avgday-card"><h2>Average takings per day</h2><div class="num" style="font-size:32px;font-weight:800;line-height:1.2;letter-spacing:-.02em">'+gbp2.format(sum/n)+'</div>'
+      +'<div class="label">'+gbp2.format(sum)+' over '+plural(n,'day')+' worked</div>'
+      +'<p class="note">'+(vat?'Without tips':'Including tips')+', before fees and expenses. Days off are not counted.'+(P.from<first?' Counted from '+esc(dlabel(first))+', the first day with job-by-job records.':'')+'</p></div>';
   }
   function virtualExp(from,to,ignoreCov){
     var out=[];
