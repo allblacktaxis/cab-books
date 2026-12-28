@@ -4,6 +4,7 @@ Read this at the start. Tick off (`[x]`) what you finish, and add anything new M
 Before adding an item, check the code and git log so nothing already done is listed.
 
 ## To check on the live app
+- [ ] Shell fuel invoices (Matt, 28 Dec): Import → Taxi app statements takes the PDF from the Shell Fleet app. Each fill becomes a Petrol cost on its own day; the one payment Shell takes from the bank isn't counted again. Check on the first bank statement with a Shell payment that the bank names it with "SHELL" (the match needs the name, the exact total, and a date within 3 days before to 10 days after the due date).
 - [ ] Days worked (26 Dec): only a real job makes a working day. A Sunday with just FreeNow airport fees (or cancellation fees, credits, Gett extras, ComCab adjustments, Curb payout fees) no longer counts as a day or a job; the money still counts.
 - [ ] Reports → Average takings per day (26 Dec), under Days worked: takings divided by days worked. Replaced "Weeks by days worked", which Matt didn't want.
 - [ ] Liverpool Street (Matt, 24 Dec): Tools → Trains shows a warning under it (live count kept) and Calendar has a driver notice each day 25 Dec–3 Jan: no trains through Forest Gate. Clears by itself on 4 Jan (`lstClosure`).

@@ -1208,8 +1208,8 @@ h2.tbh svg{color:#E5484D}
       <div id="ts-list"></div>
     </div>
     <div class="card" id="st-card">
-      <h2>Taxi app statements and Heathrow drop-offs</h2><p class="help" style="margin:-4px 0 8px"><b id="st-apps">FreeNow, Gett, Uber, Curb, ComCab, Taxiworld and Heathrow drop-offs.</b> Their files go here, not in the bank box further down. <a href="/help.html#statements" target="_blank" rel="noopener">How to get each app's statements</a></p><details style="margin:-2px 0 10px"><summary style="cursor:pointer" class="note">Heathrow drop-offs paid by AutoPay from another card? Where to get the file</summary><p class="note" style="margin:6px 0 0">Go to <a href="https://www.heathrow.com/dropoff" target="_blank" rel="noopener noreferrer">heathrow.com/dropoff</a> → <b>Sign in</b> (personal or business account) → your trip / payment history → download it as CSV or Excel. Then choose that file here: each paid drop-off is added as a Parking / drop-off cost. Skip this if your drop-offs come out of the bank account you import.</p></details>
-      <p class="help">Choose one or more statements: FreeNow's weekly PDFs, Gett's daily or weekly PDFs, Curb's reports (PDF, Excel or CSV), ComCab's driver statement and pay sheet, Uber's weekly statements (as many weeks as you like) or your Uber earnings CSV, your Heathrow drop-off account download (CSV or Excel), or Taxiworld's payment PDF. You can pick several at once. Cab Books works out which is which, checks the totals add up, and adds each job once. Reading the same statement again is safe.</p>
+      <h2>Taxi app statements and Heathrow drop-offs</h2><p class="help" style="margin:-4px 0 8px"><b id="st-apps">FreeNow, Gett, Uber, Curb, ComCab, Taxiworld, Shell fuel invoices and Heathrow drop-offs.</b> Their files go here, not in the bank box further down. <a href="/help.html#statements" target="_blank" rel="noopener">How to get each app's statements</a></p><details style="margin:-2px 0 10px"><summary style="cursor:pointer" class="note">Heathrow drop-offs paid by AutoPay from another card? Where to get the file</summary><p class="note" style="margin:6px 0 0">Go to <a href="https://www.heathrow.com/dropoff" target="_blank" rel="noopener noreferrer">heathrow.com/dropoff</a> → <b>Sign in</b> (personal or business account) → your trip / payment history → download it as CSV or Excel. Then choose that file here: each paid drop-off is added as a Parking / drop-off cost. Skip this if your drop-offs come out of the bank account you import.</p></details>
+      <p class="help">Choose one or more statements: FreeNow's weekly PDFs, Gett's daily or weekly PDFs, Curb's reports (PDF, Excel or CSV), ComCab's driver statement and pay sheet, Uber's weekly statements (as many weeks as you like) or your Uber earnings CSV, your Heathrow drop-off account download (CSV or Excel), Taxiworld's payment PDF, or your Shell fuel invoice (PDF from the Shell Fleet app). You can pick several at once. Cab Books works out which is which, checks the totals add up, and adds each job once. Reading the same statement again is safe.</p>
       <div class="field"><label for="st-file">Choose your files (PDF, Excel or CSV)</label><input type="file" id="st-file" multiple></div>
       <div class="field" style="margin-bottom:0"><label>When FreeNow or Gett say “cash”, the customer paid</label>
         <div class="seg" role="group" aria-label="Cash jobs were paid"><button type="button" data-stvia="card" aria-pressed="true">By card in my cab</button><button type="button" data-stvia="cash" aria-pressed="false">In real cash</button></div></div>
@@ -1222,7 +1222,7 @@ h2.tbh svg{color:#E5484D}
       <p class="help" id="bk-help">Brings in what the taxi apps paid you and the money going out. Payments from FreeNow, Gett, Uber, Curb, ComCab, Taxiworld, Helix Pay and HIPS are recognised, with the commission added back to estimate your fares. Payees are sorted into categories, and anything unknown is left out as personal until you say otherwise. Bank figures replace the expenses you typed, up to the statement's last date.</p>
       <div id="bk-status" class="help" style="margin:-4px 0 10px"></div>
       <div id="bk-done" class="preview" style="border-left:4px solid var(--ok)" hidden></div>
-      <div class="field"><label for="bk-file">Choose your bank statement file (CSV or Excel)</label><p class="help" style="margin:2px 0 6px">FreeNow, Gett, Uber and Heathrow drop-off files go in <b>Taxi app statements and Heathrow drop-offs</b> at the top of this page.</p><input type="file" id="bk-file"></div>
+      <div class="field"><label for="bk-file">Choose your bank statement file (CSV or Excel)</label><p class="help" style="margin:2px 0 6px">FreeNow, Gett, Uber, Shell fuel invoice and Heathrow drop-off files go in <b>Taxi app statements and Heathrow drop-offs</b> at the top of this page.</p><input type="file" id="bk-file"></div>
       <div class="field"><label for="bk-text">…or paste the rows (with the header line)</label><textarea id="bk-text" spellcheck="false" placeholder="Date,Description,Paid out,Paid in"></textarea></div>
       <button class="btn ghost" id="bk-read" type="button">Read it</button>
     </div>
@@ -2158,7 +2158,7 @@ h2.tbh svg{color:#E5484D}
         R.push({src:'app',e:e,id:e.id,date:e.date,tm:e.time||'',prov:provName(e.provider||'Job'),pay:e.pay||'',fare:eAmt(e),tip:+e.tips||0,fee:lineFee(e),ref:e.bill?('Receipt '+e.bill):(e.ref||''),note:e.note||'',status:sv,jobs:notJob(e)?0:1,replaced:sv==='covered'||!!e.demo}); });
     } else {
       var PO=ccPaidOff(S.entriesAll);
-      S.entriesAll.forEach(function(e){ if(e.kind!=='expense') return; var sup=e.src!=='import'&&!e.cash&&expSuperseded(e,EIL,false);
+      S.entriesAll.forEach(function(e){ if(e.kind!=='expense') return; var sup=e.src!=='import'&&expSuperseded(e,EIL,false);
         R.push({src:'app',e:e,id:e.id,date:e.date,tm:'',prov:e.category||'Expense',pay:e.cash?'Cash':'',fare:+e.amount||0,tip:0,fee:0,ref:'',note:e.note||'',exp:true,est:e.src!=='import'&&!e.cash&&!sup,po:!!PO[e.id],replaced:sup||!!PO[e.id]||!!e.demo,jobs:1}); });
     }
     return R;
@@ -2247,9 +2247,9 @@ h2.tbh svg{color:#E5484D}
         :r.e.src==='import'&&r.e.stmt?'<span class="badge rec">from statement</span>'
         :r.e.src==='import'&&r.po?'<span class="badge">bank · already in a statement</span>'
         :r.e.src==='import'?'<span class="badge rec">from bank</span>'
-        :r.e.cash?'<span class="badge ind">typed · cash</span>'
+        :r.e.cash&&!r.replaced?'<span class="badge ind">typed · cash</span>'
         :r.est?'<span class="badge ind">typed</span>'
-        :'<span class="badge">typed · replaced by bank</span>';
+        :'<span class="badge">typed · replaced by bank or statement</span>';
       /* Plain labels (Matt, 14 Nov 2026): where a job came from and whether it counts */
       else badge=r.e.demo?'<span class="badge ind">practice</span>'
         :r.e.src==='import'&&r.e.est==='bank'?(r.status==='covered'?'<span class="badge">bank · replaced by statement</span>':'<span class="badge ind">from bank · estimate</span>')
@@ -3049,13 +3049,13 @@ h2.tbh svg{color:#E5484D}
   function expCats(){ var o=EXPCATS.slice(0,-1); Object.keys(S.rules||{}).forEach(function(id){ var c=S.rules[id]&&S.rules[id].category; if(c&&o.indexOf(c)<0&&c!=='Other') o.push(c); }); o.push('Other'); return o; }
   function dayLabel(iso){var p=iso.split('-'),d=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][dowOf(iso)],ML=['January','February','March','April','May','June','July','August','September','October','November','December'];return d+' '+(+p[2])+' '+ML[+p[1]-1]+(p[0]!==String(new Date().getFullYear())?' '+p[0]:'')}
   function dayData(iso){
-    var C=compute(S.entries), EI=expImpMap(), D={rows:[],gross:0,fees:0,tips:0,pay:{},exp:[],expTotal:0,expEst:0};
+    var C=compute(S.entries), EI=expImpMap(), D={rows:[],gross:0,fees:0,tips:0,pay:{},exp:[],expTotal:0,expEst:0}, PO=ccPaidOff(S.entriesAll);
     S.entriesAll.forEach(function(e){
       if(e.date!==iso) return;
       /* a bank payment a statement already covers isn't a job: left out of the day's jobs and total (Matt, 5 Dec 2026) */
       if(e.kind==='fare'){ if(C.byImp[e.id]||(e.est==='bank'&&e.superseded)) return; var g=eAmt(e), f=lineFee(e); var tp=+e.tips||0; D.rows.push({e:e,g:g,f:f,n:g-f,t:tp,gt:g+tp,nt:g-f+tp}); D.gross+=g; D.fees+=f; D.tips+=+e.tips||0; var k=e.pay||'Other'; D.pay[k]=(D.pay[k]||0)+g+tp; }
       else if(e.kind==='tip'){ D.tips+=+e.amount||0; }
-      else if(e.kind==='expense'){ if(expSuperseded(e,EI,false)) return; D.exp.push(e); D.expTotal+=+e.amount||0; if(e.src!=='import') D.expEst+=+e.amount||0; }
+      else if(e.kind==='expense'){ if(PO[e.id]||expSuperseded(e,EI,false)) return; D.exp.push(e); D.expTotal+=+e.amount||0; if(e.src!=='import') D.expEst+=+e.amount||0; }
     });
     D.rows.sort(function(a,b){return (a.e.ts||0)-(b.e.ts||0)});
     virtualExp(iso,iso,true).forEach(function(v){ D.exp.push({id:'v-'+v.rid+'-'+iso,category:v.category,amount:v.amount,virtual:true,note:v.rid==='homecharge'?'Home charging (a working day)':'Rule: '+gbp2.format((S.rules[v.rid]&&+S.rules[v.rid].amount)||0)+' '+FQ_WORD[ruleFreq(S.rules[v.rid])]}); D.expTotal+=v.amount; D.expEst+=v.amount; });
@@ -3595,9 +3595,13 @@ h2.tbh svg{color:#E5484D}
 
   /* ---------- expense rules ---------- */
   S.rules={}; S.ruleEdit=null; var ruArmed=null;
-  function expImpMap(){ var m={}; S.entries.forEach(function(e){ if(e.kind==='expense'&&e.src==='import'){ var k=e.m+'|'+e.category; if(!m[k]||e.date>m[k]) m[k]=e.date; } }); return m; }
+  /* A fuel card invoice only lists fills on that card, so it replaces a typed cost for the same money (same day or the day
+     either side), not every petrol cost typed that month: other fuel may have been bought elsewhere. */
+  function expImpMap(){ var m={_card:[]}; S.entries.forEach(function(e){ if(/^shell-/.test(e.id||'')){ m._card.push(e); return; } if(e.kind==='expense'&&e.src==='import'){ var k=e.m+'|'+e.category; if(!m[k]||e.date>m[k]) m[k]=e.date; } }); return m; }
   function expSuperseded(e,EI,useDoc){
-    if(e.kind!=='expense'||e.src==='import'||e.cash) return false;
+    if(e.kind!=='expense'||e.src==='import') return false;
+    if(e.date&&(EI._card||[]).some(function(c){ return c.category===e.category&&near(c.amount,e.amount)&&c.date>=addDays(e.date,-1)&&c.date<=addDays(e.date,1); })) return true;
+    if(e.cash) return false;
     var cov=EI[e.m+'|'+e.category]||'';
     if(S.bankCov&&S.bankCov>cov) cov=S.bankCov;
     if(useDoc){ var md=S.months[e.m]; if(md){ var c=md.expCovered||(md.open?'':e.m+'-31'); if(c&&c>cov) cov=c; } }
@@ -4091,15 +4095,17 @@ h2.tbh svg{color:#E5484D}
         else g.forEach(function(r){ B.rowCat[r.id]=t.value; });
         bkRender(); } });
   })();
+  function shellNote(rows){ var o=shellPaid(rows,{}), L=rows.filter(function(r){return o[r.id]&&bkEff(r)!=='ignore'}); if(!L.length) return '';
+    return '<br>'+(L.length===1?'One payment to Shell (':L.length+' payments to Shell (')+gbp2.format(L.reduce(function(a,r){return a+r.amt},0))+') won’t count as a cost: the fuel is already in your books from the Shell invoice'+(L.length===1?'':'s')+'.'; }
   function bkRender(){
-    var B=S.bk, rows=B.rows, existing={}; S.entries.forEach(function(e){existing[e.id]=1});
+    var B=S.bk, rows=B.rows, existing={}; (S.entriesRaw||S.entries).forEach(function(e){existing[e.id]=1});
     var tot={}, n={}, all=0, imp=0, ign=0, dup=0, groups={};
     rows.forEach(function(r){
       var c=bkEff(r); all+=r.amt; tot[c]=(tot[c]||0)+r.amt; n[c]=(n[c]||0)+1;
       if(c==='ignore') ign+=r.amt; else if(existing[r.id]) dup++; else imp+=r.amt;
       if(!r.auto){ var k=r.key||('#'+r.id); if(!groups[k]) groups[k]={key:k,n:0,t:0,s:r.desc}; groups[k].n++; groups[k].t+=r.amt; }
     });
-    $('bk-prev').innerHTML=rows.length?('<span class="num">'+rows.length+'</span> money-out rows, '+gbp2.format(all)+(B.maxDate?' to '+esc(dlabel(B.maxDate)):'')+'.<br><span class="num">'+gbp2.format(imp)+'</span> will be imported as business expenses, <span class="num">'+gbp2.format(ign)+'</span> is personal and left out'+(dup?' · '+dup+' already imported':'')+(B.skipped?' · '+B.skipped+' rows had no date':'')+'.'):'No money-out rows found. Check the columns, and the “money out is negative” box.';
+    $('bk-prev').innerHTML=rows.length?('<span class="num">'+rows.length+'</span> money-out rows, '+gbp2.format(all)+(B.maxDate?' to '+esc(dlabel(B.maxDate)):'')+'.<br><span class="num">'+gbp2.format(imp)+'</span> will be imported as business expenses, <span class="num">'+gbp2.format(ign)+'</span> is personal and left out'+(dup?' · '+dup+' already imported':'')+(B.skipped?' · '+B.skipped+' rows had no date':'')+'.'+shellNote(rows)):'No money-out rows found. Check the columns, and the “money out is negative” box.';
     $('bk-cats').innerHTML=bkCatsHtml(rows);
     var gs=Object.keys(groups).map(function(k){return groups[k]}).sort(function(a,b){return b.t-a.t}), gh='';
     gs.slice(0,40).forEach(function(g){
@@ -4133,7 +4139,7 @@ h2.tbh svg{color:#E5484D}
   }
   function bkSave(){
     if(!S.db||!S.bk||!S.bk.rows) return;
-    var B=S.bk, existing={}; S.entries.forEach(function(e){existing[e.id]=1});
+    var B=S.bk, existing={}; (S.entriesRaw||S.entries).forEach(function(e){existing[e.id]=1});
     var TS=S.tosort||{};
     var todo=B.rows.filter(function(r){var c=bkEff(r);return c!=='ignore'&&c!=='later'&&!existing[r.id]}), i=0, done=0;
     var IN=bkIncomePlan(existing), incTodo=IN.add.slice(), incDone=0;
@@ -7307,7 +7313,7 @@ h2.tbh svg{color:#E5484D}
   document.addEventListener('change',function(ev){ if(ev.target&&ev.target.closest&&ev.target.closest('#setupovl')) suField(ev.target,'change'); });
   /* Import: name only the statement sources this driver uses. */
   function stAppsText(){ var el=$('st-apps'); if(!el) return;
-    var L=['Freenow','Gett','Uber','Curb','ComCab','Taxiworld'].filter(provShown).map(pname).concat(['Heathrow drop-offs']);
+    var L=['Freenow','Gett','Uber','Curb','ComCab','Taxiworld'].filter(provShown).map(pname).concat(['Shell fuel invoices','Heathrow drop-offs']);
     el.textContent=(L.length>1?L.slice(0,-1).join(', ')+' and '+L[L.length-1]:L[0])+'.'; }
   /* Position: a driver who said they're VAT registered */
   function vatRegCard(){
@@ -7504,8 +7510,18 @@ h2.tbh svg{color:#E5484D}
   /* A card payment to ComCab on the bank statement that paid off a "you owe ComCab" balance shows on a later ComCab statement
      as "Payment Received". The rent was already counted from the statement that charged it, so that bank line is left out
      (it still shows under What you've imported). Matt, 13 Nov 2026. */
+  /* The one payment Shell collects for a fuel card invoice: the fills are already in the books from the invoice, so the
+     bank line for the same total, around the due date, is left out. Each invoice takes out one line, the nearest in date. */
+  function shellPaid(lines,out){
+    Object.keys(S.stmts||{}).forEach(function(k){ var c=S.stmts[k].charge; if(!c||!c.d) return; var best=null, bg=99;
+      lines.forEach(function(x){ if(out[x.id]||!/SHELL/i.test(x.desc||'')||Math.abs((+x.amt||0)-c.amt)>=0.01||x.d<addDays(c.d,-3)||x.d>addDays(c.d,10)) return;
+        var g=Math.abs(new Date(x.d)-new Date(c.d))/864e5; if(x.d<c.d) g+=5; /* it's collected on or after the due date */ if(g<bg){ bg=g; best=x; } });
+      if(best) out[best.id]=k; });
+    return out;
+  }
   function ccPaidOff(list){
     var P=[], out={}; Object.keys(S.stmts||{}).forEach(function(k){ (S.stmts[k].paidIn||[]).forEach(function(p){ P.push({s:k,amt:+p.amt||0,from:p.from||S.stmts[k].from||'',to:p.to||S.stmts[k].to||'',used:0}); }); });
+    shellPaid(list.filter(function(e){ return e.kind==='expense'&&e.src==='import'&&!e.stmt; }).map(function(e){ return {id:e.id,d:e.date,amt:+e.amount||0,desc:e.note||''}; }),out);
     if(!P.length) return out;
     list.forEach(function(e){ if(e.kind!=='expense'||e.src!=='import'||e.stmt||!/COMCAB|COMPUTER CAB/i.test(e.note||'')) return;
       for(var i=0;i<P.length;i++){ var p=P[i]; if(!p.used&&Math.abs(p.amt-(+e.amount||0))<0.01&&(!p.from||e.date>=addDays(p.from,-7))&&(!p.to||e.date<=addDays(p.to,3))){ p.used=1; out[e.id]=p.s; return; } } });
@@ -7744,9 +7760,11 @@ h2.tbh svg{color:#E5484D}
       var out=[], p=1;
       function page(){
         if(p>pdf.numPages) return Promise.resolve(out);
-        return pdf.getPage(p++).then(function(pg){ return pg.getTextContent(); }).then(function(tc){
+        var vp=null;
+        /* Shell's invoice is stored sideways with a "turn the page" flag, so place its text the way it's seen (Matt, 28 Dec 2026) */
+        return pdf.getPage(p++).then(function(pg){ if(pg.rotate) vp=pg.getViewport({scale:1}); return pg.getTextContent(); }).then(function(tc){
           var rows=[];
-          tc.items.forEach(function(it){ if(!it.str||!it.str.trim()) return; var x=it.transform[4], y=it.transform[5], r=null;
+          tc.items.forEach(function(it){ if(!it.str||!it.str.trim()) return; var x=it.transform[4], y=it.transform[5], r=null; if(vp){ var q=vp.convertToViewportPoint(x,y); x=q[0]; y=-q[1]; }
             for(var i=0;i<rows.length;i++) if(Math.abs(rows[i].y-y)<2.5){ r=rows[i]; break; }
             if(!r){ r={y:y,items:[]}; rows.push(r); } r.items.push({x:x,w:it.width,s:it.str}); });
           rows.sort(function(a,b){return b.y-a.y});
@@ -7922,6 +7940,49 @@ h2.tbh svg{color:#E5484D}
     S0.checks.push(chk(true,S0.costs.length+' paid drop-off'+(S0.costs.length===1?'':'s')+', '+gbp2.format(tot)+', added as Parking / drop-off costs (paid from another account, so not in your bank).'));
     if(early) S0.checks.push(chk(true,early+' earlier drop-off'+(early===1?'':'s')+' ('+gbp2.format(earlyAmt)+') before '+dlabel(start)+' left out: those months are in your earlier workbook figures.'));
     if(cancelled) S0.checks.push(chk(true,cancelled+' cancelled receipt'+(cancelled===1?'':'s')+' skipped.'));
+    return S0;
+  }
+  /* ---- Shell fuel card invoice (Matt, 28 Dec 2026): the PDF from the Shell Fleet app. "Card transaction details" has one
+     line per fill: date, time, station, receipt no., miles, product code, litres, unit, VAT rate, prices, VAT, net, gross.
+     Each fill is a cost on the day it was bought. Shell then collects the invoice total from the driver's bank or card in one
+     payment: that bank line is left out (ccPaidOff), so the fuel counts once. */
+  function shellNum(x){ x=String(x||'').replace(/[£,\s]/g,''); return /-$/.test(x)?-parseFloat(x):parseFloat(x); }
+  function shellCat(n,unit){ return /kwh/i.test(unit)||/recharge|electric|\bEV\b/i.test(n)?'Electric charging':/wash/i.test(n)?'Car wash':/unleaded|diesel|v-?power|petrol|octane|fuel ?save/i.test(n)||(!n&&/^l/i.test(unit))?'Petrol':'Other'; }
+  function shellInv(L,name){
+    var txt=L.join('\n'), no=(/Invoice no\.?\s+(\d{6,})/i.exec(txt)||[])[1]||'', due=stDMY((/Invoice due date\s+(\d\d\/\d\d\/\d{4})/i.exec(txt)||[])[1]||''), idt=stDMY((/Invoice date\s+(\d\d\/\d\d\/\d{4})/i.exec(txt)||[])[1]||'');
+    var tm=/TOTAL INVOICE GROSS AMOUNT(?:\s+GBP)?\s+(-?[\d,]+\.\d\d-?)/i.exec(txt), total=tm?shellNum(tm[1]):null;
+    var S0={prov:'Shell',kind:'costs',label:'Shell fuel invoice',jobs:[],extras:[],costs:[],checks:[],file:name}, names={}, lit=0, kwh=0, vat=0, bad=0, seen={};
+    /* "Total Unleaded - Medium octane  23  29.05  Lit. …" gives the name of each product code */
+    L.forEach(function(l){ var m=/^\s*Total\s+(\S.*?)\s+(\d{1,4})\s+-?[\d,]+\.\d+-?\s+[A-Za-z]/.exec(l); if(m) names[m[2]]=m[1].trim(); });
+    L.forEach(function(l){
+      var h=/^\s*(\d\d\/\d\d\/\d{4})\s+(\d\d:\d\d)\s+(\S.*)$/.exec(l); if(!h) return;
+      var m=/^(.*?)\s+(\d{3,})\s+([\d,.]+)\s+(\d{1,4})\s+(-?[\d,]+\.\d+-?)\s*([A-Za-z]+)\.?\s+(\d+\.\d\d)\s.*?(-?[\d,]+\.\d\d-?)\s+(-?[\d,]+\.\d\d-?)\s+(-?[\d,]+\.\d\d-?)\s*$/.exec(h[3]);
+      if(!m){ bad++; return; }
+      var d=stDMY(h[1]), v=shellNum(m[8]), net=shellNum(m[9]), gr=shellNum(m[10]), q=shellNum(m[5]), unit=m[6], pn=names[m[4]]||'';
+      if(!near(net+v,gr)){ bad++; return; }
+      var st=m[1].replace(/\s+/g,' ').replace(/[\s,]+$/,'').replace(/^SHELL\s+(?:\d{3,5}\s+)?/i,''), isL=/^l/i.test(unit), isK=/^kwh/i.test(unit);
+      /* the same receipt can hold two products (fuel and a wash), so the product and amount are part of the id */
+      var id='shell-'+d.replace(/-/g,'')+'-'+m[2]+'-'+m[4]+'-'+Math.round(gr*100); seen[id]=(seen[id]||0)+1; if(seen[id]>1) id+='-'+seen[id];
+      if(isL) lit+=q; if(isK) kwh+=q; vat+=v;
+      S0.costs.push({id:id,date:d,category:shellCat(pn,unit),amount:r2(gr),note:('Shell, '+st+' · '+(isL?q.toFixed(2)+' litres':isK?q.toFixed(2)+' kWh':(pn||'item'))+((isL||isK)&&q>0&&gr>0?' at '+(gr/q*100).toFixed(1)+'p':'')).slice(0,120)});
+    });
+    if(!S0.costs.length) return {err:'This Shell invoice has no fills Cab Books could read. Download the invoice again from the Shell Fleet app, with the card transaction details page.',file:name};
+    /* Shell collects the invoice total, so the books must come to exactly that. Something on the invoice with no fill of its own
+       (a card fee, say) comes in as Other; if a line couldn't be read, nothing comes in, rather than a wrong figure. */
+    var got=r2(S0.costs.reduce(function(a,c){return a+c.amount},0)), gap=total==null?0:r2(total-got), fee=0;
+    if(bad||gap<-0.014) return {err:'This Shell invoice doesn’t add up as Cab Books reads it ('+gbp2.format(got)+' of purchases'+(total!=null?', invoice total '+gbp2.format(total):'')+(bad?', '+bad+' line'+(bad===1?'':'s')+' not readable':'')+'), so nothing was taken from it. Send us a copy and we’ll fix it.',file:name};
+    if(gap>=0.015){ fee=gap; S0.costs.push({id:'shell-'+(no||S0.costs[0].id.slice(6))+'-fee',date:idt||due||S0.costs[0].date,category:'Other',amount:gap,note:'Shell invoice '+no+': card fee or other item (not a fill)'}); }
+    var ds=S0.costs.map(function(c){return c.date}).sort(), sum=r2(S0.costs.reduce(function(a,c){return a+c.amount},0)), n=S0.costs.length;
+    S0.from=ds[0]; S0.to=ds[n-1]; S0.ref='shell-'+(no||S0.from+'-'+S0.to+'-'+Math.round(sum*100)); S0.total=sum;
+    /* a month whose costs were loaded from the workbook, with no bank lines yet, already has this fuel in it */
+    var inWb=S0.costs.some(function(c){ var k=monthOf(c.date), cv=expCov(k); return cv&&c.date<=cv&&!S.entries.some(function(e){ return e.m===k&&e.kind==='expense'&&e.src==='import'&&!e.stmt; }); });
+    if(inWb) return {err:'Left out: the costs for '+mlabel(monthOf(S0.from))+' are already in your books from your old workbook, so this fuel would be counted twice.',file:name};
+    if(total!=null) S0.checks.push(chk(true,n+' cost'+(n===1?'':'s')+' add up to the invoice total of '+gbp2.format(total)+(fee?'':' (including '+gbp2.format(vat)+' VAT)')));
+    if(fee) S0.checks.push(chk(false,gbp2.format(fee)+' of the invoice isn’t a fill (a card fee, perhaps), so it’s added as Other. Check it on the invoice.'));
+    if(total==null) S0.checks.push(chk(true,n+' purchase'+(n===1?'':'s')+', '+gbp2.format(sum)+'.'));
+    if(lit||kwh) S0.checks.push(chk(true,[lit?lit.toFixed(2)+' litres':'',kwh?kwh.toFixed(2)+' kWh':''].filter(Boolean).join(' and ')+', added on the day you filled up.'));
+    if((due||idt)&&(total!=null?total:sum)>0){ S0.charge={d:due||idt,amt:r2(total!=null?total:sum)};
+      S0.checks.push(chk(true,'Shell collects '+gbp2.format(S0.charge.amt)+' around '+dlabel(S0.charge.d)+'. That bank line won’t be counted as well.')); }
     return S0;
   }
   /* ---- Curb portal's transaction export (Tran<date>.csv, Matt 4 Nov): TranDate, CRTYPE, amount, ApprovalCode,
@@ -8304,7 +8365,8 @@ h2.tbh svg{color:#E5484D}
           if(/Weekly Statement/i.test(t)&&(/Your earnings and entitlements|Starting balance|Ending balance|Transferred to your bank account|Transferred To Bank Account/i.test(t)||/\d{1,2}\s+[A-Za-z]{3,4}\s+\d{4}\s+\d{1,2}(?::\d\d)?\s*[ap]m\s*[-–]\s*\d{1,2}\s+[A-Za-z]{3,4}\s+\d{4}/.test(t))) return uberStmt(L,nm);
           if(!t.replace(/\s/g,'')) return {err:'This PDF has no text in it (it may be a photo or a scan), so it can’t be read. Download the statement again from the app or website.',file:nm};
           if(/Taxiworld/i.test(t)&&/Net payment/i.test(t)&&/Card jobs|Card transaction fees/i.test(t)) return twStmt(L,nm);
-          return {err:'Not a statement Cab Books knows yet (it reads FreeNow, Gett, Curb, ComCab, Uber, Taxiworld and Heathrow drop-offs). Send us a copy and we’ll add it.',file:nm};
+          if(/euroshell|Shell U\.?K\.? Oil Products/i.test(t)&&/Invoice no/i.test(t)) return shellInv(L,nm);
+          return {err:'Not a statement Cab Books knows yet (it reads FreeNow, Gett, Curb, ComCab, Uber, Taxiworld, Shell fuel invoices and Heathrow drop-offs). Send us a copy and we’ll add it.',file:nm};
         });
       }
       if(/\.json$/.test(low)||f.type==='application/json'){
@@ -8312,7 +8374,7 @@ h2.tbh svg{color:#E5484D}
         return cbJson(js,nm);
       }
       if(/\.(xlsx|xls|csv|txt)$/.test(low)){
-        return stSheetRows(buf).catch(function(e){ if(/numbers/i.test(String(e&&e.message||e))) throw new Error('This is an Apple Numbers file. Open it in Numbers, tap ⋯ → Export → Excel (or CSV), and choose that file here. Or download it again and save it straight to Files without opening it.'); throw e; }).then(function(rows){ return ccSheet(rows,nm)||uberCsv(rows,nm)||curbSheet(rows,nm)||lhrSheet(rows,nm)||{err:'Cab Books didn’t recognise this spreadsheet. The spreadsheets it reads here are: Curb card transactions (or settlement) report, Uber earnings CSV, ComCab pay sheet and Heathrow drop-off download. FreeNow, Gett, Uber, ComCab and Taxiworld statements are PDFs. For your bank statement, use the Bank statement box below.',file:nm}; });
+        return stSheetRows(buf).catch(function(e){ if(/numbers/i.test(String(e&&e.message||e))) throw new Error('This is an Apple Numbers file. Open it in Numbers, tap ⋯ → Export → Excel (or CSV), and choose that file here. Or download it again and save it straight to Files without opening it.'); throw e; }).then(function(rows){ return ccSheet(rows,nm)||uberCsv(rows,nm)||curbSheet(rows,nm)||lhrSheet(rows,nm)||{err:'Cab Books didn’t recognise this spreadsheet. The spreadsheets it reads here are: Curb card transactions (or settlement) report, Uber earnings CSV, ComCab pay sheet and Heathrow drop-off download. FreeNow, Gett, Uber, ComCab, Taxiworld and Shell statements are PDFs. For your bank statement, use the Bank statement box below.',file:nm}; });
       }
       return {err:'Choose a PDF, Excel, CSV or Cab Books (.json) file.',file:nm};
     }).catch(function(e){ return {err:(e&&e.message)||'Could not read this file.',file:nm}; });
@@ -8572,6 +8634,7 @@ h2.tbh svg{color:#E5484D}
       if(s.payouts) rec.payouts=s.payouts.map(function(p){return {d:p.d,amt:p.amt,payFee:p.payFee||0}});
       if(s.weeks&&s.weeks.length) rec.weeks=s.weeks;
       if(s.paidIn&&s.paidIn.length) rec.paidIn=s.paidIn;
+      if(s.charge) rec.charge=s.charge;
       plan.stmts.push(rec);
       var P=plan.byProv[s.prov]||(plan.byProv[s.prov]={n:0,fare:0,tip:0,fee:0,bon:{}});
       ubSplit(s.jobs,ubHave,plan).forEach(function(j){
@@ -8632,10 +8695,10 @@ h2.tbh svg{color:#E5484D}
       Object.keys(plan.byProv).forEach(function(p){ var v=plan.byProv[p], bt=ubBonTxt(v.bon||{}); if(!v.n&&!v.tip&&!bt) return; h+='<div class="kv"><span class="k">'+esc(PROV[pkey(p)]||p)+' · '+v.n+' job'+(v.n===1?'':'s')+'<br><span style="font-size:12px">tips '+gbp2.format(v.tip)+' · fees '+gbp2.format(v.fee)+(bt?' · '+esc(bt)+' (kept apart from fares)':'')+'</span></span><span class="v">'+gbp2.format(v.fare)+'</span></div>'; });
       var xs=plan.extras.filter(function(x){return x.id.indexOf('cbpf-')!==0}), pfs=plan.extras.filter(function(x){return x.id.indexOf('cbpf-')===0});
       if(xs.length){ var xt=xs.reduce(function(s,x){return s+x.data.amount},0); h+='<div class="kv"><span class="k">Credits and extra payments ('+xs.length+')<br><span style="font-size:12px">'+esc(xs.slice(0,4).map(function(x){return x.data.note}).join(', '))+'</span></span><span class="v">'+gbp2.format(xt)+'</span></div>'; }
-      if(plan.costs.length){ var ct=plan.costs.reduce(function(s,x){return s+x.data.amount},0); h+='<div class="kv"><span class="k">Costs taken off the statement ('+plan.costs.length+')<br><span style="font-size:12px">'+esc(plan.costs.slice(0,3).map(function(x){return x.data.category}).join(', '))+'</span></span><span class="v">'+gbp2.format(ct)+' cost</span></div>'; }
+      if(plan.costs.length){ var ct=plan.costs.reduce(function(s,x){return s+x.data.amount},0); h+='<div class="kv"><span class="k">'+(plan.add.length||plan.extras.length?'Costs taken off the statement':'Costs')+' ('+plan.costs.length+')<br><span style="font-size:12px">'+esc(plan.costs.map(function(x){return x.data.category}).filter(function(c,i,a){return a.indexOf(c)===i}).slice(0,3).join(', '))+'</span></span><span class="v">'+gbp2.format(ct)+' cost</span></div>'; }
       if(pfs.length){ var pft=pfs.reduce(function(s,x){return s+x.data.feeFixed},0); h+='<div class="kv"><span class="k">Curb payout fees, 25p a payout ('+pfs.length+' month'+(pfs.length>1?'s':'')+')</span><span class="v">'+gbp2.format(pft)+' cost</span></div>'; }
       if(plan.del&&plan.del.length) h+='<p class="note"><b>Refreshes '+plan.del.length+' Uber line'+(plan.del.length===1?'':'s')+'</b> brought in earlier without their trip dates: they are replaced by the lines above, dated by trip.</p>';
-      if(!plan.add.length&&!plan.extras.length&&!plan.costs.length) h+='<p class="note" style="margin:0">Nothing new: '+(plan.dup?'these jobs are already in your books.':'no jobs in these files.')+'</p>';
+      if(!plan.add.length&&!plan.extras.length&&!plan.costs.length) h+='<p class="note" style="margin:0">Nothing new: '+(plan.dup?'these are already in your books.':'no jobs in these files.')+'</p>';
       if(plan.cashN) h+='<p class="note">'+plan.cashN+' job'+(plan.cashN>1?'s':'')+' marked “cash” ('+gbp2.format(plan.cashFares)+') were paid by card in the cab, so the money is counted once, in your card machine report. The app fees on them still count as a cost.</p>';
       if(plan.bankRepl.length){ var bt=plan.bankRepl.reduce(function(s,e){return s+eAmt(e)},0); h+='<p class="note">Replaces '+plan.bankRepl.length+' estimate'+(plan.bankRepl.length>1?'s':'')+' from your bank statement ('+gbp2.format(bt)+') with the exact figures.</p>'; }
       if(plan.dup) h+='<p class="note">'+plan.dup+' already in your books, skipped.</p>';
