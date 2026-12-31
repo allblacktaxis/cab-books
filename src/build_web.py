@@ -76,6 +76,9 @@ LOGIN_CSS = """
 #signin .fine a{color:var(--muted)}
 #pw-box .price{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;line-height:1.5}
 #pw-box .price b{display:block;font-size:16px}
+#si-price,#wl-price{background:var(--surface);border:2px solid var(--accent);border-radius:12px;padding:12px;font-size:14px;line-height:1.5}
+#wl-price{margin:10px 0}
+#si-price b,#wl-price b{display:block;font-size:19px;line-height:1.3;margin-bottom:4px}
 #trial-banner{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0;border-radius:0;padding:8px 16px;font-size:14px}
 .billrow{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0}
 .billrow b{font-weight:600}
@@ -89,6 +92,7 @@ LOGIN_HTML = """<div id="signin" hidden role="dialog" aria-modal="true" aria-lab
   <form class="box" id="si-form" novalidate>
     <div class="lg"><img id="si-logo" alt="" width="56" height="56"><div><b id="si-t">Cab Books</b><span>Income, expenses and VAT for taxi drivers</span></div></div>
     <p class="privnote">Each driver's books are private. Only you can see what you put in.</p>
+    <div id="si-price" hidden></div>
     <div class="field" style="margin:0"><label for="si-email">Email</label><input type="email" id="si-email" autocomplete="email" required></div>
     <div class="field" style="margin:0"><label for="si-pass">Password</label><input type="password" id="si-pass" autocomplete="current-password" minlength="8" required></div>
     <p class="err" id="si-err" role="alert"></p>
@@ -279,6 +283,7 @@ BOOT = r"""  /* ---------- website plumbing: Firebase sign-in + each driver's pr
     $('si-go').textContent=m==='up'?'Create account':'Sign in';
     $('si-switch').textContent=m==='up'?'Already have an account? Sign in':'New here? Create an account';
     $('si-pass').setAttribute('autocomplete',m==='up'?'new-password':'current-password');
+    $('si-price').hidden=m!=='up'; if(m==='up') offerLoad();
   }
   function siMsg(e){
     var c=(e&&e.code)||'';
@@ -491,6 +496,20 @@ BOOT = r"""  /* ---------- website plumbing: Firebase sign-in + each driver's pr
   /* Stripe tells the server a moment after checkout: look again a few times */
   function billPoll(){ var d=BILL.data; if(BILL.msg!=='checkout_success'||!d||d.subscription_status==='active'||BILL.polls>=6) return; BILL.polls++; setTimeout(billLoad,3000); }
   function billPrice(){ var d=BILL.data||{}; if(cbIOS()) return BILL.product&&BILL.product.price?BILL.product.price+' a month':'price shown in the App Store'; return d.price||'price shown at checkout'; }
+  /* What it costs, shown before anyone signs up (Matt, 31 Dec 2026). Website and Android: the Stripe price, from
+     netlify/functions/price.mjs. iPhone app: Apple's own price. If neither can be read, it says so rather than guess. */
+  function offerPrice(){ return cbIOS()?(BILL.product&&BILL.product.price?BILL.product.price+' a month':''):((BILL.data&&BILL.data.price)||BILL.price||''); }
+  function offerHTML(){ var p=offerPrice();
+    return '<b>14 days free, then '+(p?esc(p):'a monthly subscription')+'</b>'
+      +(p?'':'You’ll see the price before you pay. ')+'No card needed to start, and you pay nothing unless you choose to subscribe. If you do, it renews monthly until you cancel, and you can cancel at any time.'; }
+  function offerShow(){ var a=$('si-price'), w=$('wl-price'), d=BILL.data||{};
+    if(a) a.innerHTML=offerHTML();
+    if(w){ w.hidden=!(d.trial_active&&d.billing_policy==='paid'&&d.subscription_status!=='active'); w.innerHTML=offerHTML()+' Lite and Pro cost the same.'; } }
+  window.cbOfferShow=offerShow;
+  function offerLoad(){ offerShow();
+    if(cbIOS()){ if(!BILL.product) billLoadProduct(); return; }
+    if(BILL.price) return;
+    fetch('/.netlify/functions/price').then(function(r){ return r.ok?r.json():{}; }).then(function(j){ if(j&&j.price){ BILL.price=String(j.price); offerShow(); } }).catch(function(){}); }
   function billWhen(ms){ return ms?new Date(ms).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):''; }
   function billActions(where){
     var d=BILL.data||{}, ap=cbApple(), busy=BILL.busy, h='';
@@ -537,14 +556,16 @@ BOOT = r"""  /* ---------- website plumbing: Firebase sign-in + each driver's pr
       +'<div class="alt"><button type="button" id="pw-check">I’ve paid – check again</button><button type="button" id="pw-dl">Download my data</button><button type="button" id="pw-out">Sign out</button></div>';
   }
   function billApply(){
+    offerShow();
     var d=BILL.data||{}, box=$('pw-box'); if(!box||!S.authUser) return;
     if(d.requires_subscription){
       box.innerHTML=billPaywallHTML(); box.hidden=false; $('si-form').hidden=true; $('vf-box').hidden=true; $('signin').hidden=false;
       if(cbApple()&&!BILL.product) billLoadProduct();
     } else if(!box.hidden){ box.hidden=true; $('si-form').hidden=false; $('signin').hidden=true; }
+    if(d.trial_active&&cbApple()&&!BILL.product&&!BILL.asked){ BILL.asked=true; billLoadProduct(); }
     var bb=$('trial-banner'); if(bb) bb.remove();
     if(d.trial_active&&BILL.banner&&!d.requires_subscription&&d.trial_days_remaining<=7)
-      document.body.insertAdjacentHTML('afterbegin','<div id="trial-banner" class="warnbox" role="status"><span style="flex:1">Free trial: <b>'+d.trial_days_remaining+' day'+(d.trial_days_remaining===1?'':'s')+' left</b>.</span><button class="btn small" type="button" id="trial-sub">Subscribe</button><button class="iconbtn" type="button" id="trial-x" aria-label="Hide">✕</button></div>');
+      document.body.insertAdjacentHTML('afterbegin','<div id="trial-banner" class="warnbox" role="status"><span style="flex:1">Free trial: <b>'+d.trial_days_remaining+' day'+(d.trial_days_remaining===1?'':'s')+' left</b>'+(offerPrice()?', then '+esc(offerPrice())+' if you subscribe':'')+'.</span><button class="btn small" type="button" id="trial-sub">Subscribe</button><button class="iconbtn" type="button" id="trial-x" aria-label="Hide">✕</button></div>');
     var bx=$('bill-box'); if(bx) bx.innerHTML=billHTML();
   }
   function billLoadProduct(){ var ap=cbApple(); if(!ap) return; ap.product().then(function(p){ BILL.product=p; billApply(); }).catch(function(){}); }

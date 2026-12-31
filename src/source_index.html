@@ -6772,6 +6772,7 @@ h2.tbh svg{color:#E5484D}
     } else if(w.step==='mode'){
       h=wlStepNo('mode')+'<h2 id="wl-t">Lite or Pro?</h2>'
         +'<p class="help" style="margin:0">You can switch to Pro at any time. Nothing is lost.</p>'
+        +'<div id="wl-price" hidden></div>'
         +'<div class="modepick wl-pick" role="group" aria-label="Lite or Pro">'+WL_MODES.map(function(x){
           return '<button type="button" data-wl="mode" data-v="'+x[0]+'" aria-pressed="'+(w.mode===x[0])+'"><b>'+x[1]+(x[2]?' <span class="wl-rec">Recommended</span>':'')+'</b><span><ul class="su-bul">'+x[3].map(function(l){return '<li>'+l+'</li>'}).join('')+'</ul></span></button>'; }).join('')+'</div>'
         +(w.home?'<button type="button" class="linkbtn" data-wl="back">Back</button>':'');
@@ -6785,6 +6786,7 @@ h2.tbh svg{color:#E5484D}
         +'<button type="button" class="linkbtn" data-wl="back">Back</button>';
     }
     $('wl-body').innerHTML=h;
+    if(window.cbOfferShow) window.cbOfferShow(); /* the price, on the Lite or Pro step */
     var sh=$('welcome').querySelector('.sheet'); if(sh) sh.scrollTop=0;
   }
   function openWelcome(){
