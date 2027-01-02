@@ -5741,8 +5741,8 @@ h2.tbh svg{color:#E5484D}
       h+='<div class="tr-st"><a href="https://www.nationalrail.co.uk/live-trains/departures/'+st[2]+'/" target="_blank" rel="noopener noreferrer">'+esc(st[0])+'</a>'
         +'<button type="button" class="tr-n '+cls+'" data-trn="'+st[1]+'"'+(n>0?' aria-expanded="'+open+'"':' disabled')+'>'+lbl+(n>0?(open?' ▴':' ▾'):'')+'</button></div>';
       if(pc) h+='<div class="warnbox" style="margin:0 0 10px">'+esc(pc.text)+'</div>';
-      /* St Pancras Eurostar opens railwaytrains.uk's Eurostar page: it has arrivals, which our National Rail key doesn't (Matt, 12 Dec). */
-      if(st[1]==='STP') h+='<div class="tr-st"><a href="https://railwaytrains.uk/eurostar/" target="_blank" rel="noopener noreferrer">St Pancras Eurostar</a><a class="tr-n" href="https://railwaytrains.uk/eurostar/" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Live times ↗</a></div>';
+      /* St Pancras Eurostar opens the station's own live arrivals page (Eurostar filter on it); our National Rail key has no arrivals. Replaced railwaytrains.uk, which came up blank (Matt, 2 Jan). */
+      if(st[1]==='STP') h+='<div class="tr-st"><a href="https://stpancras-highspeed.com/st-pancras-international/st-pancras-international-arrivals/" target="_blank" rel="noopener noreferrer">St Pancras Eurostar</a><a class="tr-n" href="https://stpancras-highspeed.com/st-pancras-international/st-pancras-international-arrivals/" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Live arrivals ↗</a></div>';
       if(open) h+='<div class="tr-list">'+trSvc(x).map(function(sv){ return '<div><b>'+esc(sv.time)+'</b> '+esc(sv.destination)+' <span class="note" style="margin:0">· '+esc(sv.operator)+'</span></div>'; }).join('')+'</div>';
     });
     h+='</div><p class="note" style="margin:0">Live running data supplied by National Rail.</p>';
