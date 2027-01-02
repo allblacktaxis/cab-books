@@ -3,9 +3,6 @@
 Read this at the start. Tick off (`[x]`) what you finish, and add anything new Matt asks for.
 Before adding an item, check the code and git log so nothing already done is listed.
 
-## Waiting on Marcin
-- [ ] Live Eurostar arrivals and cancellations inside Cab Books (Matt, 2 Jan): Marcin adds the "Live Arrival and Departure Boards" feed on the Rail Data Marketplace and puts RAIL_ARRDEP_KEY and RAIL_ARRDEP_URL in Netlify. Then Claude checks real Eurostar arrivals come through and points the St Pancras Eurostar line at our own screen, so there is no extra tap. Steps: claude/Eurostar_Arrivals_Setup.md in the shared Claude project. Leave RAIL_API_KEY alone.
-
 ## To check on the live app
 - [ ] Price shown at sign-up (Matt, 31 Dec): "Create an account" and the Lite or Pro step show "14 days free, then £4.99 a month" before anything is filled in; the trial banner (last 7 days) shows the price too. The figure is read from Stripe (netlify/functions/price.mjs); the iPhone app shows Apple's price. Check the live screen says the right amount.
 - [ ] Shell fuel invoices (Matt, 28 Dec): Import → Taxi app statements takes the PDF from the Shell Fleet app. Each fill becomes a Petrol cost on its own day; the one payment Shell takes from the bank isn't counted again. Check on the first bank statement with a Shell payment that the bank names it with "SHELL" (the match needs the name, the exact total, and a date within 3 days before to 10 days after the due date).
@@ -76,6 +73,7 @@ Before adding an item, check the code and git log so nothing already done is lis
 - [x] Ranks, Toilets and Fares (8 Dec): yellow buttons now Cab Books orange; search box gone from Ranks and Toilets; Ranks has no Active/Suspended filter; find-me button sits at the right of the filter row. Credits for OpenStreetMap, TfL and toilet data in the map's ⓘ box; OS Open Names and Geoapify in the Fares panel. Live 8 Dec.
 
 ## Waiting on Marcin
+- [ ] Live Eurostar arrivals and cancellations inside Cab Books (Matt, 2 Jan): Marcin adds the "Live Arrival and Departure Boards" feed on the Rail Data Marketplace and puts RAIL_ARRDEP_KEY and RAIL_ARRDEP_URL in Netlify. Then Claude checks real Eurostar arrivals come through and points the St Pancras Eurostar line at our own screen, so there is no extra tap. Steps: claude/Eurostar_Arrivals_Setup.md in the shared Claude project. Leave RAIL_API_KEY alone.
 - [x] Cloudflare: add `https://cabbooks.allblacktaxis.co.uk` to the CORS allowed websites on the R2 bucket `allblacktaxis-map-tiles` (map-tiles-v4). Done by Matt 7 Dec.
 - [ ] A sample FreeNow booking-record CSV. Then fix the misleading "not a Curb report" message it gives.
 - [ ] Link Cab Books from TaxiTracker.
