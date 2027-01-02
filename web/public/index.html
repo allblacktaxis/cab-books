@@ -4432,8 +4432,8 @@ h2.tbh svg{color:#E5484D}
     if(confirm('Your shift stopped automatically at '+shClock(x.e)+' (4 hours with no job).\n\nOK = carry on the same shift, no break\nCancel = start a new shift from now')){ x.e=null; shSave('Shift carried on from '+shClock(x.s)); }
     else { S.shifts.push({s:now,e:null}); shSave('New shift started at '+shClock(now)); }
   }
-  /* Takings for a work day: fares + extras + tips. net=true takes off commission and card fees – the £ an hour line on Today uses that (Matt + Marcin, 7 Dec). */
-  function shTaken(iso,net){ var C=compute(S.entries), g=0; (S.entries||[]).forEach(function(e){ if(workDay(e)!==iso||e.est||e.bonus||e.adj||lumpPay(e)) return; if(e.kind==='tip') g+=+e.amount||0; else if(e.kind==='fare'&&!C.byImp[e.id]) g+=eAmt(e)+(+e.tips||0)-(net?lineFee(e):0); }); return g; }
+  /* Takings for a work day: fares + extras + tips, and bonuses on the day they're paid (Matt, 2 Jan 2027). net=true takes off commission and card fees – the £ an hour line on Today uses that (Matt + Marcin, 7 Dec). */
+  function shTaken(iso,net){ var C=compute(S.entries), g=0; (S.entries||[]).forEach(function(e){ if(workDay(e)!==iso||e.est||e.adj||lumpPay(e)) return; if(e.kind==='tip') g+=+e.amount||0; else if(e.kind==='fare'&&!C.byImp[e.id]) g+=eAmt(e)+(+e.tips||0)-(net?lineFee(e):0); }); return g; }
   function shBox(){
     if(!S.db||!S.loaded||!S.loaded.settings) return '';
     var now=Date.now(), t=todayISO(), x=shOpen(), d=S.day, onT=(d===t)||(x&&shDay(x.s)===d);
@@ -4498,14 +4498,14 @@ h2.tbh svg{color:#E5484D}
     if(!n) return null;
     var C=compute(S.entries), EI=expImpMap();
     (S.entries||[]).forEach(function(e){
-      if(e.est||e.bonus||e.adj||lumpPay(e)) return;
+      if(e.est||e.adj||lumpPay(e)) return;
       if(e.kind==='expense'){ var De=days[e.date]; if(De&&!expSuperseded(e,EI,false)) De.x+=+e.amount||0; return; }
       if(e.kind!=='fare'&&e.kind!=='tip') return;
       var D=days[workDay(e)]; if(!D) return;
       if(e.kind==='tip'){ D.g+=+e.amount||0; return; }
       if(C.byImp[e.id]) return;
       var g=eAmt(e)+(+e.tips||0), f=lineFee(e); D.g+=g; D.f+=f;
-      var t=jobMs(e); if(t!=null&&!e.tipOnly&&D.ses.some(function(s){ return t>=s.s-15*60000&&t<=(s.e||now)+15*60000; })) D.jobs.push({e:e,t:t,g:g,f:f});
+      var t=jobMs(e); if(t!=null&&!e.tipOnly&&!e.bonus&&D.ses.some(function(s){ return t>=s.s-15*60000&&t<=(s.e||now)+15*60000; })) D.jobs.push({e:e,t:t,g:g,f:f});
     });
     virtualExp(from,to,true).forEach(function(v){ var D=days[v.date]; if(D) D.x+=+v.amount||0; });
     return days;
@@ -4568,7 +4568,7 @@ h2.tbh svg{color:#E5484D}
       tk.forEach(function(k,i){ var r=T[k]; h+='<tr'+(i===0?' class="shbest"':'')+'><td>'+esc(k)+'</td><td class="r num">'+r.n+'</td><td class="r num">'+gbp0.format(r.g/r.n)+'</td><td class="r num">'+Math.round(r.m/r.n)+'</td><td class="r num"><b>'+gbp0.format(r.net/(r.m/60))+'</b></td></tr>'; });
       h+='</table></div><p class="note">Mins is the average time from the job before (or the start of the shift) to this one, so it includes looking for work. Kept is after commission and card fees, and for airport jobs after the usual drop-off charge. The empty drive back from an airport counts towards the next job.</p>';
     }
-    h+='<p class="note">Taken includes tips. After costs also takes off fees and that day’s expenses, including its share of rent. Shifts are counted on the day they start; before 5am counts towards the day before.</p></div>';
+    h+='<p class="note">Taken includes tips, and bonuses on the day they’re paid. After costs also takes off fees and that day’s expenses, including its share of rent. Shifts are counted on the day they start; before 5am counts towards the day before.</p></div>';
     return h;
   }
 
